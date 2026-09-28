@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四边形不等式优化 · YES 算法学习笔记</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/atom-one-dark.min.css">
+<script>(function(){try{var t=localStorage.getItem('site-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<header class="topbar">
+  <button class="burger" id="burger" aria-label="菜单">☰</button>
+  <a class="brand" href="../index.html"><span class="brand-logo">📚</span>YES 算法学习笔记</a>
+  <div class="search-box">
+    <input id="search-input" type="text" placeholder="搜索笔记（标题 / 正文）…" autocomplete="off">
+    <span class="search-kbd">Ctrl K</span>
+    <div class="search-dropdown" id="search-dropdown" hidden></div>
+  </div>
+  <button class="theme-btn" id="theme-btn" aria-label="切换深浅色">🌙</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><nav class="nav">
+<a class="nav-item nav-home" href="../index.html">🏠 首页</a>
+<a class="nav-item" href="acm学习笔记.html">📖 总纲（目录）</a>
+<details class="nav-sec"><summary><span class="sec-num">00</span>基础技能</summary>
+<a class="nav-item" href="%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA%E4%B8%8E%E5%A4%8D%E6%9D%82%E5%BA%A6%E5%88%86%E6%9E%90.html">输入输出与复杂度分析</a>
+<a class="nav-item" href="%E6%9E%9A%E4%B8%BE%E3%80%81%E6%A8%A1%E6%8B%9F%E3%80%81%E6%9A%B4%E5%8A%9B%E4%BC%98%E5%8C%96.html">枚举、模拟、暴力优化</a>
+<a class="nav-item" href="%E8%B4%AA%E5%BF%83%E7%AE%97%E6%B3%95.html">贪心算法</a>
+<a class="nav-item" href="%E9%80%92%E5%BD%92%E4%B8%8E%E5%88%86%E6%B2%BB.html">递归与分治</a>
+<a class="nav-item" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html">二分查找与二分答案</a>
+<a class="nav-item" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a>
+<a class="nav-item" href="%E7%A6%BB%E6%95%A3%E5%8C%96.html">离散化</a>
+<a class="nav-item" href="%E5%8F%8C%E6%8C%87%E9%92%88%E7%AE%97%E6%B3%95.html">双指针算法</a>
+<a class="nav-item" href="%E4%BD%8D%E8%BF%90%E7%AE%97.html">位运算</a>
+</details>
+<details class="nav-sec" open><summary><span class="sec-num">01</span>动态规划 DP</summary>
+<div class="group-name">基础 DP</div>
+<a class="nav-item" href="%E7%BA%BF%E6%80%A7%20DP.html">线性 DP</a>
+<a class="nav-item" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a>
+<a class="nav-item" href="%E5%AE%8C%E5%85%A8%E8%83%8C%E5%8C%85.html">完全背包</a>
+<a class="nav-item" href="%E5%A4%9A%E9%87%8D%E8%83%8C%E5%8C%85%EF%BC%88%E4%BA%8C%E8%BF%9B%E5%88%B6%E6%8B%86%E5%88%86%EF%BC%89.html">多重背包（二进制拆分）</a>
+<a class="nav-item" href="%E5%88%86%E7%BB%84%E8%83%8C%E5%8C%85.html">分组背包</a>
+<a class="nav-item" href="%E4%BA%8C%E7%BB%B4%E8%B4%B9%E7%94%A8%E8%83%8C%E5%8C%85.html">二维费用背包</a>
+<a class="nav-item" href="%E6%9C%80%E9%95%BF%E4%B8%8A%E5%8D%87%E5%AD%90%E5%BA%8F%E5%88%97%20LIS.html">最长上升子序列 LIS</a>
+<a class="nav-item" href="%E6%9C%80%E9%95%BF%E5%85%AC%E5%85%B1%E5%AD%90%E5%BA%8F%E5%88%97%20LCS.html">最长公共子序列 LCS</a>
+<a class="nav-item" href="%E5%8C%BA%E9%97%B4%20DP.html">区间 DP</a>
+<div class="group-name">进阶 DP</div>
+<a class="nav-item" href="%E7%8A%B6%E5%8E%8B%20DP.html">状压 DP</a>
+<a class="nav-item" href="%E6%95%B0%E4%BD%8D%20DP.html">数位 DP</a>
+<a class="nav-item" href="%E6%A0%91%E5%BD%A2%20DP.html">树形 DP</a>
+<a class="nav-item" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97%E4%BC%98%E5%8C%96%20DP.html">单调队列优化 DP</a>
+<a class="nav-item" href="%E6%96%9C%E7%8E%87%E4%BC%98%E5%8C%96%20DP.html">斜率优化 DP</a>
+<a class="nav-item active" href="%E5%9B%9B%E8%BE%B9%E5%BD%A2%E4%B8%8D%E7%AD%89%E5%BC%8F%E4%BC%98%E5%8C%96.html">四边形不等式优化</a>
+</details>
+<details class="nav-sec"><summary><span class="sec-num">02</span>搜索</summary>
+<a class="nav-item" href="DFS%20%E6%B7%B1%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">DFS 深度优先搜索</a>
+<a class="nav-item" href="BFS%20%E5%B9%BF%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">BFS 广度优先搜索</a>
+<a class="nav-item" href="%E5%8F%8C%E5%90%91%20BFS.html">双向 BFS</a>
+<a class="nav-item" href="0-1%20BFS.html">0-1 BFS</a>
+<a class="nav-item" href="%E8%BF%AD%E4%BB%A3%E5%8A%A0%E6%B7%B1%E3%80%81IDA%EF%BC%8A%E3%80%81A%EF%BC%8A.html">迭代加深、IDA＊、A＊</a>
+<a class="nav-item" href="%E8%AE%B0%E5%BF%86%E5%8C%96%E6%90%9C%E7%B4%A2.html">记忆化搜索</a>
+<a class="nav-item" href="%E7%88%86%E6%90%9C%E4%B8%8E%E6%89%93%E8%A1%A8.html">爆搜与打表</a>
+</details>
+<details class="nav-sec"><summary><span class="sec-num">03</span>图论</summary>
+<div class="group-name">图的存储</div>
+<a class="nav-item" href="%E9%82%BB%E6%8E%A5%E7%9F%A9%E9%98%B5.html">邻接矩阵</a>
+<a class="nav-item" href="%E9%82%BB%E6%8E%A5%E8%A1%A8.html">邻接表</a>
+<a class="nav-item" href="%E9%93%BE%E5%BC%8F%E5%89%8D%E5%90%91%E6%98%9F.html">链式前向星</a>
+<div class="group-name">最短路</div>
+<a class="nav-item" href="Dijkstra%20%E7%AE%97%E6%B3%95%EF%BC%88%E5%A0%86%E4%BC%98%E5%8C%96%EF%BC%89.html">Dijkstra 算法（堆优化）</a>
+<a class="nav-item" href="Bellman-Ford.html">Bellman-Ford</a>
+<a class="nav-item" href="SPFA.html">SPFA</a>
+<a class="nav-item" href="Floyd-Warshall.html">Floyd-Warshall</a>
+<div class="group-name">最小生成树</div>
+<a class="nav-item" href="Kruskal%20%E7%AE%97%E6%B3%95.html">Kruskal 算法</a>
+<a class="nav-item" href="Prim%20%E7%AE%97%E6%B3%95.html">Prim 算法</a>
+<div class="group-name">连通性</div>
+<a class="nav-item" href="%E6%8B%93%E6%89%91%E6%8E%92%E5%BA%8F.html">拓扑排序</a>
+<a class="nav-item" href="%E5%BC%BA%E8%BF%9E%E9%80%9A%E5%88%86%E9%87%8F%20SCC.html">强连通分量 SCC</a>
+<a class="nav-item" href="%E5%8F%8C%E8%BF%9E%E9%80%9A%E5%88%86%E9%87%8F.html">双连通分量</a>
+<a class="nav-item" href="%E7%BC%A9%E7%82%B9.html">缩点</a>
+<div class="group-name">二分图</div>
+<a class="nav-item" href="%E5%8C%88%E7%89%99%E5%88%A9%E7%AE%97%E6%B3%95.html">匈牙利算法</a>
+<a class="nav-item" href="%E4%BA%8C%E5%88%86%E5%9B%BE%E6%9C%80%E5%A4%A7%E5%8C%B9%E9%85%8D.html">二分图最大匹配</a>
+<a class="nav-item" href="%E6%9C%80%E5%B0%8F%E7%82%B9%E8%A6%86%E7%9B%96%E3%80%81%E6%9C%80%E5%A4%A7%E7%8B%AC%E7%AB%8B%E9%9B%86.html">最小点覆盖、最大独立集</a>
+<div class="group-name">网络流</div>
+<a class="nav-item" href="EK%20%E7%AE%97%E6%B3%95.html">EK 算法</a>
+<a class="nav-item" href="Dinic%20%E7%AE%97%E6%B3%95.html">Dinic 算法</a>
+<a class="nav-item" href="%E8%B4%B9%E7%94%A8%E6%B5%81.html">费用流</a>
+</details>
+<details class="nav-sec"><summary><span class="sec-num">04</span>数据结构</summary>
+<div class="group-name">基础</div>
+<a class="nav-item" href="%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97.html">栈与队列</a>
+<a class="nav-item" href="%E5%8D%95%E8%B0%83%E6%A0%88.html">单调栈</a>
+<a class="nav-item" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html">单调队列</a>
+<div class="group-name">中级</div>
+<a class="nav-item" href="%E5%B9%B6%E6%9F%A5%E9%9B%86.html">并查集</a>
+<a class="nav-item" href="%E5%B8%A6%E6%9D%83%E5%B9%B6%E6%9F%A5%E9%9B%86.html">带权并查集</a>
+<a class="nav-item" href="%E6%89%A9%E5%B1%95%E5%9F%9F%E5%B9%B6%E6%9F%A5%E9%9B%86.html">扩展域并查集</a>
+<a class="nav-item" href="%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%20BIT.html">树状数组 BIT</a>
+<a class="nav-item" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a>
+<a class="nav-item" href="ST%20%E8%A1%A8%20RMQ.html">ST 表 RMQ</a>
+<div class="group-name">高阶</div>
+<a class="nav-item" href="%E4%B8%BB%E5%B8%AD%E6%A0%91%EF%BC%88%E5%8F%AF%E6%8C%81%E4%B9%85%E5%8C%96%E7%BA%BF%E6%AE%B5%E6%A0%91%EF%BC%89.html">主席树（可持久化线段树）</a>
+<a class="nav-item" href="%E5%B9%B3%E8%A1%A1%E6%A0%91.html">平衡树</a>
+<a class="nav-item" href="%E8%8E%AB%E9%98%9F%E7%AE%97%E6%B3%95.html">莫队算法</a>
+<a class="nav-item" href="%E5%B8%A6%E4%BF%AE%E8%8E%AB%E9%98%9F.html">带修莫队</a>
+<a class="nav-item" href="%E5%88%86%E5%9D%97%E3%80%81%E6%A0%B9%E5%8F%B7%E7%AE%97%E6%B3%95.html">分块、根号算法</a>
+<a class="nav-item" href="%E5%90%8E%E7%BC%80%E6%95%B0%E7%BB%84.html">后缀数组</a>
+<a class="nav-item" href="%E5%90%8E%E7%BC%80%E8%87%AA%E5%8A%A8%E6%9C%BA.html">后缀自动机</a>
+</details>
+<details class="nav-sec"><summary><span class="sec-num">05</span>数论</summary>
+<a class="nav-item" href="GCD%E3%80%81LCM.html">GCD、LCM</a>
+<a class="nav-item" href="%E5%9F%83%E6%B0%8F%E7%AD%9B%E3%80%81%E7%BA%BF%E6%80%A7%E7%AD%9B.html">埃氏筛、线性筛</a>
+<a class="nav-item" href="%E5%BF%AB%E9%80%9F%E5%B9%82%E3%80%81%E9%BE%9F%E9%80%9F%E4%B9%98.html">快速幂、龟速乘</a>
+<a class="nav-item" href="%E6%89%A9%E5%B1%95%E6%AC%A7%E5%87%A0%E9%87%8C%E5%BE%97%20exgcd.html">扩展欧几里得 exgcd</a>
+<a class="nav-item" href="%E4%B9%98%E6%B3%95%E9%80%86%E5%85%83.html">乘法逆元</a>
+<a class="nav-item" href="%E6%AC%A7%E6%8B%89%E5%87%BD%E6%95%B0%E3%80%81%E6%AC%A7%E6%8B%89%E5%AE%9A%E7%90%86.html">欧拉函数、欧拉定理</a>
+<a class="nav-item" href="%E8%B4%B9%E9%A9%AC%E5%B0%8F%E5%AE%9A%E7%90%86.html">费马小定理</a>
+<a class="nav-item" href="%E4%B8%AD%E5%9B%BD%E5%89%A9%E4%BD%99%E5%AE%9A%E7%90%86%20CRT.html">中国剩余定理 CRT</a>
+<a class="nav-item" href="%E7%BB%84%E5%90%88%E6%95%B0%E3%80%81%E9%98%B6%E4%B9%98%E9%A2%84%E5%A4%84%E7%90%86.html">组合数、阶乘预处理</a>
+<a class="nav-item" href="Lucas%20%E5%AE%9A%E7%90%86.html">Lucas 定理</a>
+<a class="nav-item" href="%E9%AB%98%E6%96%AF%E6%B6%88%E5%85%83.html">高斯消元</a>
+<a class="nav-item" href="%E5%8D%9A%E5%BC%88%E8%AE%BA%20SG%20%E5%87%BD%E6%95%B0.html">博弈论 SG 函数</a>
+</details>
+<details class="nav-sec"><summary><span class="sec-num">06</span>字符串</summary>
+<a class="nav-item" href="KMP%20%E7%AE%97%E6%B3%95.html">KMP 算法</a>
+<a class="nav-item" href="%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%93%88%E5%B8%8C.html">字符串哈希</a>
+<a class="nav-item" href="Manacher%20%E5%9B%9E%E6%96%87%E7%AE%97%E6%B3%95.html">Manacher 回文算法</a>
+<a class="nav-item" href="Trie%20%E5%AD%97%E5%85%B8%E6%A0%91.html">Trie 字典树</a>
+<a class="nav-item" href="AC%20%E8%87%AA%E5%8A%A8%E6%9C%BA.html">AC 自动机</a>
+<a class="nav-item" href="%E5%90%8E%E7%BC%80%E6%95%B0%E7%BB%84.html">后缀数组</a>
+</details>
+<details class="nav-sec"><summary><span class="sec-num">07</span>计算几何</summary>
+<a class="nav-item" href="%E5%90%91%E9%87%8F%E3%80%81%E7%82%B9%E7%BA%BF%E5%9F%BA%E6%9C%AC%E8%BF%90%E7%AE%97.html">向量、点线基本运算</a>
+<a class="nav-item" href="%E5%87%B8%E5%8C%85.html">凸包</a>
+<a class="nav-item" href="%E6%97%8B%E8%BD%AC%E5%8D%A1%E5%A3%B3.html">旋转卡壳</a>
+<a class="nav-item" href="%E6%89%AB%E6%8F%8F%E7%BA%BF.html">扫描线</a>
+<a class="nav-item" href="%E5%8D%8A%E5%B9%B3%E9%9D%A2%E4%BA%A4.html">半平面交</a>
+<a class="nav-item" href="%E5%A4%9A%E8%BE%B9%E5%BD%A2%E9%9D%A2%E7%A7%AF%E3%80%81%E7%82%B9%E5%9C%A8%E5%A4%9A%E8%BE%B9%E5%BD%A2%E5%86%85.html">多边形面积、点在多边形内</a>
+</details>
+<details class="nav-sec"><summary><span class="sec-num">08</span>高阶算法</summary>
+<a class="nav-item" href="%E7%9F%A9%E9%98%B5%E5%BF%AB%E9%80%9F%E5%B9%82.html">矩阵快速幂</a>
+<a class="nav-item" href="2-SAT.html">2-SAT</a>
+<a class="nav-item" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a>
+<a class="nav-item" href="%E6%95%B4%E4%BD%93%E4%BA%8C%E5%88%86.html">整体二分</a>
+<a class="nav-item" href="CDQ%20%E5%88%86%E6%B2%BB.html">CDQ 分治</a>
+</details>
+<details class="nav-sec"><summary><span class="sec-num">09</span>竞赛常用技巧</summary>
+<a class="nav-item" href="%E7%A6%BB%E7%BA%BF%E5%A4%84%E7%90%86.html">离线处理</a>
+<a class="nav-item" href="%E9%80%86%E5%90%91%E6%80%9D%E7%BB%B4.html">逆向思维</a>
+<a class="nav-item" href="%E8%B4%A1%E7%8C%AE%E6%B3%95.html">贡献法</a>
+<a class="nav-item" href="%E5%89%8D%E7%BC%80%E4%BC%98%E5%8C%96.html">前缀优化</a>
+<a class="nav-item" href="%E7%8A%B6%E6%80%81%E5%8E%8B%E7%BC%A9.html">状态压缩</a>
+<a class="nav-item" href="%E7%A6%BB%E6%95%A3%E5%8C%96.html">离散化</a>
+<a class="nav-item" href="%E5%8F%8C%E6%8C%87%E9%92%88.html">双指针</a>
+<a class="nav-item" href="%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3.html">滑动窗口</a>
+<a class="nav-item" href="%E5%B7%AE%E5%88%86%E7%BA%A6%E6%9D%9F.html">差分约束</a>
+<a class="nav-item" href="%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88%EF%BC%88%E6%9C%80%E5%B0%8F%E6%9C%80%E5%A4%A7%E3%80%81%E6%9C%80%E5%A4%A7%E6%9C%80%E5%B0%8F%EF%BC%89.html">二分答案（最小最大、最大最小）</a>
+</details>
+</nav></aside>
+  <main class="main">
+    <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>01 动态规划 DP</span><span class="crumb-sep">›</span><em>四边形不等式优化</em></div>
+    <article class="content"><h1>四边形不等式优化</h1>
+<div class="tagline"><span class="tag">算法/动态规划</span></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>当区间 DP 的代价函数 w 满足四边形不等式（决策具有单调性）时，每个状态的最优分割点随区间端点单调移动，用 opt 表限定决策范围可把 O(n³) 的区间 DP 优化到 O(n²)。</p></div>
+<h2 id="h-1" class="idea">核心思想</h2>
+<ul>
+<li><strong>四边形不等式定义</strong>：对任意 <code>a &lt;= b &lt;= c &lt;= d</code>，若 <code>w(a,d) + w(b,c) &lt;= w(a,c) + w(b,d)</code>（min 型取 &lt;=，max 型取 &gt;=），则称 w 满足（反向）四边形不等式。常见满足它的 w：<code>w(i,j) = pre[j] - pre[i-1]</code>（石子合并）、<code>w(i,j) = |x_i - x_j|</code> 型等。</li>
+<li><strong>决策单调性定理</strong>：若 w 满足四边形不等式，则 <code>f[i][j] = min_{k} { f[i][k] + f[k+1][j] + w(i,j) }</code> 的最优决策满足
+  <code>opt[i][j-1] &lt;= opt[i][j] &lt;= opt[i+1][j]</code>。
+  证明思路（反证）：若 <code>opt[i][j-1] &gt; opt[i][j]</code>，构造两个"交叉"的分割方案，用四边形不等式交换分割点后总代价不增，说明较大端点的决策不优，矛盾。</li>
+<li><strong>实现</strong>：记录每个 <code>f[i][j]</code> 的最优分割点 <code>opt[i][j]</code>；计算 <code>f[i][j]</code> 时只在 <code>[opt[i][j-1], opt[i+1][j]]</code> 内枚举 k。可以证明所有区间决策范围总长为 O(n²)，故总复杂度 O(n²)。</li>
+<li><strong>另一类应用（一维分治型）</strong>：<code>f[i] = min_{j&lt;i} { f[j] + w(j+1, i) }</code> 在 w 满足四边形不等式时最优决策随 i 单调不减，可用分治（solve(l, r, optl, optr) 取 mid 求最优决策再递归两侧）做到 O(n log n)，或用单调栈做到 O(n)。</li>
+</ul>
+<h2 id="h-2" class="code">模板代码</h2>
+<pre><code class="language-cpp">// 石子合并（线性版）O(n^2)：记录最优决策点 opt
+#include &lt;bits/stdc++.h&gt;
+using namespace std;
+typedef long long ll;
+const int N = 3005;
+const ll INF = 1e18;
+int n;
+ll a[N], pre[N], f[N][N];
+int opt[N][N];
+
+int main() {
+    scanf(&quot;%d&quot;, &amp;n);
+    for (int i = 1; i &lt;= n; i++) {
+        scanf(&quot;%lld&quot;, &amp;a[i]);
+        pre[i] = pre[i - 1] + a[i];
+    }
+    for (int i = 1; i &lt;= n; i++) { f[i][i] = 0; opt[i][i] = i; }
+    for (int len = 2; len &lt;= n; len++)
+        for (int i = 1; i + len - 1 &lt;= n; i++) {
+            int j = i + len - 1;
+            f[i][j] = INF;
+            // 决策单调性：k 的范围由两侧相邻区间的最优决策夹住
+            int lo = opt[i][j - 1];
+            int hi = min(j - 1, opt[i + 1][j]);
+            for (int k = lo; k &lt;= hi; k++) {
+                ll v = f[i][k] + f[k + 1][j] + pre[j] - pre[i - 1];
+                if (v &lt; f[i][j]) { f[i][j] = v; opt[i][j] = k; }
+            }
+        }
+    printf(&quot;%lld\n&quot;, f[1][n]);
+    return 0;
+}
+
+// 一维分治型（f[i] = min f[j] + w(j+1,i)，决策单调）核心：
+void solve(int l, int r, int optl, int optr) {
+    if (l &gt; r) return;
+    int mid = (l + r) &gt;&gt; 1, best = optl;
+    ll bv = INF;
+    for (int k = optl; k &lt;= min(mid - 1, optr); k++) {
+        ll v = f[k] + w(k + 1, mid);
+        if (v &lt; bv) { bv = v; best = k; }
+    }
+    nf[mid] = bv;
+    solve(l, mid - 1, optl, best);
+    solve(mid + 1, r, best, optr);
+}
+</code></pre>
+<h2 id="h-3" class="complexity">复杂度</h2>
+<ul>
+<li>时间：区间型 O(n²)（朴素 O(n³)）；一维分治型 O(n log n)  - 空间：O(n²)（区间型，存 f 与 opt）</li>
+</ul>
+<h2 id="h-4" class="example">经典例题</h2>
+<ul>
+<li>洛谷 P1880 石子合并（环形版 O(n³) 可过，线性版是四边形不等式的经典演示）</li>
+<li>洛谷 P4767 [IOI2000] 邮局（决策单调性区间 DP：w = 邮局到村庄距离和，满足四边形不等式）</li>
+<li>变形：分治优化一维 DP（CF Div1 常见），如将序列分段使代价和最小</li>
+</ul>
+<h2 id="h-5" class="warn">易错点</h2>
+<ul>
+<li><strong>先验证 w 满足四边形不等式再用</strong>，不满足时决策单调性不成立，答案会错；常用数学归纳或放缩证明。</li>
+<li>min 型与 max 型的不等号方向不同，区间 DP 套模板前先确认。</li>
+<li>边界：<code>opt[i][j-1]</code> 在 len=2 时是 <code>opt[i][i] = i</code>；<code>opt[i+1][j]</code> 需 <code>i+1 &lt;= j</code>，len&gt;=2 时天然满足，但代码别越界。</li>
+<li>环形问题要先断环倍长再套用，opt 表也要开 2n。</li>
+<li>分治型中 w(j+1, mid) 必须能 O(1) 或均摊 O(1) 求（常用 <a class="wl" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a> 或维护双指针），否则优化白做。</li>
+</ul>
+<h2 id="h-6" class="related">相关笔记</h2>
+<ul>
+<li><a class="wl" href="%E5%8C%BA%E9%97%B4%20DP.html">区间 DP</a></li>
+<li><a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97%E4%BC%98%E5%8C%96%20DP.html">单调队列优化 DP</a></li>
+<li><a class="wl" href="%E6%96%9C%E7%8E%87%E4%BC%98%E5%8C%96%20DP.html">斜率优化 DP</a></li>
+<li><a class="wl" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a></li>
+</ul></article>
+    <nav class="pager"><a class="pager-link prev" href="%E6%96%9C%E7%8E%87%E4%BC%98%E5%8C%96%20DP.html"><span class="pager-label">← 上一页</span><span class="pager-title">斜率优化 DP</span></a><a class="pager-link next" href="DFS%20%E6%B7%B1%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html"><span class="pager-label">下一页 →</span><span class="pager-title">DFS 深度优先搜索</span></a></nav>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul>
+<li class="toc-h2"><a href="#h-1">核心思想</a></li>
+<li class="toc-h2"><a href="#h-2">模板代码</a></li>
+<li class="toc-h2"><a href="#h-3">复杂度</a></li>
+<li class="toc-h2"><a href="#h-4">经典例题</a></li>
+<li class="toc-h2"><a href="#h-5">易错点</a></li>
+<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+</ul></aside>
+</div>
+<button class="to-top" id="to-top" aria-label="回到顶部">↑</button>
+<script src="../assets/search-data.js"></script>
+<script src="../assets/site.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js" defer></script>
+</body>
+</html>
