@@ -173,15 +173,15 @@
 <li><strong>边双连通分量（e-DCC / 边双）</strong>：任意两点间存在两条<strong>边不相交</strong>路径。判定核心是<strong>桥</strong>（割边）：删除后图分裂的边。</li>
 <li><strong>点双连通分量（v-DCC / 点双）</strong>：任意两点间存在两条<strong>点不相交</strong>路径。判定核心是<strong>割点</strong>：删除后图分裂的点。</li>
 </ul>
-<p><strong>桥的判定</strong>：树边 $(u,v)$ 满足 <code>low[v] &gt; dfn[u]</code>——$v$ 的子树没有任何边绕回 $u$ 或更早的点，删掉这条边即断开。（<strong>严格大于</strong>）</p>
+<p><strong>桥的判定</strong>：树边 (u,v) 满足 <code>low[v] &gt; dfn[u]</code>——v 的子树没有任何边绕回 u 或更早的点，删掉这条边即断开。（<strong>严格大于</strong>）</p>
 <p><strong>割点的判定</strong>：
-- 根节点：子树中产生 $\ge 2$ 棵 DFS 树分支则割点。
-- 非根 $u$：存在儿子 $v$ 满足 <code>low[v] &gt;= dfn[u]</code>（<strong>大于等于</strong>）——子树绕不过 $u$，删 $u$ 即断。</p>
+- 根节点：子树中产生 ≥ 2 棵 DFS 树分支则割点。
+- 非根 u：存在儿子 v 满足 <code>low[v] &gt;= dfn[u]</code>（<strong>大于等于</strong>）——子树绕不过 u，删 u 即断。</p>
 <p><strong>两者区别（易混点）</strong>：
 1. 边双内两点间有两条边不相交路径；点双内是点不相交。
 2. 边双缩点后形成"桥树/边双树"；点双缩点后形成"圆方树"。
 3. 一个点可属于多个点双（割点同时在多个点双里），但每条边恰好属于一个边双。
-4. 求法上：边双在回溯时把点入分量栈；点双在<strong>遇到满足割点条件的儿子时</strong>才从栈中弹出点集（栈存的是边或点，弹到 $v$ 为止，加上 $u$ 自己构成一个点双）。</p>
+4. 求法上：边双在回溯时把点入分量栈；点双在<strong>遇到满足割点条件的儿子时</strong>才从栈中弹出点集（栈存的是边或点，弹到 v 为止，加上 u 自己构成一个点双）。</p>
 <h2 id="h-3" class="proof">正确性证明</h2>
 <p>命题 1：无向图的树边 (u,v) 是桥当且仅当 low[v] &gt; dfn[u]。
 证明（反证法 + 构造）。若 low[v] &lt;= dfn[u]，由 low 的语义，v 的子树中存在返祖边连到点 w，dfn[w] &lt;= dfn[u] 且 w 是 u 或 u 的祖先；删去树边 (u,v) 后，v 仍可经"子树内边到 w、再沿树边下行到 u"与外界连通，(u,v) 不是桥，矛盾。反之若 low[v] &gt; dfn[u]，则子树 v 的所有非树边两个端点的 dfn 都严格大于 dfn[u]，即子树与图的其他部分之间只有 (u,v) 这一条边，删去后图断开，故为桥。</p>
@@ -276,7 +276,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(n + m)$  - 空间：$O(n + m)$</li>
+<li>时间：O(n + m)  - 空间：O(n + m)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>选讲：洛谷 P3388 【模板】割点</strong></p>
@@ -312,8 +312,8 @@ int main() {
 <ul>
 <li>桥判定用 <code>low[v] &gt; dfn[u]</code>，割点判定用 <code>low[v] &gt;= dfn[u]</code>——两个不等号方向最经典错误。</li>
 <li>无向图防"走过来的边"用边编号 <code>e == (inE^1)</code> 而非父节点标记，否则重边会被误跳过（重边可以让边不成桥）。</li>
-<li>点双弹栈时机是"遇到满足条件的儿子"而非回溯到 $u$ 时；孤立点要单独算一个点双。</li>
-<li>边数组要开 $2m$，边编号从 1 开始才能用 <code>^1</code> 配对。</li>
+<li>点双弹栈时机是"遇到满足条件的儿子"而非回溯到 u 时；孤立点要单独算一个点双。</li>
+<li>边数组要开 2m，边编号从 1 开始才能用 <code>^1</code> 配对。</li>
 <li>图不连通时每个未访问点都要跑 Tarjan。</li>
 </ul>
 <h2 id="h-9" class="related">相关笔记</h2>

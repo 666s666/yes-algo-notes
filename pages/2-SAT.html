@@ -165,17 +165,17 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>08 高阶算法</span><span class="crumb-sep">›</span><em>2-SAT</em></div>
     <article class="content"><h1>2-SAT</h1>
 <div class="tagline"><span class="tag">算法/高阶</span></div>
-<div class="callout"><div class="callout-title">💡 一句话概括</div><p>有 $n$ 个布尔变量与若干"二元约束"，求一组满足所有约束的赋值——把每个变量拆成两个点建蕴含图，Tarjan 缩点后按拓扑序取反即得方案。</p></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>有 n 个布尔变量与若干"二元约束"，求一组满足所有约束的赋值——把每个变量拆成两个点建蕴含图，Tarjan 缩点后按拓扑序取反即得方案。</p></div>
 <h2 id="h-1" class="think">思路引导</h2>
 <p>这个方法是怎么被想到的？先看瓶颈：n 个布尔变量有 2^n 种赋值，暴力枚举在 n 到几十时就爆炸，必须利用"每条约束只涉及两个变量"的特殊结构。关键观察一：任何二元约束"至少一个成立"都能写成两条蕴含，例如 x1 或 x2 必有一真，等价于"x1 假则 x2 必真"加上"x2 假则 x1 必真"——约束从"否定"变成了"推论"。关键观察二：一旦把所有约束都翻译成蕴含边，"找一组合法赋值"就变成了多米诺骨牌游戏：选定某个变量的真值后，沿蕴含边推倒的所有骨牌都必须跟着成立，只要推倒过程中从不出现"同一个变量既真又假"，就有解。用图论语言，互相推倒的点集就是强连通分量，于是判定和构造都落在 SCC 上：真状态点与假状态点是否同属一分量用于判定，分量间的先后顺序用于构造。生活类比：约束像合同里的"如果你违约，我方必须怎样"条款，签下任何选择就自动触发一串连带义务，只需保证连带义务永不自相矛盾。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
 <ul>
-<li><strong>拆点建图</strong>：变量 $x_i$ 拆成 $i$（取真）与 $i + n$（取假）两个状态点。每条约束 $a \vee b$（至少一个真）等价于两条<strong>蕴含边</strong>：
-$$\lnot a \Rightarrow b, \quad \lnot b \Rightarrow a$$
-  即：选了 $a$ 假就必须选 $b$ 真，反之亦然。所有约束类型都化成这种形式（如 $\lnot(a \wedge b)$ 即"不同时真"就是 $a\to\lnot b,\ b\to\lnot a$；$x_a = x_b$ 即 $a\to b,\ \lnot a\to\lnot b$；对称差同理）。</li>
-<li><strong>有解判定</strong>：赋值合法 $\iff$ 不存在 $i$ 使 $i$ 与 $i+n$ 在同一个强连通分量（SCC）中——同一分量内点互相蕴含，若真与假互相蕴含则矛盾。</li>
-<li><strong>构造方案</strong>：对蕴含图 Tarjan 缩点（Tarjan 得到的 SCC 编号恰好是<strong>反拓扑序</strong>）。取 $col[i] = scc[i] &lt; scc[i+n] ? 1 : 0$。正确性：反拓扑序中"更靠后"的 SCC 蕴含链更长；取拓扑序中<strong>更靠后</strong>（即编号更小）的状态可保证不会被迫推出矛盾——其蕴含的所有状态也已被选中或在同一分量。</li>
-<li><strong>复杂度</strong>：$O(n + m)$，远优于暴力的 $2^n$。</li>
+<li><strong>拆点建图</strong>：变量 x_i 拆成 i（取真）与 i + n（取假）两个状态点。每条约束 a ∨ b（至少一个真）等价于两条<strong>蕴含边</strong>：
+¬a ⇒ b，¬b ⇒ a
+  即：选了 a 假就必须选 b 真，反之亦然。所有约束类型都化成这种形式（如 ¬(a ∧ b) 即"不同时真"就是 a→¬b, b→¬a；x[a] = x[b] 即 a→b，¬a→¬b；对称差同理）。</li>
+<li><strong>有解判定</strong>：赋值合法 iff 不存在 i 使 i 与 i+n 在同一个强连通分量（SCC）中——同一分量内点互相蕴含，若真与假互相蕴含则矛盾。</li>
+<li><strong>构造方案</strong>：对蕴含图 Tarjan 缩点（Tarjan 得到的 SCC 编号恰好是<strong>反拓扑序</strong>）。取 col[i] = scc[i] &lt; scc[i+n] ? 1 : 0。正确性：反拓扑序中"更靠后"的 SCC 蕴含链更长；取拓扑序中<strong>更靠后</strong>（即编号更小）的状态可保证不会被迫推出矛盾——其蕴含的所有状态也已被选中或在同一分量。</li>
+<li><strong>复杂度</strong>：O(n + m)，远优于暴力的 2^n。</li>
 </ul>
 <h2 id="h-3" class="proof">正确性证明</h2>
 <p>方法：等价变换 + 对称性论证。命题一：有解当且仅当不存在 i 使 i 与 i+n 同 SCC。若同分量，则蕴含链给出"i 真 ⇒ i 假"且"i 假 ⇒ i 真"，任何赋值下取真即被推出假，矛盾，无解。命题二：不同分量时，取 col[i] = (scc[i] &lt; scc[i+n]) 的方案满足所有约束。关键前提：建边时蕴含边成对添加，u 到 v 的边必有逆否边"非 v 到 非 u"，故在分量图中 scc[v] ≤ scc[u] 且 scc[非u] ≤ scc[非v]（Tarjan 编号小者拓扑序靠后）。反证：设边 u→v 的起点 u 被选而终点 v 未被选。u 被选即 scc[u] &lt; scc[非u]；v 未被选即 scc[v] &gt; scc[非v]。由两条边的序关系串联得 scc[v] ≤ scc[u] &lt; scc[非u] ≤ scc[非v] &lt; scc[v]，自相矛盾。故每条被选状态出发的蕴含边终点也被选，赋值在分量图中自洽闭合，即"x 假 ⇔ x' 真"的选择在所有约束下无矛盾，方案合法。结论：判定与构造都在 O(n+m) 内正确完成。</p>
@@ -234,7 +234,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(n + m)$（建图 + Tarjan）  - 空间：$O(n + m)$</li>
+<li>时间：O(n + m)（建图 + Tarjan）  - 空间：O(n + m)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>选题：洛谷 P4782 【模板】2-SAT 问题</strong>（对应上文经典例题第 1 条）</p>
@@ -257,11 +257,11 @@ void addClause(int a, bool va, int b, bool vb) {
 </ul>
 <h2 id="h-8" class="warn">易错点</h2>
 <ul>
-<li>建图时蕴含边方向写反：$\lnot a \Rightarrow b$，不是 $a \Rightarrow b$。</li>
-<li>点数组只开 $n$ 没开 $2n$，或拆点下标偏移用错（真为 $i$ 假为 $i+n$，两个方向必须对称）。</li>
-<li>结论记反：应取 $scc[i] &lt; scc[i+n]$ 为真（Tarjan 编号是反拓扑序）；若用 Kosaraju/缩点后重新拓扑排序，条件要相应反过来。</li>
+<li>建图时蕴含边方向写反：¬a ⇒ b，不是 a ⇒ b。</li>
+<li>点数组只开 n 没开 2n，或拆点下标偏移用错（真为 i 假为 i+n，两个方向必须对称）。</li>
+<li>结论记反：应取 scc[i] &lt; scc[i+n] 为真（Tarjan 编号是反拓扑序）；若用 Kosaraju/缩点后重新拓扑排序，条件要相应反过来。</li>
 <li>忘记图是<strong>有向</strong>图，边加了双向。</li>
-<li>约束类型化归出错（如 $x_a \ne x_b$ 写成 $x_a \to x_b$），应手推真值表再建边。</li>
+<li>约束类型化归出错（如 x_a ≠ x_b 写成 x_a → x_b），应手推真值表再建边。</li>
 </ul>
 <h2 id="h-9" class="related">相关笔记</h2>
 <ul>

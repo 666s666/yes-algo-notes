@@ -171,13 +171,13 @@
 <h2 id="h-2" class="idea">核心思想</h2>
 <p>观察 Bellman-Ford：一轮中若 <code>dis[u]</code> 没变，那么用 <code>u</code> 松弛邻居必然失败。SPFA 因此维护一个队列：</p>
 <ol>
-<li><code>dis[s] = 0</code>，$s$ 入队，标记在队中。</li>
-<li>取出队头 $u$，取消标记，用 $u$ 的出边松弛邻居 $v$；若 <code>dis[v]</code> 被更新且 $v$ 不在队中，则 $v$ 入队。</li>
+<li><code>dis[s] = 0</code>，s 入队，标记在队中。</li>
+<li>取出队头 u，取消标记，用 u 的出边松弛邻居 v；若 <code>dis[v]</code> 被更新且 v 不在队中，则 v 入队。</li>
 <li>队列为空时所有 <code>dis</code> 收敛。</li>
 </ol>
 <p>正确性与 Bellman-Ford 相同（本质是按"距离刚被改进的顺序"松弛）。</p>
-<p><strong>判负环</strong>：记录每个点入队次数，若某点入队次数 $\ge n$，则存在负环；也可记录最短路边数，若超过 $n-1$ 则有负环（后者常数更小）。</p>
-<p><strong>性能提醒</strong>：SPFA 均摊较快（最坏 $O(nm)$），但可被特构的网格/链形数据卡满。<strong>正权图请老老实实写 Dijkstra</strong>；SPFA 的不可替代场景是负权边、判负环、以及某些费用流/差分约束中处理负权的增广。</p>
+<p><strong>判负环</strong>：记录每个点入队次数，若某点入队次数 ≥ n，则存在负环；也可记录最短路边数，若超过 n-1 则有负环（后者常数更小）。</p>
+<p><strong>性能提醒</strong>：SPFA 均摊较快（最坏 O(nm)），但可被特构的网格/链形数据卡满。<strong>正权图请老老实实写 Dijkstra</strong>；SPFA 的不可替代场景是负权边、判负环、以及某些费用流/差分约束中处理负权的增广。</p>
 <h2 id="h-3" class="proof">正确性证明</h2>
 <p>命题一（收敛性）：无负环时 SPFA 必终止，且终止时所有 dis 等于真实最短距离。命题二（负环检测）：存在源点可达负环当且仅当某点入队次数达到 n。</p>
 <p>证明（不变量 + 归纳）：
@@ -244,7 +244,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：平均 $O(km)$（$k$ 为小常数），最坏 $O(nm)$  - 空间：$O(n + m)$</li>
+<li>时间：平均 O(km)（k 为小常数），最坏 O(nm)  - 空间：O(n + m)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p>选讲：洛谷 P3371 【模板】单源最短路径（弱化版）。</p>
@@ -299,7 +299,7 @@ int main() {
 </ul>
 <h2 id="h-8" class="warn">易错点</h2>
 <ul>
-<li>在正权大图上用 SPFA 求最短路，被构造数据卡成 $O(nm)$ 超时——正权图一律用 Dijkstra。</li>
+<li>在正权大图上用 SPFA 求最短路，被构造数据卡成 O(nm) 超时——正权图一律用 Dijkstra。</li>
 <li>判负环时 <code>inCnt</code> 的比较阈值写错：应为 <code>&gt;= n</code>（或用边数法 <code>&gt;= n</code>）。</li>
 <li>判完负环直接输出 <code>dis</code>：有负环时最短路无意义，需要特判。</li>
 <li>忘记 <code>inq</code> 标记，同一节点重复入队，效率骤降。</li>

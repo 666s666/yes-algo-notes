@@ -165,15 +165,15 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>03 图论</span><span class="crumb-sep">›</span><em>Bellman-Ford</em></div>
     <article class="content"><h1>Bellman-Ford</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
-<div class="callout"><div class="callout-title">💡 一句话概括</div><p>对全部边反复松弛至多 $n-1$ 轮即可求出单源最短路，还能顺带检测负环，是最通用的最短路算法。</p></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>对全部边反复松弛至多 n-1 轮即可求出单源最短路，还能顺带检测负环，是最通用的最短路算法。</p></div>
 <h2 id="h-1" class="think">思路引导</h2>
 <p>最短路里最棘手的是负权边：Dijkstra 的贪心依赖"边权非负"，一旦有负边，已敲定的点仍可能被后续路径改良，贪心直接失效。Bellman-Ford 退一步：不赌贪心，而是把每一条可能的改良机会都踏实地做一遍。核心动作只有松弛一个——若 dis[u] + w &lt; dis[v] 就更新。关键观察：无负环时任何最短路至多含 n-1 条边（超过 n-1 条边必含环，去掉环不会更长）。而每一轮把全部边各松弛一次，效果就像多米诺骨牌沿路径逐轮推进：第 1 轮结束时至少所有"经 1 条边可达"的点已正确，第 2 轮把正确性传播到"经 2 条边"的点……n-1 轮必然覆盖全部点。这个"轮数对应边数上限"的性质还有两个意外收获：其一，若题目限制路径最多经过 k 条边，只跑 k 轮即可；其二，若第 n 轮还能松弛，说明路径在无限制地绕圈变短——只有负环能造成这种现象，负环检测于是免费获得。代价是 O(nm) 的复杂度，但它最通用、最好写对，也是 SPFA 的母体。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
-<p>设 <code>dis[s] = 0</code>，其余 <code>dis[u] = INF</code>。每一轮遍历<strong>所有</strong>边 $(u,v,w)$，若 <code>dis[u] + w &lt; dis[v]</code> 则更新 <code>dis[v]</code>。</p>
-<p>正确性直觉：最短路最多含 $n-1$ 条边。第 $k$ 轮结束后，所有"恰好经过 $k$ 条边可达"的点的 <code>dis</code> 一定已正确——因为按路径顺序松弛，每轮至少把最短路再延长一条边。因此 $n-1$ 轮后所有 <code>dis</code> 必定收敛。</p>
-<p><strong>负环检测</strong>：第 $n$ 轮仍能松弛，说明存在不断被更新的环，即源点可达的负环（此时最短路无意义，权值为 $-\infty$）。</p>
+<p>设 <code>dis[s] = 0</code>，其余 <code>dis[u] = INF</code>。每一轮遍历<strong>所有</strong>边 (u,v,w)，若 <code>dis[u] + w &lt; dis[v]</code> 则更新 <code>dis[v]</code>。</p>
+<p>正确性直觉：最短路最多含 n-1 条边。第 k 轮结束后，所有"恰好经过 k 条边可达"的点的 <code>dis</code> 一定已正确——因为按路径顺序松弛，每轮至少把最短路再延长一条边。因此 n-1 轮后所有 <code>dis</code> 必定收敛。</p>
+<p><strong>负环检测</strong>：第 n 轮仍能松弛，说明存在不断被更新的环，即源点可达的负环（此时最短路无意义，权值为 -∞）。</p>
 <p>特点与取舍：
-- 支持负权边、负环检测，还能处理"限制经过边数不超过 $k$"的最短路（只跑 $k$ 轮）。
+- 支持负权边、负环检测，还能处理"限制经过边数不超过 k"的最短路（只跑 k 轮）。
 - 每轮全图扫边，复杂度高，竞赛中常被 SPFA（其队列优化版）替代；但"限定边数"问题（如 P1443 的变体、P1807、P3008）必须用它的轮数性质。</p>
 <h2 id="h-3" class="proof">正确性证明</h2>
 <p>命题一（轮数性质）：无负环时，第 k 轮结束后，对任意点 v，dis[v] 不大于"s 到 v 的、边数不超过 k 的路径"的最短长度。命题二（收敛）：n-1 轮后所有 dis 等于真实最短距离。命题三（负环判定）：第 n 轮仍能松弛当且仅当存在源点可达的负环。</p>
@@ -231,7 +231,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(nm)$  - 空间：$O(n + m)$</li>
+<li>时间：O(nm)  - 空间：O(n + m)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p>选讲：洛谷 P3385 【模板】负环。</p>
@@ -245,7 +245,7 @@ int main() {
 <ul>
 <li>洛谷 P3371 【模板】单源最短路径（弱化版）（数据弱，可过）</li>
 <li>洛谷 P3385 【模板】负环（通常用 SPFA/Bellman-Ford 判负环）</li>
-<li>限定"最多经过 $k$ 条边"的最短路题（用轮数性质，只跑 $k$ 轮）</li>
+<li>限定"最多经过 k 条边"的最短路题（用轮数性质，只跑 k 轮）</li>
 </ul>
 <h2 id="h-8" class="warn">易错点</h2>
 <ul>
@@ -253,7 +253,7 @@ int main() {
 <li>负环检测时同样要排除"不可达点被松弛"的情况，否则误报负环。</li>
 <li>用轮数性质做"限边数最短路"时，一轮内要用上一轮的 <code>dis</code> 快照（拷贝一份）同步更新，否则一条轮内传播多步会违反边数限制。</li>
 <li>无向图带负边时负环几乎必然存在（正反走两遍权相加为负），注意题意。</li>
-<li>复杂度 $O(nm)$，$n, m$ 大时必须换 Dijkstra 或 SPFA。</li>
+<li>复杂度 O(nm)，n, m 大时必须换 Dijkstra 或 SPFA。</li>
 </ul>
 <h2 id="h-9" class="related">相关笔记</h2>
 <ul>

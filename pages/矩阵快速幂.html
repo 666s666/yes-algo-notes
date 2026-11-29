@@ -165,18 +165,18 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>08 高阶算法</span><span class="crumb-sep">›</span><em>矩阵快速幂</em></div>
     <article class="content"><h1>矩阵快速幂</h1>
 <div class="tagline"><span class="tag">算法/高阶</span></div>
-<div class="callout"><div class="callout-title">💡 一句话概括</div><p>把线性递推/路径计数写成矩阵形式 $f(n) = M^n \cdot f(0)$，再用快速幂在 $O(k^3 \log n)$ 时间内求出巨大 $n$ 处的值。</p></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>把线性递推/路径计数写成矩阵形式 f(n) = M^n · f(0)，再用快速幂在 O(k^3 log n) 时间内求出巨大 n 处的值。</p></div>
 <h2 id="h-1" class="think">思路引导</h2>
 <p>这个方法是怎么被想到的？先看瓶颈：线性递推如斐波那契，n 大到 10^18 时逐项递推 O(n) 必然超时，必须找到与 n 无关对数级别的算法。关键观察一：递推本质是"把一个状态向量线性变换成下一个状态向量"——斐波那契只需同时记住 f(n) 与 f(n-1) 两项，这个"记住的东西"是向量，"由旧向量算新向量"是固定的线性变换，恰好可以用矩阵乘法表达，于是 f(n) 等于转移矩阵的 n 次幂作用在初始向量上。关键观察二：矩阵乘法与数乘一样满足结合律（虽然不满足交换律），那么整数快速幂那套"按二进制拆指数、不断平方"的套路可以原封不动搬过来。生活类比：想把一份文件复印 1000 份，不必复印 1000 次，而是反复"把手头的份数翻倍"约 10 次，再按 1000 的二进制挑出对应几份相加。至此方案成型：先建模成矩阵，再做矩阵快速幂，总代价 O(k^3 log n)，n 再大也只影响指数位数。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
 <ul>
-<li><strong>矩阵乘法</strong>：$C_{i,j} = \sum_k A_{i,k} B_{k,j}$，$O(k^3)$；满足结合律但不满足交换律，乘法顺序不能乱。</li>
-<li><strong>快速幂</strong>：矩阵乘法可结合，所以 $M^n = M^{n/2} \cdot M^{n/2}$（$n$ 奇数再乘一个 $M$），与整数快速幂完全同构，只需 $O(\log n)$ 次矩阵乘法。</li>
+<li><strong>矩阵乘法</strong>：C[i,j] = Σ_k A[i,k] B[k,j]，O(k^3)；满足结合律但不满足交换律，乘法顺序不能乱。</li>
+<li><strong>快速幂</strong>：矩阵乘法可结合，所以 M^n = M^(n/2) · M^(n/2)（n 奇数再乘一个 M），与整数快速幂完全同构，只需 O(log n) 次矩阵乘法。</li>
 <li><strong>建模套路</strong>：</li>
-<li><strong>斐波那契</strong>：$\begin{pmatrix} f_{n+1} \ f_n \end{pmatrix} = \begin{pmatrix} 1 &amp; 1 \ 1 &amp; 0 \end{pmatrix} \begin{pmatrix} f_n \ f_{n-1} \end{pmatrix}$，即 $2\times2$ 矩阵的 $n$ 次幂。</li>
-<li><strong>一般线性递推</strong> $f_n = c_1 f_{n-1} + \cdots + c_k f_{n-k}$：构造 $k \times k$ 伴随矩阵，次对角线放 1、第一行放系数。</li>
-<li><strong>图的路径计数</strong>：邻接矩阵 $A$ 的 $n$ 次幂中 $(A^n)_{i,j}$ = 从 $i$ 到 $j$ <strong>恰好走 $n$ 条边</strong>的方案数（幂次对 mod 取时要小心边权计数语义）。推论：可达性看 $A^{n-1}$ 是否非零；固定长度路径计数是经典应用。</li>
-<li><strong>常用优化</strong>：矩阵常数 $k$ 很小（通常 $\le 100$）；循环展开/只用上三角可省常数；取模运算用 <code>long long</code> 相乘前先约简或用 <code>__int128</code>/龟速乘。</li>
+<li><strong>斐波那契</strong>：begin{pmatrix} f[n+1]  f_n end{pmatrix} = begin{pmatrix} 1 &amp; 1  1 &amp; 0 end{pmatrix} begin{pmatrix} f_n  f[n-1] end{pmatrix}，即 2×2 矩阵的 n 次幂。</li>
+<li><strong>一般线性递推</strong> f_n = c_1 f[n-1] + ·s + c_k f[n-k]：构造 k × k 伴随矩阵，次对角线放 1、第一行放系数。</li>
+<li><strong>图的路径计数</strong>：邻接矩阵 A 的 n 次幂中 (A^n)[i,j] = 从 i 到 j <strong>恰好走 n 条边</strong>的方案数（幂次对 mod 取时要小心边权计数语义）。推论：可达性看 A^(n-1) 是否非零；固定长度路径计数是经典应用。</li>
+<li><strong>常用优化</strong>：矩阵常数 k 很小（通常 ≤ 100）；循环展开/只用上三角可省常数；取模运算用 <code>long long</code> 相乘前先约简或用 <code>__int128</code>/龟速乘。</li>
 </ul>
 <h2 id="h-3" class="proof">正确性证明</h2>
 <p>方法：结合律验证 + 对指数的归纳法。命题：M^(a+b) = M^a · M^b，故按二进制拆指数的快速幂得到正确结果。证明：核心是矩阵乘法结合律 (A·B)·C = A·(B·C)，按定义逐元素验证，两边在 (i,j) 处都等于对 p、q 求和的 A[i][p]·B[p][q]·C[q][j]，故成立。有了结合律，对指数归纳：M^(2t) = M^t · M^t，M^(2t+1) = M^t · M^t · M；归纳基础 p=0 时结果为单位矩阵 I，满足 I·X = X·I = X。结论：qpow 循环每轮把指数右移一位、底数自乘，res 恰好累计所有指数二进制为 1 的位对应的 M 的幂之积，即 M^p。再验证斐波那契转移矩阵的对应关系：设 F = [[1,1],[1,0]]，归纳证明 [f(n+1), f(n)]^T = F·[f(n), f(n-1)]^T——逐行展开，第 0 行得 1·f(n)+1·f(n-1) = f(n+1)，第 1 行得 1·f(n)+0·f(n-1) = f(n)，与递推定义完全一致。归纳起点 n=1、n=2 由 f(1)=f(2)=1 直接成立，故 F^n 作用于初始向量必得 f(n)。</p>
@@ -230,7 +230,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(k^3 \log n)$（$k$ 为矩阵阶数）  - 空间：$O(k^2)$</li>
+<li>时间：O(k^3 log n)（k 为矩阵阶数）  - 空间：O(k^2)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>选题：洛谷 P3390 【模板】矩阵快速幂</strong>（对应上文经典例题第 1 条）</p>
@@ -254,16 +254,16 @@ int main() {
 </code></pre>
 <h2 id="h-7" class="example">经典例题</h2>
 <ul>
-<li>洛谷 P3390 【模板】矩阵快速幂——$n \times n$ 矩阵 $k$ 次幂，本模板原题。</li>
-<li>洛谷 P1962 斐波那契数列——$2\times2$ 矩阵幂，$n \le 10^{18}$。</li>
+<li>洛谷 P3390 【模板】矩阵快速幂——n × n 矩阵 k 次幂，本模板原题。</li>
+<li>洛谷 P1962 斐波那契数列——2×2 矩阵幂，n ≤ 10^(18)。</li>
 <li>洛谷 P2233 [HNOI]公交车路线——邻接矩阵幂计数路径（固定步数绕环）。</li>
 </ul>
 <h2 id="h-8" class="warn">易错点</h2>
 <ul>
-<li>单位矩阵忘记初始化对角线（初值应为 $I$ 而不是 $M$）。</li>
-<li>矩阵乘法顺序写反——矩阵不满足交换律，$M^p$ 的分解顺序必须保持。</li>
-<li>快速幂指数为 0 / 阶数为 0 的边界；$n=1,2$ 等小于"转移所需项数"的情况要特判。</li>
-<li>取模溢出：$10^9$ 级别两数相乘超 <code>long long</code> 范围时应先取模或用 <code>__int128</code>。</li>
+<li>单位矩阵忘记初始化对角线（初值应为 I 而不是 M）。</li>
+<li>矩阵乘法顺序写反——矩阵不满足交换律，M^p 的分解顺序必须保持。</li>
+<li>快速幂指数为 0 / 阶数为 0 的边界；n=1,2 等小于"转移所需项数"的情况要特判。</li>
+<li>取模溢出：10^9 级别两数相乘超 <code>long long</code> 范围时应先取模或用 <code>__int128</code>。</li>
 <li>邻接矩阵幂计路径时，重边/自环应计数而不是置 1（<code>A[u][v]++</code>）。</li>
 </ul>
 <h2 id="h-9" class="related">相关笔记</h2>

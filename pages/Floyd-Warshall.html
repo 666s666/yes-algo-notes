@@ -165,21 +165,21 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>03 图论</span><span class="crumb-sep">›</span><em>Floyd-Warshall</em></div>
     <article class="content"><h1>Floyd-Warshall</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
-<div class="callout"><div class="callout-title">💡 一句话概括</div><p>动态规划求全源最短路，以每个点为中转逐层放宽，$O(n^3)$ 一把梭出任意两点间最短路。</p></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>动态规划求全源最短路，以每个点为中转逐层放宽，O(n^3) 一把梭出任意两点间最短路。</p></div>
 <h2 id="h-1" class="think">思路引导</h2>
 <p>问题升级为全源：想知道每一对点之间的最短路。对每个源点各跑一遍 Dijkstra 是 O(n·m log n)，点数稍大就吃不消。换一个思考方向：全源题里点数往往不大（几百），能不能设计一个以"点"为主角的动态规划？关键观察：任何路径无非由若干中转点拼接而成。给中转点加上编号限制——"只允许经过编号不超过 k 的点作中转"——就把"任意路径"这个无界状态切成了 n 个递增阶段：k = 0 时只能走直达边；每放开一个新中转点 k，i 到 j 的新最优路径要么不经过 k（继承旧答案），要么恰好经过一次 k，由两段旧的小问题拼成：g[i][k] + g[k][j]。这就像逐座开通中转站：每开一站，就重新审视所有城市对之间的路线能否借它变短。三重循环于是呼之欲出。再观察一个实现细节：第 k 层的转移只会读取第 k-1 层的值，而第 k 行、第 k 列在同层内恰好不会变（经由自身中转不改变距离），所以 k 这一维可以滚动省掉，代码压成三行。代价是 O(n^3)，只适合小图，但换来的是任何"中转点逐个放开"类问题的统一框架。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
-<p>定义 $dp[k][i][j]$ 表示"只允许经过编号 $\le k$ 的点作中转"时 $i$ 到 $j$ 的最短路。转移：</p>
-<p>$$dp[k][i][j] = \min(dp[k-1][i][j],\ dp[k-1][i][k] + dp[k-1][k][j])$$</p>
-<p>直觉：要么不经过 $k$，要么 $i \to k$ 和 $k \to j$ 两段都只经过编号 $\le k-1$ 的点拼接。因为 $dp[0]$ 由初始边权给出，层层递推，$n$ 层后 $dp[n][i][j]$ 即全源最短路。</p>
-<p>一维滚动：由于转移中 $i,j$ 的值在同一层内不受 $k$ 影响（<code>dp[i][k]</code> 与 <code>dp[k][j]</code> 在 $k$ 层内虽然会被更新，但更新后的值不会比上一层的更差，滚动后仍正确），实际写法直接省掉 $k$ 维：</p>
+<p>定义 dp[k][i][j] 表示"只允许经过编号 ≤ k 的点作中转"时 i 到 j 的最短路。转移：</p>
+<p>dp[k][i][j] = min(dp[k-1][i][j], dp[k-1][i][k] + dp[k-1][k][j])</p>
+<p>直觉：要么不经过 k，要么 i → k 和 k → j 两段都只经过编号 ≤ k-1 的点拼接。因为 dp[0] 由初始边权给出，层层递推，n 层后 dp[n][i][j] 即全源最短路。</p>
+<p>一维滚动：由于转移中 i,j 的值在同一层内不受 k 影响（<code>dp[i][k]</code> 与 <code>dp[k][j]</code> 在 k 层内虽然会被更新，但更新后的值不会比上一层的更差，滚动后仍正确），实际写法直接省掉 k 维：</p>
 <pre><code class="language-cpp">for (int k = 1; k &lt;= n; k++)
     for (int i = 1; i &lt;= n; i++)
         for (int j = 1; j &lt;= n; j++)
             g[i][j] = min(g[i][j], g[i][k] + g[k][j]);
 </code></pre>
-<p><strong>$k$ 必须在最外层</strong>，写错位置会算错。</p>
-<p>适用场景：$n \le 500$ 左右的小图求全源；判断两点连通性（传递闭包）；配合"点权随时间变化"的离线加点技巧（如 P1119 灾后重建）。</p>
+<p><strong>k 必须在最外层</strong>，写错位置会算错。</p>
+<p>适用场景：n ≤ 500 左右的小图求全源；判断两点连通性（传递闭包）；配合"点权随时间变化"的离线加点技巧（如 P1119 灾后重建）。</p>
 <h2 id="h-3" class="proof">正确性证明</h2>
 <p>命题（DP 不变量）：对任意 k、i、j，dp[k][i][j] 等于"只允许经过编号 ≤ k 的点作中转"时 i 到 j 的最短路长；k = n 时即全源最短路。且省略 k 维的滚动写法与三维定义完全等价。</p>
 <p>证明（归纳法）：
@@ -232,7 +232,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(n^3)$  - 空间：$O(n^2)$</li>
+<li>时间：O(n^3)  - 空间：O(n^2)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p>选讲：洛谷 P1119 灾后重建。</p>
@@ -296,8 +296,8 @@ for (auto &amp;[x, y, time] : ask) {
 <ul>
 <li>中转点 <code>k</code> 写进内层循环——结果错误，<code>k</code> 必须最外层。</li>
 <li>初始化：<code>g[i][i]</code> 是否置 0 影响自环/零环的处理，<code>INF</code> 若参与加法要用足够大且不溢出的值。</li>
-<li>有负环时 Floyd 无法正确给出"最短路为 $-\infty$"的语义，只能用于无负环图。</li>
-<li>$n \ge 1000$ 时 $O(n^3)$ 超时，应换 Dijkstra 跑 $n$ 次。</li>
+<li>有负环时 Floyd 无法正确给出"最短路为 -∞"的语义，只能用于无负环图。</li>
+<li>n ≥ 1000 时 O(n^3) 超时，应换 Dijkstra 跑 n 次。</li>
 <li>用邻接矩阵存图却忘了处理重边（取 <code>min</code>）。</li>
 </ul>
 <h2 id="h-9" class="related">相关笔记</h2>

@@ -172,7 +172,7 @@
 <ul>
 <li><strong>凸包</strong>：平面上包含全部点集的最小凸集，顶点是点集的子集。</li>
 <li><strong>Andrew 算法（单调链）</strong>：</li>
-<li>把所有点按 $(x, y)$ 双关键字排序，去重；</li>
+<li>把所有点按 (x, y) 双关键字排序，去重；</li>
 <li>从最左点开始向右扫描，用栈维护<strong>下凸壳</strong>：新点入栈前，若栈顶两点与新点构成的转向不是逆时针（即 <code>cross(stk[top-1], stk[top], p) &lt;= 0</code>，非严格凸包用 <code>&lt; 0</code> 保留共线点），则弹出栈顶；</li>
 <li>再从最右点反向扫一遍得到<strong>上凸壳</strong>；</li>
 <li>两段拼接，首尾去重即得凸包顶点（按逆时针序）。</li>
@@ -238,7 +238,7 @@ db hullArea(const vector&lt;P&gt;&amp; h) {                     // 有向面积 
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(n \log n)$（排序主导，扫描 $O(n)$）  - 空间：$O(n)$</li>
+<li>时间：O(n log n)（排序主导，扫描 O(n)）  - 空间：O(n)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>题意</strong>：洛谷 P2742【模板】二维凸包 / USACO fencing：给定平面上 n 个点，求覆盖全部点的凸包周长（输出保留两位小数）。</p>

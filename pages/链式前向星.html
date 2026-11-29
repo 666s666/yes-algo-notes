@@ -169,8 +169,8 @@
 <h2 id="h-1" class="think">思路引导</h2>
 <p>vector 邻接表直观，但动态扩容有开销、内存分散、常数偏大。想更快更省，先看清邻接表存的本质：每个点的一串出边。既然如此，能不能只用几个静态数组手工把同样的链串起来？每条边只需记住"终点"和"同起点的下一条边编号"，每个点只记链表头。新边头插到链首，加边仍是 O(1)；遍历从 head[u] 出发沿 nxt 一路跳，就能走完 u 的全部出边。这就是链式前向星：纯静态数组、无扩容、缓存友好，边还有全局编号——无向图加边总是成对编号，e 与 e^1 互为反向边，这让网络流里找反向边变成一次异或，因此它成了网络流的标准配套存储。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
-<p>三件套：<code>to[e]</code>（边的终点）、<code>w[e]</code>（边权）、<code>nxt[e]</code>（同起点下一条边的编号），再加一个头指针 <code>head[u]</code>（点 $u$ 的第一条出边编号，初始为 0 或 -1 表示无出边）。</p>
-<p>加边采用<strong>头插法</strong>：新边的 <code>nxt</code> 指向原来的 <code>head[u]</code>，再让 <code>head[u]</code> 指向新边。于是从 <code>head[u]</code> 出发沿 <code>nxt</code> 跳，即可遍历 $u$ 的所有出边，出边顺序与加入顺序相反。</p>
+<p>三件套：<code>to[e]</code>（边的终点）、<code>w[e]</code>（边权）、<code>nxt[e]</code>（同起点下一条边的编号），再加一个头指针 <code>head[u]</code>（点 u 的第一条出边编号，初始为 0 或 -1 表示无出边）。</p>
+<p>加边采用<strong>头插法</strong>：新边的 <code>nxt</code> 指向原来的 <code>head[u]</code>，再让 <code>head[u]</code> 指向新边。于是从 <code>head[u]</code> 出发沿 <code>nxt</code> 跳，即可遍历 u 的所有出边，出边顺序与加入顺序相反。</p>
 <p>要点：
 - 边编号从 1 开始（0 当作"空"），配对边成对出现：无向图加一条边占 <code>2</code> 个编号（<code>e</code> 和 <code>e^1</code> 互为反向边），这一性质在网络流里找反向边极其方便。
 - 相比 <code>vector</code> 邻接表：无动态扩容开销、缓存友好、可存边的"编号"便于删除或标记。
@@ -236,7 +236,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：加边 $O(1)$，遍历 $u$ 的出边为出边数  - 空间：$O(n + m)$（纯静态数组，常数极小）</li>
+<li>时间：加边 O(1)，遍历 u 的出边为出边数  - 空间：O(n + m)（纯静态数组，常数极小）</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p>选讲：洛谷 P3371 【模板】单源最短路径（弱化版）——看链式前向星如何配合 SPFA。</p>
@@ -253,7 +253,7 @@ int main() {
 <h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><code>head</code> 数组忘记初始化为 0（或 -1），遍历会越界。</li>
-<li>无向图边数组只开了 $m$ 没开 $2m$，直接越界。</li>
+<li>无向图边数组只开了 m 没开 2m，直接越界。</li>
 <li>边编号从 0 开始时，<code>e^1</code> 的成对技巧失效（0 和 1 对不上）——要么编号从 1 开始，要么用 <code>cnt^1</code> 且初始 <code>cnt = 0</code> 让首边编号为 0（两种约定二选一并保持一致）。</li>
 <li>遍历终止条件写错：<code>head</code> 初始化为 0 时循环条件是 <code>e</code>，初始化为 -1 时是 <code>e != -1</code>。</li>
 <li>多组数据忘清空 <code>head</code> 和 <code>cnt</code>。</li>

@@ -165,20 +165,20 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>03 图论</span><span class="crumb-sep">›</span><em>强连通分量 SCC</em></div>
     <article class="content"><h1>强连通分量 SCC</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
-<div class="callout"><div class="callout-title">💡 一句话概括</div><p>Tarjan 算法用一次 DFS，借助 DFS 序与"返祖能力"（low 数组）把有向图划分成极大强连通分量，总复杂度 $O(n+m)$。</p></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>Tarjan 算法用一次 DFS，借助 DFS 序与"返祖能力"（low 数组）把有向图划分成极大强连通分量，总复杂度 O(n+m)。</p></div>
 <h2 id="h-1" class="think">思路引导</h2>
 <p>什么时候想到 SCC？当题目出现"哪些点互相可达""能否从任何点走到某类点""把环缩成一团后问题变简单"这类问法时，就该先求强连通分量。暴力做法是对每个点做一次可达性检查，O(nm) 必然超时，需要一次 DFS 完成整体划分。关键观察：在 DFS 树上，一个 SCC 表现为"子树里能绕回祖先的一团点"——判断一团点是否强连通，就看它们能否集体回到某个最高祖先。于是给每个点记两个量：dfn 是被访问到的时间戳，low 是"我及我的子树最远能回溯到多早的、仍在栈中的点"。如果子树怎么绕都回不到 dfn[u] 更早的点，u 就是所在 SCC 的最高点，此刻栈里恰好压着 u 之后入栈且尚未划走的点，一次弹栈正好收走整个分量。栈的作用可以类比候车室：点进站后先不定终点，直到发现"这批人再也回不到更早的站台"才整批发车。相比 Kosaraju 需要建反图跑两遍 DFS，Tarjan 一遍即可，且分量编号天然是逆拓扑序，后续缩点 DP 可以直接使用，这也是竞赛中首选它的原因。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
 <p>强连通：有向图中两点互相可达。强连通分量（SCC）是极大的强连通点集。</p>
 <p><strong>Tarjan 的关键量</strong>：
-- <code>dfn[u]</code>：DFS 到达 $u$ 的时间戳，进入后不变。
-- <code>low[u]</code>：$u$ 及其子树中点通过<strong>栈中点</strong>能回溯到的最小 <code>dfn</code>。
-- 一个栈维护当前 DFS 路径上的点；<code>low[u] == dfn[u]</code> 时 $u$ 是其 SCC 的"最高点"，把栈中点弹到 $u$ 为止，构成一个 SCC。</p>
+- <code>dfn[u]</code>：DFS 到达 u 的时间戳，进入后不变。
+- <code>low[u]</code>：u 及其子树中点通过<strong>栈中点</strong>能回溯到的最小 <code>dfn</code>。
+- 一个栈维护当前 DFS 路径上的点；<code>low[u] == dfn[u]</code> 时 u 是其 SCC 的"最高点"，把栈中点弹到 u 为止，构成一个 SCC。</p>
 <p>四种边的处理：
-- 树边：<code>low[u] = min(low[u], low[v])</code>（$v$ 未访问）。
+- 树边：<code>low[u] = min(low[u], low[v])</code>（v 未访问）。
 - 返祖边/横叉边指向<strong>栈中</strong>点：<code>low[u] = min(low[u], dfn[v])</code>。
-- 指向已弹出点的边：忽略（该点属于已确定的 SCC，不可能与 $u$ 互相到达）。</p>
-<p>正确性直觉：栈中的点恰是"还有可能与当前点构成 SCC"的点；若 $u$ 的子树无论怎么绕都回不到比 <code>dfn[u]</code> 更早的点，则 $u$ 的子树中与 $u$ 互相可达的点恰好形成独立的 SCC。</p>
+- 指向已弹出点的边：忽略（该点属于已确定的 SCC，不可能与 u 互相到达）。</p>
+<p>正确性直觉：栈中的点恰是"还有可能与当前点构成 SCC"的点；若 u 的子树无论怎么绕都回不到比 <code>dfn[u]</code> 更早的点，则 u 的子树中与 u 互相可达的点恰好形成独立的 SCC。</p>
 <p>Tarjan 求 SCC 无需显式反图（这点与求双连通不同）， Kosaraju（两次 DFS + 反图）和 Gabow 也是可选替代，竞赛中最常用 Tarjan。</p>
 <h2 id="h-3" class="proof">正确性证明</h2>
 <p>命题：Tarjan 算法每次弹栈取出的点集恰是一个极大强连通分量，且每个 SCC 恰被弹出一次。</p>
@@ -244,7 +244,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(n + m)$（每个点、每条边各处理一次）  - 空间：$O(n + m)$</li>
+<li>时间：O(n + m)（每个点、每条边各处理一次）  - 空间：O(n + m)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>选讲：洛谷 P2341 受欢迎的牛</strong></p>

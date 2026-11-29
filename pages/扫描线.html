@@ -171,14 +171,14 @@
 <h2 id="h-2" class="idea">核心思想</h2>
 <p>以<strong>矩形面积并</strong>为例：</p>
 <ol>
-<li>每个矩形 $[x_1,x_2]\times[y_1,y_2]$ 拆成两条竖边：$x_1$ 处 $[y_1,y_2]$ 为"入边"（+1），$x_2$ 处为"出边"（-1）。</li>
-<li>把所有竖边按 $x$ 升序排序，扫描线从左往右移动。在相邻两条竖边之间，被覆盖的 $y$ 区间不变化，所以
-$$\text{面积} \;\; += \;(\text{当前 } x \text{ 差}) \times (\text{当前被覆盖的 } y \text{ 总长度})$$</li>
-<li><strong>线段树维护</strong>"$y$ 方向上每个区间的覆盖次数 <code>cnt</code> 与覆盖长度 <code>len</code>"：</li>
+<li>每个矩形 [x_1,x_2]×[y_1,y_2] 拆成两条竖边：x_1 处 [y_1,y_2] 为"入边"（+1），x_2 处为"出边"（-1）。</li>
+<li>把所有竖边按 x 升序排序，扫描线从左往右移动。在相邻两条竖边之间，被覆盖的 y 区间不变化，所以
+面积 += (当前 x 差) × (当前被覆盖的 y 总长度)</li>
+<li><strong>线段树维护</strong>"y 方向上每个区间的覆盖次数 <code>cnt</code> 与覆盖长度 <code>len</code>"：</li>
 <li><code>len &gt; 0</code>（完全覆盖）时 <code>len = 区间总长</code>；</li>
 <li>否则叶子 <code>len = 0</code>，非叶 <code>len = 左儿子 len + 右儿子 len</code>。</li>
 <li>关键性质：<strong>出边永远和入边配对</strong>，覆盖次数非负，所以这棵线段树<strong>不需要下传 lazy 标记</strong>（不用 pushdown，只统计"是否被完全覆盖"，pushup 即可）——这是扫描线线段树区别于普通线段树的核心技巧。</li>
-<li><strong>离散化</strong>：$y$ 坐标先离散，把 $m$ 条不同的 $y$ 值映射到 $m-1$ 个"段"上（段才是面积的单位）。</li>
+<li><strong>离散化</strong>：y 坐标先离散，把 m 条不同的 y 值映射到 m-1 个"段"上（段才是面积的单位）。</li>
 </ol>
 <p><strong>周长并</strong>（扩展）：还需维护覆盖的连续段数 <code>seg</code>，横竖各扫一遍；竖直边贡献 = 段数变化 × 2 + |覆盖长度差|。</p>
 <p><strong>精度</strong>：若坐标为实数，离散化排序前按 eps 比较并去重；整数坐标则完全精确。</p>
@@ -241,7 +241,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(n \log n)$（$n$ 条边，每条一次线段树操作）  - 空间：$O(n)$</li>
+<li>时间：O(n log n)（n 条边，每条一次线段树操作）  - 空间：O(n)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>题意</strong>：洛谷 P5490【模板】扫描线 &amp; 矩形面积并：给定 n 个矩形（整数坐标，允许负数），求它们并集的覆盖总面积。</p>

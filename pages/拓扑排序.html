@@ -165,14 +165,14 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>03 图论</span><span class="crumb-sep">›</span><em>拓扑排序</em></div>
     <article class="content"><h1>拓扑排序</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
-<div class="callout"><div class="callout-title">💡 一句话概括</div><p>对有向无环图（DAG）求一个线性序，使每条边 $u \to v$ 中 $u$ 都排在 $v$ 之前；用 BFS 不断删除入度为 0 的点即可。</p></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>对有向无环图（DAG）求一个线性序，使每条边 u → v 中 u 都排在 v 之前；用 BFS 不断删除入度为 0 的点即可。</p></div>
 <h2 id="h-1" class="think">思路引导</h2>
 <p>拿到一道题，什么时候该想到拓扑排序？先看问题结构：题目里出现"任务 A 必须在任务 B 之前完成""课程有先修要求""依赖关系"这类先后约束时，把它们画成有向边，问题本质就变成"有没有一个合法的执行顺序"。关键观察：如果图里有环，环上的任务互相等待，谁也不能先做——所以合法顺序存在当且仅当图无环，这正是 DAG 的定义。怎么找出这个顺序？类比剥洋葱：一个任务只要没有任何未完成的前置（入度为 0），就可以立刻做；做完后它对后继的"阻塞"解除（后继入度减 1），可能又有新任务解锁。于是不断"取入度 0 的点、删它的出边"，一层层剥掉最外层，直到剥完（得到拓扑序）或中途剥不动（说明有环）。另一个思路来源是 DFS：任何点都在它所有后继之前完成回溯，所以回溯时压栈、最后倒序输出，天然就是一个拓扑序。两种写法都要掌握，BFS 版更好判环，也更容易配合 DAG 上的 DP 使用。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
 <p><strong>Kahn 算法（BFS 法）</strong>：
 1. 统计每个点的入度，把所有入度为 0 的点入队。
-2. 取出队头 $u$，加入排序结果，把 $u$ 的所有出边"删掉"——即让后继的入度减 1，减到 0 的点入队。
-3. 队列为空时结束。若结果中的点数 $&lt; n$，说明图中有环。</p>
+2. 取出队头 u，加入排序结果，把 u 的所有出边"删掉"——即让后继的入度减 1，减到 0 的点入队。
+3. 队列为空时结束。若结果中的点数 &lt; n，说明图中有环。</p>
 <p>正确性直觉：入度为 0 的点不依赖任何未输出的点，先输出必然合法；删边相当于解除后继对它的依赖。</p>
 <p><strong>DFS 法</strong>：对每个点 DFS，回溯时把点压栈，最后倒序输出；注意 DFS 法判环要用三种颜色（未访问/在栈中/已完成）。</p>
 <p>核心价值：拓扑序是 DAG 上 DP 的<strong>处理顺序</strong>——最长路、关键路径、DAG 计数等都要先拓扑排序。判断有向图有环也常用它（比 DFS 三染色好写）。</p>
@@ -230,7 +230,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(n + m)$  - 空间：$O(n + m)$</li>
+<li>时间：O(n + m)  - 空间：O(n + m)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>选讲：洛谷 P4017 最大食物链计数</strong></p>
@@ -259,7 +259,7 @@ int main() {
 </ul>
 <h2 id="h-8" class="warn">易错点</h2>
 <ul>
-<li>图中有环却直接当 DAG 用：忘记检查输出点数是否为 $n$。</li>
+<li>图中有环却直接当 DAG 用：忘记检查输出点数是否为 n。</li>
 <li>求字典序最小拓扑序时用普通 <code>queue</code>——应改用 <code>priority_queue</code>（小根堆）。</li>
 <li>DP 顺序：必须在"取出队头"时顺手转移（BFS 式 DP），而不是先存数组再随意遍历。</li>
 <li>多组数据忘记清空 <code>indeg</code>、<code>head</code>、<code>cnt</code>。</li>

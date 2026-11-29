@@ -165,15 +165,15 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>03 图论</span><span class="crumb-sep">›</span><em>Dijkstra 算法（堆优化）</em></div>
     <article class="content"><h1>Dijkstra 算法（堆优化）</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
-<div class="callout"><div class="callout-title">💡 一句话概括</div><p>贪心地每次从未确定点中取出距离最小的点并松弛其出边，用优先队列把"取最小"降到 $O(\log n)$，是正权图单源最短路的标准做法。</p></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>贪心地每次从未确定点中取出距离最小的点并松弛其出边，用优先队列把"取最小"降到 O(log n)，是正权图单源最短路的标准做法。</p></div>
 <h2 id="h-1" class="think">思路引导</h2>
 <p>问题：求源点 s 到全部点的最短路。朴素做法是反复对所有边松弛（Bellman-Ford 的思路），但每轮 O(m)、共 n 轮，总 O(nm)；瓶颈在于没有利用"已经算出来的部分"。关键观察一：只要边权非负，当前估计值最小的那个未确定点的估计值就是真实最短距离——任何绕道都要先经过一个距离不比它小的点再走非负边，不可能更近。换句话说，距离最小的点可以立即"敲定"，这就是贪心框架的来源：维护已确定集合，每轮敲定堆顶并用它松弛邻居。类比水波扩散：从源头出发，每次把离源头最近的一圈圈定，这一圈不可能再被更远的路线改良。关键观察二：每轮要找"未确定点中距离最小者"，扫全数组是 O(n)，总共 O(n^2) 会卡稠密图；把所有候选 (距离, 点) 丢进小根堆，取最小降到 O(log m)。松弛会让同一点多次入堆，用惰性删除——弹出时发现该点已确定就跳过——免去手写可修改堆。于是得到 O(m log m) 的标准堆优化 Dijkstra。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
-<p>设源点为 $s$，<code>dis[u]</code> 表示当前 $s$ 到 $u$ 的最短距离估计。</p>
+<p>设源点为 s，<code>dis[u]</code> 表示当前 s 到 u 的最短距离估计。</p>
 <ol>
 <li>初始 <code>dis[s] = 0</code>，其余为 <code>INF</code>，把 <code>(0, s)</code> 放入小根堆。</li>
-<li>每次从堆中弹出 <code>dis</code> 最小的点 $u$。<strong>贪心正确性</strong>：所有边权非负，所以一旦 $u$ 作为堆中最小值被弹出，其它任何路径要到达 $u$ 都必须先经过某个 <code>dis</code> 不小于 <code>dis[u]</code> 的点，再走非负边，不可能更短，故 <code>dis[u]</code> 已是最终权。</li>
-<li>用 $u$ 松弛所有出边：若 <code>dis[u] + w &lt; dis[v]</code>，更新并把 <code>(dis[v], v)</code> 入堆。</li>
+<li>每次从堆中弹出 <code>dis</code> 最小的点 u。<strong>贪心正确性</strong>：所有边权非负，所以一旦 u 作为堆中最小值被弹出，其它任何路径要到达 u 都必须先经过某个 <code>dis</code> 不小于 <code>dis[u]</code> 的点，再走非负边，不可能更短，故 <code>dis[u]</code> 已是最终权。</li>
+<li>用 u 松弛所有出边：若 <code>dis[u] + w &lt; dis[v]</code>，更新并把 <code>(dis[v], v)</code> 入堆。</li>
 <li>重复直到堆空。</li>
 </ol>
 <p>关键优化：一个点可能被多次入堆，弹出时若发现"它已经被确定过"（<code>vis[u]</code> 为真或弹出的距离大于当前 <code>dis[u]</code>）就跳过——这是<strong>惰性删除</strong>，避免了手写可修改堆。</p>
@@ -242,7 +242,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(m \log m)$（每条边最多松弛入堆一次）  - 空间：$O(n + m)$</li>
+<li>时间：O(m log m)（每条边最多松弛入堆一次）  - 空间：O(n + m)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p>选讲：洛谷 P4779 【模板】单源最短路径（标准版）。</p>

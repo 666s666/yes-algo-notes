@@ -172,7 +172,7 @@
 <p>有向图上的难题（最长路、可达性计数、最长点权和路径）通常依赖 DAG 的拓扑序性质。做法三步走：</p>
 <ol>
 <li><strong>Tarjan 求 SCC</strong>：得到每个点的分量编号 <code>sccId[u]</code>。分量内部任意两点互相可达，因此分量内的点权/信息可以<strong>合并</strong>（点权和、max、计数……按题意）。</li>
-<li><strong>重建 DAG</strong>：遍历原图每条边 $(u,v)$，若 <code>sccId[u] != sccId[v]</code>，在分量图上加边 <code>sccId[u] -&gt; sccId[v]</code>。重边按需去重。</li>
+<li><strong>重建 DAG</strong>：遍历原图每条边 (u,v)，若 <code>sccId[u] != sccId[v]</code>，在分量图上加边 <code>sccId[u] -&gt; sccId[v]</code>。重边按需去重。</li>
 <li><strong>在 DAG 上 DP</strong>：</li>
 <li>最长路径：<code>dp[v] = max(dp[u] + val[v])</code>，按拓扑序（或直接按 Tarjan 分量编号<strong>从大到小</strong>——Tarjan 的 SCC 编号天然是反拓扑序：小编号的分量指向它的边都来自大编号分量）转移。</li>
 <li>计数、最短路同理，只是转移式不同。</li>
@@ -261,7 +261,7 @@ int main() {
 <p>说明：上面 DP 直接复用原图边表扫描（边天然满足 <code>sccId[u] &gt;= sccId[v]</code>，按分量编号递减处理即可）。若需要显式的新图（如统计入度出度），可另建一套 <code>dHead/dTo</code> 邻接表。</p>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(n + m)$（Tarjan 与扫边各一遍）  - 空间：$O(n + m)$</li>
+<li>时间：O(n + m)（Tarjan 与扫边各一遍）  - 空间：O(n + m)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>选讲：洛谷 P3387 【模板】缩点</strong></p>

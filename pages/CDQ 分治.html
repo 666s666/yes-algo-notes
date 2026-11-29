@@ -165,22 +165,22 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>08 高阶算法</span><span class="crumb-sep">›</span><em>CDQ 分治</em></div>
     <article class="content"><h1>CDQ 分治</h1>
 <div class="tagline"><span class="tag">算法/高阶</span></div>
-<div class="callout"><div class="callout-title">💡 一句话概括</div><p>按时间分治——把操作序列折半，先递归处理两半内部，再用左半的"修改"统计右半"询问"的贡献；配合归并排序，把三维偏序等问题降到 $O(n \log^2 n)$。</p></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>按时间分治——把操作序列折半，先递归处理两半内部，再用左半的"修改"统计右半"询问"的贡献；配合归并排序，把三维偏序等问题降到 O(n log^2 n)。</p></div>
 <h2 id="h-1" class="think">思路引导</h2>
 <p>这个方法是怎么被想到的？先看瓶颈：三维偏序要对每个元素数出"三个维度都被支配"的其他元素个数，朴素 O(n^2)，直接套二维数点又少了一维可消除。关键观察一：第一维可以直接用排序消掉——按 a 排序后，"排在前面"自动蕴含 a_j ≤ a_i，问题降为二维。关键观察二：剩下的二维偏序对 (j, i) 在排序序列上有位置先后，而分治恰好按位置折半：同半区的对交给递归，唯一要新算的是"跨中线"的对——j 在左半、i 在右半。此时 a_j ≤ a_i 已经免费成立，只需再判 b 与 c：把左半按 b 归并有序，双指针把 b_j ≤ b_i 的左半元素插入树状数组（按 c），右半询问查 c_j ≤ c_i 的个数。生活类比：公司按入职日期排好名册，统计"前辈中资历两项都更高"的人——只需在名册中点处切一刀，前半的前辈对后半员工的影响单独算一次，各自团队内部的再交给组长递归处理。普通分治要求两半独立，CDQ 的创新正在于允许"左影响右"，这使得它还能替代带修改的离线数据结构。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>分治结构</strong>：<code>cdq(l, r)</code>：</li>
 <li>递归 <code>cdq(l, mid)</code>、<code>cdq(mid+1, r)</code> 解决各自内部贡献；</li>
-<li>计算<strong>跨越中线</strong>的贡献：$[l, mid]$ 中的<strong>修改</strong>对 $[mid+1, r]$ 中的<strong>询问</strong>产生影响，扫一遍统计。</li>
+<li>计算<strong>跨越中线</strong>的贡献：[l, mid] 中的<strong>修改</strong>对 [mid+1, r] 中的<strong>询问</strong>产生影响，扫一遍统计。</li>
 <li>与一般分治的区别：分治左右两半<strong>互相独立</strong>，而 CDQ 允许"左边影响右边"——这正是处理<strong>修改与询问的先后关系</strong>的关键，因此它可以替代离线动态数据结构。</li>
-<li><strong>三维偏序</strong>（本篇核心）：给 $n$ 个元素 $(a_i, b_i, c_i)$，对每个 $i$ 求满足 $a_j \le a_i, b_j \le b_i, c_j \le c_i$ 的 $j$（$j \ne i$）个数：</li>
-<li><strong>第一维</strong>：整体按 $a$ 排序（预排序，之后不再管 $a$）；</li>
-<li><strong>第二维</strong>：CDQ 分治中，左右两半分别按 $b$ <strong>归并排序</strong>；</li>
-<li><strong>第三维</strong>：双指针扫左半（$b$ 小的段）与右半询问，把左半满足 $b_j \le b_i$ 的 $c_j$ 插入树状数组，对右半询问查 $c \le c_i$ 的个数，然后撤销。</li>
-<li><strong>正确性直觉</strong>：$a_j \le a_i$ 且 $j$ 在左、$i$ 在右 $\Rightarrow$ 时刻上"修改先于询问"，由跨中线步骤统计；同半部分的贡献由递归保证。每个元素在每层只被双指针处理一次。</li>
-<li><strong>注意去重</strong>：相等元素排序后 $j=i$ 自身也可能被计入（$a,b,c$ 全相等且排在前），需按题意处理（常给相等元素按进入顺序赋次序并特殊判断）。</li>
-<li><strong>适用</strong>：三维偏序、偏序计数（如动态逆序对）、"带修改的静态问题"离线化；强制在线或需高维（$\ge4$）时改用 CDQ 套 CDQ 或 KD-Tree。</li>
+<li><strong>三维偏序</strong>（本篇核心）：给 n 个元素 (a_i, b_i, c_i)，对每个 i 求满足 a_j ≤ a_i, b_j ≤ b_i, c_j ≤ c_i 的 j（j ≠ i）个数：</li>
+<li><strong>第一维</strong>：整体按 a 排序（预排序，之后不再管 a）；</li>
+<li><strong>第二维</strong>：CDQ 分治中，左右两半分别按 b <strong>归并排序</strong>；</li>
+<li><strong>第三维</strong>：双指针扫左半（b 小的段）与右半询问，把左半满足 b_j ≤ b_i 的 c_j 插入树状数组，对右半询问查 c ≤ c_i 的个数，然后撤销。</li>
+<li><strong>正确性直觉</strong>：a_j ≤ a_i 且 j 在左、i 在右 Rightarrow 时刻上"修改先于询问"，由跨中线步骤统计；同半部分的贡献由递归保证。每个元素在每层只被双指针处理一次。</li>
+<li><strong>注意去重</strong>：相等元素排序后 j=i 自身也可能被计入（a,b,c 全相等且排在前），需按题意处理（常给相等元素按进入顺序赋次序并特殊判断）。</li>
+<li><strong>适用</strong>：三维偏序、偏序计数（如动态逆序对）、"带修改的静态问题"离线化；强制在线或需高维（≥4）时改用 CDQ 套 CDQ 或 KD-Tree。</li>
 </ul>
 <h2 id="h-3" class="proof">正确性证明</h2>
 <p>方法：分划不重不漏论证 + 撤销不变量。命题：任一满足偏序的元素对 (j, i)（j 按 a 排序在前，b_j ≤ b_i、c_j ≤ c_i）恰被统计一次。证明：考察分治递归树上同时包含 j 与 i 的最高层（二者首次被分到不同半区的那层）。更高层中二者同半区，其偏序贡献留待该层处理；在本层，j 落在左半、i 落在右半，由全局按 a 预排序知 a_j ≤ a_i 自动成立。跨中线步骤中，左半已按 b 归并有序，双指针把所有 b_j ≤ s[j].b 的左半元素插入树状数组，再对右半询问查 c ≤ c_i 的计数——由于插入与询问按 b 有序推进，恰好覆盖全部满足条件的跨中线对。二者始终同半区到底的对不存在（叶层单点），故每对恰在其分离层被统计一次，不重不漏。再证跨层不污染：每层跨中线统计结束后，把本层插入树状数组的全部元素撤销，树状数组在每次进入统计前为空，各层计数彼此独立。归纳可知每个元素的 res 等于所有支配它的元素总权值，结论成立。</p>
@@ -244,7 +244,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O(n \log n \log k)$（每层双指针 $O(n)$ + 树状数组 $\log k$，共 $\log n$ 层；归并可换预排序省常数）  - 空间：$O(n + k)$</li>
+<li>时间：O(n log n log k)（每层双指针 O(n) + 树状数组 log k，共 log n 层；归并可换预排序省常数）  - 空间：O(n + k)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>选题：洛谷 P3810 【模板】三维偏序（陌上花开）</strong>（对应上文经典例题第 1 条）</p>
@@ -271,12 +271,12 @@ for (int p = l; p &lt; i; p++) update(s[p].c, -s[p].cnt);   // 撤销
 </ul>
 <h2 id="h-8" class="warn">易错点</h2>
 <ul>
-<li>忘记第一维的<strong>预排序</strong>，或递归中归并键与预排序键冲突（递归内必须只按 $b$（再 $c$）排序）。</li>
+<li>忘记第一维的<strong>预排序</strong>，或递归中归并键与预排序键冲突（递归内必须只按 b（再 c）排序）。</li>
 <li>树状数组统计完忘记<strong>撤销</strong>，跨分支污染（这是 CDQ 最高频错误）。</li>
-<li>三维全等的重复元素未合并去重，导致 $j=i$ 或互等元素计数错乱。</li>
-<li>双指针条件写成 <code>&lt;</code> 漏掉相等情况（$b_j \le b_i$ 是否取等要按题意）。</li>
-<li>树状数组值域按 $c$ 的最大值开，而不是 $n$。</li>
-<li>输出下标含义搞错：求的是"恰好 $d$ 个元素小于等于它"的元素个数。</li>
+<li>三维全等的重复元素未合并去重，导致 j=i 或互等元素计数错乱。</li>
+<li>双指针条件写成 <code>&lt;</code> 漏掉相等情况（b_j ≤ b_i 是否取等要按题意）。</li>
+<li>树状数组值域按 c 的最大值开，而不是 n。</li>
+<li>输出下标含义搞错：求的是"恰好 d 个元素小于等于它"的元素个数。</li>
 </ul>
 <h2 id="h-9" class="related">相关笔记</h2>
 <ul>

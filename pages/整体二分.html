@@ -165,23 +165,23 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>08 高阶算法</span><span class="crumb-sep">›</span><em>整体二分</em></div>
     <article class="content"><h1>整体二分</h1>
 <div class="tagline"><span class="tag">算法/高阶</span></div>
-<div class="callout"><div class="callout-title">💡 一句话概括</div><p>当"所有询问"都需要二分答案时，把询问与修改整体放进同一个二分递归——每次按 mid 划分：能被左半部分满足的询问去左，其余带着已知贡献去右，从而省去每个询问独立的 $O(\log)$ 大枚举。</p></div>
+<div class="callout"><div class="callout-title">💡 一句话概括</div><p>当"所有询问"都需要二分答案时，把询问与修改整体放进同一个二分递归——每次按 mid 划分：能被左半部分满足的询问去左，其余带着已知贡献去右，从而省去每个询问独立的 O(log) 大枚举。</p></div>
 <h2 id="h-1" class="think">思路引导</h2>
 <p>这个方法是怎么被想到的？先看瓶颈：m 个询问各自独立二分答案值域，每个询问都要把整段数据扫 O(log V) 遍，总代价里重复劳动极多。关键观察一：所有询问二分的是同一个值域、判断的是同一类谓词——"区间内值不超过 mid 的个数够不够 k"，这是可以共享的。关键观察二：单个询问二分的每一步只需要一个信息：给定 mid，区间内值 ≤ mid 的计数 c。把所有询问的判定步骤排成同一棵递归树：树的第一层大家都用同一个 mid 来"测试"，能被左半满足的进左子树，其余减去左半贡献进右子树——就像一场统一考试，所有人做同一份"mid 难度"的卷子，按成绩分流，而不是每人单独约考官补考。这样每个修改、每个询问在每层递归只被处理一次，m 次 O(log V) 的独立二分被合并成一棵全体共享的递归树。生活类比：图书馆按书号中位数分书架，所有读者找书时先在同一层做一次"往左还是往右"的判断，而不是每人在全馆独立搜索。于是框架成型：solve(值域, 操作序列)，每层划分、统计、递归、撤销。</p>
 <h2 id="h-2" class="idea">核心思想</h2>
 <p>以最经典问题 <strong>静态区间第 k 小</strong>（洛谷 P3834 类）的离线解法为例说明：</p>
 <ul>
-<li><strong>问题</strong>：给数组 $a$ 和 $q$ 个询问 $(l, r, k)$，求区间内第 $k$ 小。</li>
-<li><strong>整体二分框架</strong>：<code>solve(值域[lo,hi], 操作序列 S)</code>，$S$ 含修改（单点赋值）与询问（区间 $[l,r]$ 内值落在 $[lo,hi]$ 的个数是否 $\ge k$）：</li>
-<li>若值域缩到单点 $v$：$S$ 中所有未解决询问的答案即 $v$；</li>
-<li>取 $mid = (lo + hi) / 2$，把 $S$ 中<strong>值 $\le mid$ 的修改</strong>插入树状数组（或预先排序后指针推进）；</li>
-<li>对每个询问统计 $[l,r]$ 内值 $\le mid$ 的个数 $c$：<ul>
-<li>$k \le c$：答案在 $[lo, mid]$，<strong>带着已贡献部分</strong>进入左递归；</li>
-<li>$k &gt; c$：$k \mathrel{-}= c$（减去左半贡献）后进入右递归；</li>
+<li><strong>问题</strong>：给数组 a 和 q 个询问 (l, r, k)，求区间内第 k 小。</li>
+<li><strong>整体二分框架</strong>：<code>solve(值域[lo,hi], 操作序列 S)</code>，S 含修改（单点赋值）与询问（区间 [l,r] 内值落在 [lo,hi] 的个数是否 ≥ k）：</li>
+<li>若值域缩到单点 v：S 中所有未解决询问的答案即 v；</li>
+<li>取 mid = (lo + hi) / 2，把 S 中<strong>值 ≤ mid 的修改</strong>插入树状数组（或预先排序后指针推进）；</li>
+<li>对每个询问统计 [l,r] 内值 ≤ mid 的个数 c：<ul>
+<li>k ≤ c：答案在 [lo, mid]，<strong>带着已贡献部分</strong>进入左递归；</li>
+<li>k &gt; c：k mathrel{-}= c（减去左半贡献）后进入右递归；</li>
 </ul>
 </li>
 <li>递归前把本层加进树状数组的修改<strong>撤销</strong>（这是整体二分的关键，保证树状数组始终只含当前层的插入）。</li>
-<li><strong>正确性直觉</strong>：二分的是"答案值"，所有询问在同一层共享同一个 mid 的判定信息（树状数组），单个询问本可以独立二分 $O(\log V)$ 次，整体二分把所有询问的二分合并成一棵共同的递归树，每个操作在每层只被统计一次。</li>
+<li><strong>正确性直觉</strong>：二分的是"答案值"，所有询问在同一层共享同一个 mid 的判定信息（树状数组），单个询问本可以独立二分 O(log V) 次，整体二分把所有询问的二分合并成一棵共同的递归树，每个操作在每层只被统计一次。</li>
 <li><strong>适用条件</strong>：询问的答案<strong>单调可二分</strong>；"修改对询问的贡献<strong>与询问无关</strong>"（贡献可加）；离线。典型：区间第 k 小、动态第 k 小、Meteors 类"每个点何时被覆盖满"。</li>
 <li><strong>与 CDQ 分治的区别</strong>：CDQ 按时间分（左半修改影响右半询问），整体二分按答案值域分。</li>
 </ul>
@@ -246,7 +246,7 @@ int main() {
 </code></pre>
 <h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
-<li>时间：$O((n + m)\log n \log V)$（每个操作在每一层做一次树状数组操作，共 $\log V$ 层）  - 空间：$O(n + m)$</li>
+<li>时间：O((n + m)log n log V)（每个操作在每一层做一次树状数组操作，共 log V 层）  - 空间：O(n + m)</li>
 </ul>
 <h2 id="h-6" class="walkthrough">例题讲解</h2>
 <p><strong>选题：洛谷 P3834 【模板】可持久化线段树 1（静态区间第 k 小）</strong>（对应上文经典例题第 1 条）</p>
@@ -280,7 +280,7 @@ for (int i = 0; i &lt; len; i++) {
 <li>递归返回前忘记撤销本层树状数组插入，污染其他分支。</li>
 <li>值域上界取错：修改操作的值（赋的新值）可能大于初始值域，需取所有值整体的范围。</li>
 <li>把"修改"也当成询问去二分（type 判断写反），或修改插入条件漏掉 <code>y &lt;= mid</code>。</li>
-<li>询问答案可能不存在（$k$ 超过区间长度）未按题意特判。</li>
+<li>询问答案可能不存在（k 超过区间长度）未按题意特判。</li>
 </ul>
 <h2 id="h-9" class="related">相关笔记</h2>
 <ul>
