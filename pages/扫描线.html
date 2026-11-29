@@ -166,7 +166,9 @@
     <article class="content"><h1>扫描线</h1>
 <div class="tagline"><span class="tag">算法/计算几何</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>一条竖直（或水平）线从左到右扫过平面，把二维问题（矩形面积并/周长并等）降维成一维"区间覆盖"问题，用线段树维护覆盖信息。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>矩形面积并最直接的思路是逐格判定或两两求交做容斥：前者被坐标范围秒杀，后者项数随矩形数组合爆炸。关键观察来自"降维"：一条竖直线从左往右扫过平面，相邻两个事件之间平面上什么都不变——被覆盖的 y 区间是固定的，竖条面积 = x 宽度 × 覆盖长度，二维积分瞬间退化为一维。生活类比：卷帘门缓缓升起时，任意时刻门缝里露出多少图案，只取决于"此刻"的截面，无需回看历史。剩下的问题是一维覆盖怎么维护得快：把 y 坐标离散化成若干"段"，用线段树维护每段的覆盖次数与覆盖长度。而覆盖计数永远入边 +1、出边 -1 成对出现、非负可配对抵消，且只需读根结点，于是连 pushdown 都不需要——比普通区间修改还简单。事件排序 + 离散化 + 免 lazy 线段树 + 竖条累加，合起来就是 O(n log n) 的扫描线框架，它同样是矩形周长并、矩形交等问题的通用骨架。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>以<strong>矩形面积并</strong>为例：</p>
 <ol>
 <li>每个矩形 $[x_1,x_2]\times[y_1,y_2]$ 拆成两条竖边：$x_1$ 处 $[y_1,y_2]$ 为"入边"（+1），$x_2$ 处为"出边"（-1）。</li>
@@ -180,7 +182,11 @@ $$\text{面积} \;\; += \;(\text{当前 } x \text{ 差}) \times (\text{当前被
 </ol>
 <p><strong>周长并</strong>（扩展）：还需维护覆盖的连续段数 <code>seg</code>，横竖各扫一遍；竖直边贡献 = 段数变化 × 2 + |覆盖长度差|。</p>
 <p><strong>精度</strong>：若坐标为实数，离散化排序前按 eps 比较并去重；整数坐标则完全精确。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：按 x 排序处理完全部事件后，ans 等于矩形并的面积。方法：事件驱动不变量 + 归纳法。</p>
+<p>证明：把平面沿所有事件的 x 坐标切成若干竖条，任何覆盖变化只发生在事件 x 处，故每条竖条内部覆盖的 y 区间集合恒定。归纳不变量：处理完前 k 个事件后，(1) 线段树根的 len 恰等于扫描线当前位置被覆盖的 y 总长度；(2) ans 恰等于已扫过区域 [x_0, x_k] 的面积。归纳步：处理第 k+1 个事件前先累加 preLen * (x 差)，正是最后一段竖条的面积；随后执行该事件的 +1/-1 更新并由 pushup 恢复 len，不变量保持。pushup 的正确性：结点 cnt &gt; 0 时，有边恰好完整覆盖该结点区间，故整段被覆盖，len 取区间全长；cnt = 0 时无任何边压满该区间，覆盖只能来自子结点内部，len 取两儿子之和。免 pushdown 的依据：cnt[o] 只记录"恰好完整覆盖 o 区间"的边数，凡覆盖 o 的严格超集的边都挂在 o 的祖先上，而祖先 len 只在自身 cnt = 0 时才向子结点取值，此时子树内不存在"悬空"的超集覆盖，len[o] 自洽；出入边配对保证 cnt 非负，负值污染不可能发生。</p>
+<p>结论：扫描线输出与直接积分一致，复杂度 O(n log n)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// 矩形面积并（P5490 同型）。坐标整数，答案 long long
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -233,16 +239,73 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(n \log n)$（$n$ 条边，每条一次线段树操作）  - 空间：$O(n)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P5490【模板】扫描线 &amp; 矩形面积并：给定 n 个矩形（整数坐标，允许负数），求它们并集的覆盖总面积。</p>
+<p><strong>样例手算</strong>：以自造小数据两个矩形 R1 = (0,0)-(3,3)、R2 = (2,1)-(5,4) 为例。拆事件：x=0 入 [0,3]、x=2 入 [1,4]、x=3 出 [0,3]、x=5 出 [1,4]。y 离散化为刻度 0,1,3,4，切成三段：段0=[0,1)、段1=[1,3)、段2=[3,4)。逐事件模拟（先按上一条边的覆盖长度累加面积，再更新）：</p>
+<table>
+<thead>
+<tr>
+<th>事件</th>
+<th>累加面积</th>
+<th>更新后覆盖段</th>
+<th>覆盖长度 len</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x=0，+[0,3]</td>
+<td>0</td>
+<td>段0、段1</td>
+<td>3</td>
+</tr>
+<tr>
+<td>x=2，+[1,4]</td>
+<td>3*(2-0)=6</td>
+<td>段0、段1、段2</td>
+<td>4</td>
+</tr>
+<tr>
+<td>x=3，-[0,3]</td>
+<td>+4*(3-2)=4，共 10</td>
+<td>段1、段2</td>
+<td>3</td>
+</tr>
+<tr>
+<td>x=5，-[1,4]</td>
+<td>+3*(5-3)=6，共 16</td>
+<td>无</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>答案 16，与直接计算一致：R1 面积 9 + R2 面积 9 - 重叠区 [2,3]x[1,3] 面积 2 = 16。</p>
+<p><strong>建模与转化</strong>：面积并 = 对事件序列做"竖条积分"；每个矩形拆成入边 +1 与出边 -1 两条竖边，一维覆盖交给线段树。</p>
+<p><strong>关键步骤</strong>：事件排序、y 离散化、免 pushdown 的区间更新：</p>
+<pre><code class="language-cpp">void update(int o, int l, int r, int ql, int qr, int v) {
+    if (ql &lt;= l &amp;&amp; r &lt;= qr) { cnt[o] += v; pushup(o, l, r); return; }
+    int mid = (l + r) &gt;&gt; 1;
+    if (ql &lt;= mid) update(lc, l, mid, ql, qr, v);
+    if (qr &gt; mid)  update(rc, mid + 1, r, ql, qr, v);
+    pushup(o, l, r);
+}
+void pushup(int o, int l, int r) {
+    if (cnt[o]) len[o] = ys[r + 1] - ys[l];   // 整段被覆盖
+    else if (l == r) len[o] = 0;
+    else len[o] = len[lc] + len[rc];
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：2n 条边各做一次 O(log n) 的线段树操作，总计 O(n log n)；本题 n 到 1e5 量级，稳过。</p>
+<p><strong>易 WA 细节</strong>：更新区间必须是 [findY(y1), findY(y2) - 1]——刻度之间才是段，写成 [findY(y1), findY(y2)] 会多算一段；面积累加要在更新之前（用上一时刻的覆盖长度）；边数 2n、答案与坐标乘积都要 long long；离散化后只有 m 个刻度、m-1 个段，线段树建在 0..m-2 上；不要再加 pushdown/lazy，加了不仅多余还容易写错。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P5490 【模板】扫描线 &amp; 矩形面积并——本模板原题。</li>
 <li>类型：矩形周长并（Atlantis 类）、矩形交面积/多矩形覆盖统计。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>线段树区间写成 <code>[y1下标, y2下标]</code> 多算了一段——必须是 <code>[findY(y1), findY(y2)-1]</code>，因为刻度之间才是段。</li>
 <li>给线段树加了 pushdown/lazy——扫描线覆盖不需要，加了反而容易写错（覆盖次数配对抵消，只会查询根）。</li>
@@ -250,22 +313,25 @@ int main() {
 <li>离散化后忘记 <code>unique</code>，或 <code>m - 2</code> 边界（只有 2 个不同 y 时区间为空）处理不当。</li>
 <li>答案没用 <code>long long</code>。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a></li>
 <li><a class="wl" href="%E5%A4%9A%E8%BE%B9%E5%BD%A2%E9%9D%A2%E7%A7%AF%E3%80%81%E7%82%B9%E5%9C%A8%E5%A4%9A%E8%BE%B9%E5%BD%A2%E5%86%85.html">多边形面积、点在多边形内</a></li>
 <li><a class="wl" href="%E5%90%91%E9%87%8F%E3%80%81%E7%82%B9%E7%BA%BF%E5%9F%BA%E6%9C%AC%E8%BF%90%E7%AE%97.html">向量、点线基本运算</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%97%8B%E8%BD%AC%E5%8D%A1%E5%A3%B3.html"><span class="pager-label">← 上一页</span><span class="pager-title">旋转卡壳</span></a><a class="pager-link next" href="%E5%8D%8A%E5%B9%B3%E9%9D%A2%E4%BA%A4.html"><span class="pager-label">下一页 →</span><span class="pager-title">半平面交</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

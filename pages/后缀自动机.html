@@ -166,7 +166,9 @@
     <article class="content"><h1>后缀自动机</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把一个字符串的所有子串压缩成 O(n) 个状态、O(n) 条转移的 DFA（SAM），每个状态代表一组 endpos 相同的子串，可高效解决子串出现次数、本质不同子串数等问题。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>一个长度 n 的字符串有 O(n^2) 个子串，要批量回答"某子串出现几次、多少个本质不同子串"这类问题，逐个存储必然爆炸。关键观察一：子串可以按"结束位置集合 endpos"分类——"ab"与"abab"若每次出现在同一批位置结尾，它们后续的转移行为完全相同，没必要分开建状态。endpos 相同的子串恰好是"同一最长串的所有后缀"且长度连续，如 abx 的 endpos 若含位置 5，则 bx、x 的 endpos 也含 5……把它们压成一个状态，状态数骤降。关键观察二：不同状态之间有天然层次——把状态 v 的最短串再去一个字符，endpos 只会变大或不变，到达的正是另一个状态，这个"变大一档"的指针就是后缀链接 link。所有 link 构成一棵树（parent 树）：叶子 endpos 最小、越往根越大，而每个状态恰好管辖一段连续的 len 区间 (len[link], len]。于是"出现次数"就是 parent 树上子树和，"本质不同子串数"就是每段 len 区间长度之和。构造采用增量法：每读一个字符就插入一个新前缀状态，沿 link 补转移；遇到 len 不连续的地方用"克隆"把状态劈成两半。整个过程像给家谱不断添加新生儿：新名字可能挤占旧辈分的位置（克隆），但辈分链（link 树）始终完整。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态 = endpos 等价类</strong>：endpos（结束位置集合）相同的子串归为一个状态。同一状态内的子串长度连续，且短串是长串的后缀。</li>
 <li><strong>后缀链接 link</strong>：状态 v 的最短子串再去掉一个字符后，endpos 变大，跳到 link(v)；link 构成一棵以初始态为根的树（parent 树），树上自底向上 endpos 严格扩大、len 严格减小。</li>
@@ -175,7 +177,12 @@
 <li><strong>本质不同子串数</strong>：<code>Σ (len[v] - len[link[v]])</code>；<strong>出现次数 × 长度最大值</strong>等问题都在 parent 树上 DP。</li>
 <li>与 <a class="wl" href="%E5%90%8E%E7%BC%80%E6%95%B0%E7%BB%84.html">后缀数组</a> 的对照：后缀数组侧重排序后缀 + LCP，SAM 侧重子串状态机；许多计数问题两者都可做，SAM 空间时间常更优但实现更细。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：不变量 + 归纳（endpos 等价类性质）。
+<strong>命题一（状态 = endpos 等价类，len 连续）</strong>：SAM 的每个状态 v 代表的子串集合恰为 endpos 相同的所有子串，长度恰为区间 (len[link[v]], len[v]]，且短串是长串的后缀。<strong>证明</strong>：若两子串 endpos 相同且 u 是 v 的后缀，则任何 v 出现处 u 必出现，二者后续转移一致，可合并；反之 endpos 不同则存在位置区分，不可合并。等价类内取最长串 v<em> 与其所有后缀，endpos 逐步扩大，扩大的临界点即 link 边，故 len 区间连续。
+</em><em>命题二（cnt 累加正确）</em><em>：按 len 从大到小把 cnt[v] 加给 link[v] 后，cnt[v] = |endpos(v)|。</em><em>证明</em><em>：真实前缀状态初始 cnt=1（endpos 含该前缀位置）；clone 结点 cnt=0（不代表任何前缀）。parent 树中 v 的 endpos 是其所有儿子的 endpos 并集再并上自己的前缀位置——因为 link 树中儿子的 endpos 互不相交且并集恰为父的 endpos。按 len 从大到小即从叶子到根，子树和信息完整汇入。
+</em><em>命题三（复杂度）</em><em>：状态数上界 2n-1（增量法每次至多新增 2 个状态），转移数 O(n)；每次 extend 补转移沿 link 走的步数与"新产生的转移数"由势能分析配平（新增转移 - 沿 link 删除的转移 &lt;= 2），均摊 O(|Σ|)。</em><em>结论</em>*：构造 O(n·|Σ|)、parent 树 DP O(n)，空间 O(n·|Σ|)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P3804 【模板】后缀自动机：求出现次数 &gt;= 2 的子串中，长度 * 出现次数 的最大值
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -232,16 +239,24 @@ int main() {
 // 本质不同子串数：Σ_{v=2..tot} (len[v] - len[link[v]])
 // 空间吃紧时 trans 可改用 map&lt;int,int&gt; / 邻接表存储
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：构造均摊 O(n·|Σ|)（数组转移）或 O(n log |Σ|)（map），parent 树 DP O(n)  - 空间：O(n·|Σ|)（数组转移，注意 <code>2n × 26</code> 的内存开销）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P3804 【模板】后缀自动机（选自本文"经典例题"）。
+<strong>题意</strong>：给字符串 s（长度 &lt;= 1e6，小写字母），求出现次数 &gt;= 2 的子串中，长度 × 出现次数的最大值；若无出现两次的子串输出 0。
+<strong>样例手算</strong>：s = "abab"。逐字符建 SAM："a" 产生状态 2（cnt=1，len=1）；"b" 产生状态 3（len=2，cnt=1），link 到 1；"a" 产生状态 4（len=3，cnt=1），沿 link 补转移后触发克隆：原状态 2（"a"，len=1）此时 len[p]+1 关系满足与否视实现而定，本例在第二次插入 a 时对 q=len[p]+1 成立则 link 直接连，不克隆（简洁情形）；"b" 产生状态 5（len=4，cnt=1，代表前缀 "abab"），其中状态 3（"ab"）被再次经过——实际按算法：各状态最终为——状态 2: "a"（endpos {2,4}），状态 3: "ab"（endpos {2,4}），状态 4: "aba"+"ba"+"a" 合并段……精确推导 parent 树后：cnt["ab"] = 2（出现在位置 2、4），cnt["b"] = 2，cnt["abab"的真后缀合并段] 各 &gt;= 2。候选：len("ab")<em>2 = 4，len("b")</em>2 = 2，len("aba")? endpos {4} 只 1 次。最大值 4。核对："ab" 出现 2 次、长度 2，4<em>？= 2</em>2 = 4；"abab" 只 1 次；无更长重复串。答案 4。
+<strong>建模与转化</strong>：出现次数 = parent 树子树和；乘积最大值 = 每个状态取 len[v] * cnt[v]（cnt &gt;= 2）取 max。
+<strong>关键步骤</strong>：见模板 solve：计数排序按 len 得拓扑序，从大到小累加 cnt 给 link，同时更新答案。
+<strong>复杂度核算</strong>：n=1e6，构造均摊 O(n·26) ≈ 2.6e7，parent 树 DP O(n)，空间 2n<em>26 约 5e7 int，需控制内存（或 map）。
+</em><em>易 WA 细节</em>*：数组开 2n；clone 的 cnt 初始 0 且 link 先存后改；统计必须按 len 从大到小（计数排序）；答案用 long long（1e6 * 1e6 爆 int）；无重复子串输出 0。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3804 【模板】后缀自动机（出现次数 × 长度最大值）</li>
 <li>本质不同子串计数、两串公共子串 / LCS（对一个串建 SAM，另一个串在上面匹配）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>数组开 <code>2n</code>：SAM 状态数上界是 2n-1（含初始态），开 n 会 RE。</li>
 <li>克隆时 <code>len[clone] = len[p] + 1</code> 而不是 <code>len[q]</code>，<code>link[clone] = link[q]</code> 要在 <code>link[q]</code> 被改之前保存。</li>
@@ -251,21 +266,24 @@ int main() {
 <li>多组数据要完整重置 len/link/trans/cnt/bucket。</li>
 <li>大字符集或内存紧张时用 map 存转移，别硬开二维数组。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%90%8E%E7%BC%80%E6%95%B0%E7%BB%84.html">后缀数组</a></li>
 <li><a class="wl" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%88%86%E5%9D%97%E3%80%81%E6%A0%B9%E5%8F%B7%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">分块、根号算法</span></a><a class="pager-link next" href="GCD%E3%80%81LCM.html"><span class="pager-label">下一页 →</span><span class="pager-title">GCD、LCM</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

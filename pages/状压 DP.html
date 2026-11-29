@@ -166,14 +166,22 @@
     <article class="content"><h1>状压 DP</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把一行/一局的"选择状态"压成一个二进制整数作为 DP 的下标，用位运算完成合法性检查与转移，适用于 n ≤ 20 左右的规模。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>棋盘放国王、格子选不选这类题，最直白的暴力是逐格决定放/不放，状态空间 2^(n²)，n 稍大就不可行；即便想到"按行处理"，每行仍有 2^n 种放法，且大量行内自相冲突的方案被白白枚举。观察行与行之间的关系：第 i+1 行能不能放某个位置，只取决于第 i 行在哪些列放了棋子，与更早的行无关——无后效性天然成立，问题只是要把"一行的放法"整个装进状态里。二进制正好干这件事：第 c 位为 1 表示第 c 列放了棋子，一行压成一个整数 S。于是定义 f[i][S][j] = 前 i 行放好、第 i 行状态为 S、共用了 j 个棋子的方案数。实战中再预加工两遍：先筛出"行内不相邻"的合法状态集合，再算出哪些状态对允许相邻，转移直接查表，避免逐行重复判断。状态总数从 2^(n²) 降到 O(行数 × 合法行状态数 × k)，n ≤ 20 左右的规模都能跑。可以把 S 想象成密码锁的一排拨杆，每个整数就是一种拨法。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态定义</strong>：以棋盘类为例，<code>f[i][S]</code> 表示前 i 行已放好、第 i 行的放置方案为二进制集合 S 时的方案数/最优值。</li>
 <li><strong>转移方程</strong>：<code>f[i][S] = Σ f[i-1][S']</code>，其中 S、S' 都是合法行状态，且 <code>S &amp; S' == 0</code>（相邻行互不冲突，按题意还可能检查对角线）。</li>
 <li><strong>常用位运算</strong>：第 i 位是 <code>S &gt;&gt; i &amp; 1</code>；去掉某位 <code>S - (1 &lt;&lt; i)</code> 或 <code>S &amp; ~(1 &lt;&lt; i)</code>；枚举子集 <code>for (int T = S; T; T = (T - 1) &amp; S)</code>；统计 1 的个数 <code>__builtin_popcount(S)</code>。</li>
 <li><strong>正确性直觉</strong>：行与行之间的约束只取决于本行与上一行的具体放置，因此把整行状态编码进下标即可保证无后效性；预处理合法行状态 + 合法相邻转移对，避免逐行重复判断。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：归纳法证明计数 DP 的精确性。
+命题：f[i][S][j] 恰等于"前 i 行已放置完毕、第 i 行的列集合为 S、共用 j 个棋子"的合法方案数。
+证明：奠基：第 1 行时每个合法状态 S 恰对应一个方案，f[1][S][popcount(S)] = 1，其余为 0。归纳：设 f[i-1][<em>][</em>] 全部正确；任何"前 i 行以状态 S 收尾"的合法方案，去掉第 i 行后唯一对应一个"前 i-1 行以状态 S' 收尾、共用 j - popcount(S) 个棋子"的合法方案，且 S' 必须与 S 兼容——okAdj 同时编码了同列冲突与斜向冲突的全部约束，故方案数 = Σ_{S' 兼容 S} f[i-1][S'][j - popcount(S)]，转移恰好按此求和；反过来每个合法整体方案中第 i 行的状态由方案本身唯一确定，恰被枚举一次，无遗漏、无重复。
+无后效性：第 i+1 行的合法与否只取决于本行状态 S，与更早各行的具体形态无关。
+结论：Σ_S f[n][S][k] 精确等于所求方案数。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 typedef long long ll;
@@ -215,24 +223,38 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(行数 × 合法状态数² × k)，合法状态数约 O(2ⁿ/φⁿ)（相邻约束下远小于 2ⁿ）  - 空间：O(行数 × 状态数 × k)，常可用滚动数组压掉行维</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1896 [SCOI2005] 互不攻击的国王（棋盘状压 + 限制棋子数）。
+<strong>题意</strong>：n×n 棋盘上放 k 个国王，国王攻击上下左右与四个斜角共 8 格，求两两互不攻击的放置方案数。
+<strong>样例手算</strong>：n=3、k=2，样例输出 16。合法行状态（行内不相邻）共 5 个：0(000)、1(001)、2(010)、4(100)、5(101)，棋子数 cnt 依次为 0,1,1,1,2。预处理兼容对（含斜向检查）：0 与全部兼容；1 与 {0,4}；2 与 {0}；4 与 {0,1}；5 与 {0}。第 1 行初始化：f[1][0][0]=f[1][1][1]=f[1][2][1]=f[1][4][1]=f[1][5][2]=1。第 2 行举例：f[2][0][1] = f[1][1][1]+f[1][2][1]+f[1][4][1] = 3；f[2][1][2] = f[1][0][1] + f[1][4][1] = 0+1 = 1；f[2][4][2] = f[1][0][1] + f[1][1][1] = 0+1 = 1；f[2][5][2] = f[1][0][0] = 1。第 3 行后对 k=2 求和：f[3][0][2] = Σ f[2][b][2] = 4；f[3][1][2] = f[2][0][1] + f[2][4][1] = 3+1 = 4；f[3][2][2] = f[2][0][1] = 3；f[3][4][2] = f[2][0][1] + f[2][1][1] = 3+1 = 4；f[3][5][2] = f[2][0][0] = 1；合计 4+4+3+4+1 = 16，与样例一致。
+<strong>建模与转化</strong>：逐行处理，每行压缩成一个 n 位二进制数；预处理合法行状态表 rows 与兼容转移表 trans；计数型 DP 再加一维"已用棋子数"。
+<strong>关键转移步骤</strong>：f[i][a][j] += f[i-1][b][j - cnt[a]]，其中 b 取遍 trans[a]；初始化与求和都要保证 cnt 不超过 k。
+<strong>复杂度核算</strong>：合法行状态数在相邻约束下远小于 2^n，时间 O(n × |rows|² × k)，空间同（行维可滚动）。
+<strong>易 WA 细节</strong>：位运算优先级低于比较和加减，(s &amp; (s &lt;&lt; 1)) 必须加括号；k 小于某状态棋子数时该状态不能初始化；方案数很大要开 long long。</p>
+<pre><code class="language-cpp">for (int i = 2; i &lt;= n; i++)
+    for (int a = 0; a &lt; m; a++)
+        for (int b : trans[a])                    // 上一行状态 b 与本行 a 兼容
+            for (int j = cnts[a]; j &lt;= k; j++)
+                f[i][a][j] += f[i-1][b][j - cnts[a]];
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1896 [SCOI2005] 互不攻击的国王（棋盘状压 + 限制棋子数）</li>
 <li>洛谷 P1879 [USACO06NOV] Corn Fields（草地限制 + 不相邻种植，经典轮廓行状压）</li>
 <li>变形：TSP 旅行商 <code>f[S][i]</code>、用二进制子集枚举的集合划分 DP</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>位运算优先级低于比较和加减，务必加括号：<code>(s &amp; (s &lt;&lt; 1))</code>、<code>(1 &lt;&lt; i)</code>。</li>
 <li>判断"左移后溢出"：<code>s &lt;&lt; 1</code> 在固定 32 位内会带进邻列语义，n 列棋盘要确保 n ≤ 30 或用 long long。</li>
 <li>转移依赖的是"上一行"状态，循环行顺序不能乱；滚动数组注意清零。</li>
 <li>枚举子集的写法 <code>T = (T-1) &amp; S</code> 只对非空子集成立，若需要空集要单独处理。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%A0%91%E5%BD%A2%20DP.html">树形 DP</a></li>
 <li><a class="wl" href="%E6%95%B0%E4%BD%8D%20DP.html">数位 DP</a></li>
@@ -240,15 +262,18 @@ int main() {
 <li><a class="wl" href="%E8%AE%B0%E5%BF%86%E5%8C%96%E6%90%9C%E7%B4%A2.html">记忆化搜索</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%8C%BA%E9%97%B4%20DP.html"><span class="pager-label">← 上一页</span><span class="pager-title">区间 DP</span></a><a class="pager-link next" href="%E6%95%B0%E4%BD%8D%20DP.html"><span class="pager-label">下一页 →</span><span class="pager-title">数位 DP</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,13 +166,19 @@
     <article class="content"><h1>AC 自动机</h1>
 <div class="tagline"><span class="tag">算法/字符串</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>AC 自动机 = Trie 上的 KMP：给模式串集合建 Trie，再用 BFS 建 fail（失配）指针，就能在 <code>O(n + 总字符数)</code> 内完成多模式串匹配。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>多模式串匹配最朴素的办法是对每个模式串各跑一遍 KMP，代价随模式串个数成倍增长，瓶颈在于：模式串们明明共享大量前缀，匹配时却互不知情、重复劳动。两个关键观察把问题拧成一股绳。观察一：模式串们的前缀本来就能合并成一棵 Trie（见 <a class="wl" href="Trie%20%E5%AD%97%E5%85%B8%E6%A0%91.html">Trie 字典树</a>），让文本串在树上行走即可同时贴近所有模式串。观察二：失配时的处境与单串 KMP 同构——已匹配的部分是某个模式串的前缀，真正该关心的是"这个前缀里最长的、同时也是别的模式串前缀的真后缀"，把每个节点的这个答案预处理成 fail 指针即可。生活类比：KMP 是一个人背熟自己的"接不上就退半步"口诀，AC 自动机是一群人排好队、每人记住队伍里和自己尾部重合最长的那个人，走到岔口直接问队长。fail 的构建沿着"父亲知道、儿子才能算"的依赖顺序，用 BFS 层层外推，恰好是 KMP next 数组构建的多叉推广。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p><strong>问题</strong>：给定 <code>m</code> 个模式串和一个长文本串，求每个模式串的出现次数 / 哪些模式串出现。逐个跑 KMP 是 <code>O((n+m)·m)</code> 级别，太慢。</p>
 <p><strong>结构</strong>：先把所有模式串插入 <a class="wl" href="Trie%20%E5%AD%97%E5%85%B8%E6%A0%91.html">Trie 字典树</a>。Trie 上从根到某节点的路径对应某个模式串的<strong>某个前缀</strong>。匹配时文本串在 Trie 上"行走"，失配时不能像单模式 KMP 那样只考虑一个串的后缀，而要考虑<strong>当前所有已匹配前缀中最长的、同时是某个模式串前缀的后缀</strong>。</p>
 <p><strong>fail 指针定义</strong>：节点 <code>u</code> 的 fail 指向 Trie 中对应字符串是 <code>u</code> 对应字符串的<strong>真后缀</strong>、且长度最大的那个节点（根的 fail 为根/空）。</p>
 <p><strong>为什么 BFS 层层构建是正确的</strong>：设 <code>u</code> 的儿子 <code>v</code> 沿字符 <code>c</code>。<code>fail(v)</code> 应是 <code>fail(u)</code> 的 <code>c</code> 儿子（若存在），否则继续沿 <code>fail</code> 链回跳找 <code>c</code> 儿子。由于 <code>fail(u)</code> 对应的串比 <code>u</code> 短，按深度从浅到深（BFS）处理时 <code>fail(u)</code> 的 fail 转移已算好——这正是 KMP next 数组构建的多叉推广。</p>
 <p><strong>fail 树与性质</strong>：所有 fail 指针构成一棵树（fail 树），<code>u</code> 的 fail 祖先链恰好是 <code>u</code> 对应串的所有"出现于其中的模式串后缀"。匹配时文本每走一步把当前节点到根的 fail 链上所有"结尾节点"计数 +1，即可统计每个模式串的出现次数；直接沿链跳是均摊不保证的，常用 <strong>fail 树上子树和 / 拓扑序累加</strong>（把每次的计数最后按 fail 反向（即 BFS 逆序）下传）做到严格线性。<code>go[u][c]</code>（转移数组，自动补全跳 fail）是另一种常用写法，把"跳 fail 找儿子"预处理成 <code>O(Σ)</code> 空间的完全转移表，匹配时零回跳。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一：按 BFS 构建后，fail(v) 指向 Trie 中"串 v 对应串的最长真后缀"所在节点。方法：归纳法。设 v = ch[u][c]，v 的串为 (u 的串) + c。任何 v 串的真后缀候选都以 c 结尾，去掉末字符后必是 u 串的某个真后缀，对应 fail(u) 链上的某节点；fail 链按串长严格递减排列，故沿链找第一个拥有 c 儿子的节点 t，ch[t][c] 即为最长真后缀节点。归纳假设保证 fail(u) 及其链上各节点的转移在处理 u 前已算好（BFS 深度递增），否则经转移表补全后 ch[fail(u)][c] 一步到位，两者等价，命题得证。</p>
+<p>命题二：匹配完备，即任一模式串在文本中出现，其结尾节点必被计入。方法：不变量。转移表行走中，当前节点始终对应"以文本当前位置结尾、能匹配的最长模式串前缀"；由命题一，fail 链恰好枚举该前缀的全部"同时是模式串前缀的真后缀"，而"模式串在此处完整出现"当且仅当其串是当前前缀的后缀，即结尾节点在链上。因此沿 fail 链（或逆序下传子树和）计数可无遗漏地统计全部出现。</p>
+<p>结论：fail 定义与匹配过程相互印证，配合转移表把每步字符处理降为 O(1)，总复杂度 O(26 × 节点数 + 文本长)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -262,18 +268,32 @@ int main() {
 }
 </code></pre>
 <p>注意：上面主函数中"逆 BFS 序下传"依赖 <code>1..tot</code> 恰好是 BFS 序——由于 <code>newNode()</code> 在 insert（也是逐层逻辑不保证）中分配编号，<strong>稳妥做法是在 build 的 while 循环里显式 <code>bfs.push_back(u)</code>，下传时按 <code>bfs</code> 的逆序枚举</strong>，不要假设节点编号顺序即 BFS 序。</p>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：建 Trie <code>O(总模式串长)</code>，BFS 建 fail <code>O(26 × 节点数)</code>，匹配 <code>O(文本长)</code>（转移表写法）；fail 链跳转写法为均摊 <code>O(文本长 + 匹配次数)</code>  - 空间：<code>O(26 × 节点数)</code>（转移表）；字符集大时改 <code>map</code> 并用 fail 链跳转写法</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P3808【模板】AC 自动机（简单版）：给定 n 个模式串和一个文本串，求有多少个不同的模式串在文本串中出现过（每个模式串无论出现多少次只算一个）。</p>
+<p><strong>样例手算</strong>：样例输入为 2 个模式串 a、aa，文本串 aaa。建 Trie：根 → 节点 1（字符 a，val=a）→ 节点 2（字符 a，val=aa）。BFS 建 fail：fail(1)=0（a 无真后缀），fail(2)=1（aa 的最长真后缀是 a，落在节点 1）。补全转移表：根的 a 儿子为 1；节点 1 的 a 儿子为 2；节点 2 的 a 儿子 = ch[fail(2)][a] = ch[1][a] = 2（aa 再读一个 a 的最长后缀仍是 aa）。</p>
+<p>匹配文本 aaa：root --a--&gt; 1（cnt[1]+1），--a--&gt; 2（cnt[2]+1），--a--&gt; 2（cnt[2]+1）。按 BFS 逆序下传：cnt[1] += cnt[2] 得 3，cnt[0] += 其余。最终 val[1]=a 出现 3 次，val[2]=aa 出现 2 次，两个模式串都出现过，答案为 2。</p>
+<p><strong>建模与转化</strong>：统计"出现过"只需知道结尾节点计数是否大于 0；先跑匹配累加 cnt，再沿 fail 树逆序下传，最后数 val 非零且 cnt 大于 0 的模式串个数。</p>
+<p><strong>关键步骤</strong>：插入模式串 → BFS 建 fail 并补全转移表 → 文本线性行走累加 cnt → BFS 逆序下传 → 按 val 汇总：</p>
+<pre><code class="language-cpp">for (char c : s) { u = ch[u][c-'a']; cnt[u]++; }
+for (int i = (int)bfs.size() - 1; i &gt;= 0; i--)
+    cnt[fail_[bfs[i]]] += cnt[bfs[i]];
+for (int u = 0; u &lt;= tot; u++)
+    if (val[u] &amp;&amp; cnt[u]) exist[val[u]] = true;
+</code></pre>
+<p><strong>复杂度核算</strong>：建 Trie 与建 fail 为 O(模式串总长 × 26)，匹配 O(文本长)，总体线性；节点数按模式串总长估计，与本题 1e6 级数据规模匹配。</p>
+<p><strong>易 WA 细节</strong>：本题统计"出现过"的模式串个数，相同模式串要视为同一个，重复插入时让它们共享编号或去重；逆序下传必须用 build 时显式记录的 BFS 序，节点编号顺序不能想当然；转移表写法会覆盖原 Trie，若之后还要遍历原树需另存；多组数据完整重置 ch、fail、val、cnt。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3808【模板】AC 自动机（简单版，统计出现次数）</li>
 <li>洛谷 P3796【模板】AC 自动机（加强版，求出现最多的模式串）</li>
 <li>洛谷 P5357【模板】AC 自动机（二次加强版，fail 树 + 拓扑序下传，卡暴力跳 fail）</li>
 <li>类型：多模式串匹配计数、最长可表示字符串、文本中恰好覆盖等问题</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>转移表写法（<code>ch[u][c]</code> 自动补全）会<strong>覆盖原 Trie 结构</strong>，若之后还需要遍历原 Trie（如输出模式串编号）要另存一份或用 <code>fail</code> 跳转写法。</li>
 <li>节点编号不等于 BFS 序，逆序下传计数必须按 build 时显式记录的 BFS 序来做，否则 fail 树求和出错（P5357 专门卡这一点）。</li>
@@ -281,22 +301,25 @@ int main() {
 <li>"出现次数"若模式串有重复，需去重或让相同串共享编号；统计的是"子串出现"时还要把 val 沿 fail 链合并（<code>val[u] |= val[fail[u]]</code> 思想）。</li>
 <li>字符集可能不止小写字母（含数字等），映射与第二维大小要对应修改。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="Trie%20%E5%AD%97%E5%85%B8%E6%A0%91.html">Trie 字典树</a></li>
 <li><a class="wl" href="KMP%20%E7%AE%97%E6%B3%95.html">KMP 算法</a></li>
 <li><a class="wl" href="%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%93%88%E5%B8%8C.html">字符串哈希</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="Trie%20%E5%AD%97%E5%85%B8%E6%A0%91.html"><span class="pager-label">← 上一页</span><span class="pager-title">Trie 字典树</span></a><a class="pager-link next" href="%E5%90%91%E9%87%8F%E3%80%81%E7%82%B9%E7%BA%BF%E5%9F%BA%E6%9C%AC%E8%BF%90%E7%AE%97.html"><span class="pager-label">下一页 →</span><span class="pager-title">向量、点线基本运算</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

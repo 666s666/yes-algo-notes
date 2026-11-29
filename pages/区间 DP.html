@@ -166,7 +166,9 @@
     <article class="content"><h1>区间 DP</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>以"区间"为状态、按区间长度从小到大合并求解，典型问法是石子合并、能量项链、关路灯这类"把一段合并/消除为一个"的问题。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>石子合并的经典暴力是模拟合并过程：每一步在剩余的相邻堆里选一对合并，n 堆要合并 n-1 次，合并顺序的可能性是 (n-1)! 级别，n=10 就爆炸。瓶颈在枚举"整个过程"。换个视角看最后一次合并：最终的独堆恰好对应一个连续区间 [i,j]，而最后一次合并必然是把某个左半 [i,k] 与右半 [k+1,j] 各自合成的两堆拼起来——两半内部的合并顺序彼此独立、互不影响。这像公司的收购整合：两家子公司先把内部理顺，总部最后只需支付一次合并成本。于是子问题收敛为"把某段区间合并成一堆的最优代价"，定义 f[i][j]，转移枚举最后一次合并的分界 k：f[i][j] = min(f[i][k] + f[k+1][j] + cost(i,j))，其中 cost 是这次合并本身的代价（石子合并中即区间和，用前缀和 O(1) 查询）。状态按区间长度分层，由短区间推出长区间；环形情形把序列复制一遍断环为链，最后在所有"长度为 n 的窗口"上取最优。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态定义</strong>：<code>f[i][j]</code> 表示把区间 <code>[i, j]</code> 处理完（合并完）的最优代价。</li>
 <li><strong>转移方程</strong>：枚举分割点 k，把 <code>[i,k]</code> 与 <code>[k+1,j]</code> 分别合并后再合并为一段：
@@ -176,7 +178,13 @@
 <li><strong>环形处理</strong>：断环为链，把序列复制一遍接在后面（长度 2n），答案取所有长度为 n 的窗口的最优值。</li>
 <li>若代价函数满足四边形不等式，可用决策单调性优化到 O(n²)（见 <a class="wl" href="%E5%9B%9B%E8%BE%B9%E5%BD%A2%E4%B8%8D%E7%AD%89%E5%BC%8F%E4%BC%98%E5%8C%96.html">四边形不等式优化</a>）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：归纳法 + "最后一步合并"的完备性分析。
+命题：f[i][j] 按转移式计算恰等于把区间 [i,j] 合并成一堆的最小总代价。
+证明：奠基：len=1 时 f[i][i] = 0（单堆无需合并）。归纳：设所有更短区间的 f 值正确。考察任意一个合并方案：它的最后一次合并必是把前缀 [i,k] 与后缀 [k+1,j] 各自合成的两堆再合为一体（k ∈ [i, j-1]），且两半内部的合并次序完全独立；方案总代价 = cost([i,k]) + cost([k+1,j]) + cost(i,j)，由归纳假设前两项分别不小于 f[i][k] 与 f[k+1][j]，故任意方案的代价 &gt;= min_k ( f[i][k] + f[k+1][j] + cost(i,j) )；反之，对每个 k，"两半各自按最优方案合并、最后再合并一次"都是合法方案，该最小值确实可以取到——枚举分割点不重不漏地覆盖了所有"最后一步"的形态。
+无后效性：f[i][j] 只依赖更短的子区间，与区间之外无关。
+结论：按 len 递增填表，环形情形倍长后对所有长度为 n 的窗口取最优，O(n³) 正确。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 typedef long long ll;
@@ -212,24 +220,39 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n³)（三重循环：长度 × 端点 × 分割点）  - 空间：O(n²)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1880 [NOI1995] 石子合并（环形区间 DP 入门）。
+<strong>题意</strong>：n 堆石子围成一圈，每次只能合并相邻两堆，代价为新堆的石子总数；求把 n 堆合并为一堆的最小与最大总代价。
+<strong>样例手算</strong>：输入 4 堆：4 5 9 4。断环为链得 a[1..8] = 4 5 9 4 4 5 9 4。以窗口 a[4..7] = 4 4 5 9（对应在 9 与末尾 4 之间剪开）演示最小值填表：len=2：f[4][5]=0+0+(4+4)=8，f[5][6]=4+5=9，f[6][7]=5+9=14；len=3：f[4][6] 的 cost=13，k=4 得 0+9+13=22，k=5 得 8+0+13=21，取 21；f[5][7] 的 cost=18，k=5 得 0+14+18=32，k=6 得 9+0+18=27，取 27；len=4：f[4][7] 的 cost=22，k=4 得 0+27+22=49，k=5 得 8+14+22=44，k=6 得 21+0+22=43，取 43。所有窗口枚举后最小值为 43，方案是 4+4=8、8+5=13、13+9=22（先合并环上相邻的两个 4）。同理算最大值表 g，可得 54（窗口 5 9 4 4：5+9=14、14+4=18、18+4=22）。
+<strong>建模与转化</strong>：环形 → 序列复制一遍断环为链；合并代价 cost(i,j) = pre[j] - pre[i-1]，用前缀和 O(1) 查询。
+<strong>关键转移步骤</strong>：len 外层、左端点中层、分割点 k ∈ [i, j-1] 内层；最小值、最大值各维护一张表，互不干扰。
+<strong>复杂度核算</strong>：时间 O(n³)（倍长后常数约 8 倍），空间 O(n²)。
+<strong>易 WA 细节</strong>：必须按长度分层枚举，直接双重循环 i、j 会用到未算好的子区间；k 的上界是 j-1 而非 j；环形答案要在全部 n 个起点窗口取最优，只看 [1,n] 是高频错误。</p>
+<pre><code class="language-cpp">for (int len = 2; len &lt;= n; len++)
+    for (int i = 1; i + len - 1 &lt;= 2 * n; i++) {
+        int j = i + len - 1;
+        for (int k = i; k &lt; j; k++)
+            f[i][j] = min(f[i][j], f[i][k] + f[k+1][j] + pre[j] - pre[i-1]);
+    }
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1880 [NOI1995] 石子合并（环形区间 DP 入门）</li>
 <li>洛谷 P1220 关路灯（区间两端扩展型，状态带"端点位置"）</li>
 <li>变形：能量项链、凸多边形三角剖分、字符串区间消除/染色</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>枚举顺序：必须按<strong>长度</strong>枚举区间，直接按 i、j 双重循环无法保证子区间已算出。</li>
 <li>分割点范围是 <code>k ∈ [i, j-1]</code>，两半分别是 <code>[i,k]</code> 与 <code>[k+1,j]</code>，写成 <code>k&lt;=j</code> 会重复计算。</li>
 <li>环形问题必须倍长数组，且答案在所有起点处取最优，不要只看 <code>[1,n]</code>。</li>
 <li>cost 里若用到区间和要配前缀和，现场再求一遍和会退化复杂度。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%9B%9B%E8%BE%B9%E5%BD%A2%E4%B8%8D%E7%AD%89%E5%BC%8F%E4%BC%98%E5%8C%96.html">四边形不等式优化</a></li>
 <li><a class="wl" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a></li>
@@ -237,15 +260,18 @@ int main() {
 <li><a class="wl" href="%E6%A0%91%E5%BD%A2%20DP.html">树形 DP</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%9C%80%E9%95%BF%E5%85%AC%E5%85%B1%E5%AD%90%E5%BA%8F%E5%88%97%20LCS.html"><span class="pager-label">← 上一页</span><span class="pager-title">最长公共子序列 LCS</span></a><a class="pager-link next" href="%E7%8A%B6%E5%8E%8B%20DP.html"><span class="pager-label">下一页 →</span><span class="pager-title">状压 DP</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,14 +166,21 @@
     <article class="content"><h1>GCD、LCM</h1>
 <div class="tagline"><span class="tag">算法/数论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>辗转相除求最大公约数，<code>lcm(a,b) = a / gcd(a,b) * b</code> 求最小公倍数。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>求两个数的最大公约数，最朴素的做法是从大到小枚举约数，但数字一大就力不从心。欧几里得的关键观察是：把 a 除以 b 得余数 r，a 和 b 的公约数与 b 和 r 的公约数是同一批人——就像用长绳量短绳：整段量完剩下的"零头"，再用短绳去量它，反复交换长短，最后量尽时剩下的那根"公度单位"就是两者的最大公度。这一步"大数换成更小的余数"让问题规模骤减，这就是辗转相除法。有了 gcd，LCM 顺势可得：把两数质因数分解，gcd 取各指数的 min，lcm 取 max，min 与 max 恰好互补，于是 a·b = gcd·lcm，即 lcm(a,b) = a / gcd(a,b) · b。实战中它无处不在：分数化简要约分到最简、周期相遇问题求公共周期用 lcm、多个数两两折叠求总 gcd。它也是 exgcd、乘法逆元、欧拉函数这些后续工具的地基。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>辗转相除（欧几里得算法）</strong>：<code>gcd(a, b) = gcd(b, a mod b)</code>，直到 <code>b == 0</code>，此时 <code>a</code> 即为答案。</li>
 <li>直觉/证明：设 <code>d | a</code> 且 <code>d | b</code>，则 <code>d | (a mod b)</code>，所以 (a,b) 的公约数集合与 (b, a mod b) 的公约数集合完全相同，最大公约数自然相等。</li>
 <li><strong>LCM</strong>：由 <code>a * b = gcd(a, b) * lcm(a, b)</code>（质因数分解下 max 与 min 的关系），先除后乘防止溢出：<code>a / gcd(a,b) * b</code>。</li>
 <li>扩展：多个数的 gcd/lcm 可以两两折叠；<code>__gcd(a, b)</code> 是 C++ 内置（GCC）实现。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：对任意非负整数 a 与正整数 b，gcd(a, b) = gcd(b, a mod b)。
+证明（整除性质推导）：设 d 是 a、b 的任意公约数，即 d | a 且 d | b。由带余除法 a = q·b + r（r = a mod b），知 d | q·b，从而 d | r，即 d 也是 b、r 的公约数；反之，若 d | b 且 d | r，则 d | q·b + r = a。两个方向合起来说明 (a,b) 与 (b,r) 的公约数集合完全相同，集合中的最大值自然相等。
+终止性：递归中第二参数 r 满足 0 ≤ r &lt; b，严格递减且非负，有限步内必出现 r = 0，而 gcd(x, 0) = x，此时第一参数即为答案，算法正确终止。
+结论：辗转相除在有限步内返回正确的 gcd。进一步，对 a、b 作质因数分解，每个质数的指数在 gcd 中取 min、在 lcm 中取 max，两者之和恰为两数指数之和，故 a·b = gcd(a,b)·lcm(a,b)，即 lcm(a,b) = a / gcd(a,b) · b；实现时先除后乘，可避免 a·b 的中间结果溢出。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">typedef long long ll;
 
 ll gcd(ll a, ll b) {
@@ -189,39 +196,56 @@ ll lcm(ll a, ll b) {
     return a / gcd(a, b) * b;            // 先除后乘，防止 a*b 溢出
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(log min(a, b))（最坏情况为相邻斐波那契数）  - 空间：O(1)（迭代）/ O(log) 递归栈</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P1892（团伙）。
+<strong>题意</strong>：n 个人，m 条关系，<code>F a b</code> 表示 a、b 是朋友，<code>E a b</code> 表示 a、b 是敌人。已知朋友的朋友是朋友、敌人的敌人是朋友，问最多能分成多少个团伙（团伙内两两是朋友，团伙间无朋友关系）。
+<strong>样例手算</strong>：n=6, m=4：E 1 4、F 3 5、F 4 6、E 1 2。逐步演算：① E 1 4：1 尚无敌人记录，记 e[1]=4；② F 3 5：合并得 {3,5}；③ F 4 6：合并得 {4,6}；④ E 1 2：1 已有敌人 4，由"敌人的敌人是朋友"，2 应与 4 同伙，合并得 {2,4,6}。最终分组 {1}、{2,4,6}、{3,5}，输出 3。
+<strong>建模与转化</strong>：朋友关系的传递性天然适合并查集；敌人关系不能直接合并（敌对不等于同伙），于是给每人挂一个敌人代表指针 e[x]，约定 x 与 e[x] 所在集合互为敌对，"敌人的敌人"通过 e 指针间接联动成朋友。
+<strong>关键步骤</strong>：处理 E a b 时，若 e[a] 已存在则 union(e[a], b)（a 的两个敌人互为朋友），否则 e[a] = find(b)；对 b 对称处理一次。处理 F a b 直接 union。最后统计 1..n 中不同根的个数即答案。
+<strong>复杂度核算</strong>：并查集带路径压缩与按秩合并，近似 O((n+m)·α(n))，α 为反阿克曼函数，实际可视为常数。
+<strong>易 WA 细节</strong>：e[x] 中应保存 find 后的根，避免路径压缩后指针悬空；同一人有多个敌人时，先 union(e[a], 新敌人) 再继续，保证所有敌人落在同一集合；所有关系处理完之后再数根；答案是分组数，不是最大团伙人数。</p>
+<pre><code class="language-cpp">int find(int x){ return f[x]==x ? x : f[x]=find(f[x]); }
+void uni(int a,int b){ f[find(a)]=find(b); }
+// 处理 E a b：
+if (e[a]) uni(e[a], b); else e[a] = find(b);
+if (e[b]) uni(e[b], a); else e[b] = find(a);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1892（团伙，并查集配合 gcd 场景）</li>
 <li>通用类型：多组数求最大公约数/最小公倍数、分数化简、约数计数中先求 gcd。</li>
 <li>洛谷 P2440（木材加工类二分与 gcd 无直接关系，更多见 MaxGcd 类题：给定数组求任意子序列 gcd 最值），建议按"gcd"关键字在洛谷搜索模板题练习。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><code>lcm</code> 必须写成 <code>a / gcd * b</code>，写成 <code>a * b / gcd</code> 会先溢出。</li>
 <li>处理 0 时：<code>gcd(0, x) = x</code>；<code>lcm</code> 中若某数为 0 需特判（数学上 lcm(0,x)=0）。</li>
 <li>负数取模在 C++ 中结果符号随被除数，必要时先取绝对值。</li>
 <li><code>__gcd</code> 对负数的行为不保证，最好自己写。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%89%A9%E5%B1%95%E6%AC%A7%E5%87%A0%E9%87%8C%E5%BE%97%20exgcd.html">扩展欧几里得 exgcd</a></li>
 <li><a class="wl" href="%E6%AC%A7%E6%8B%89%E5%87%BD%E6%95%B0%E3%80%81%E6%AC%A7%E6%8B%89%E5%AE%9A%E7%90%86.html">欧拉函数、欧拉定理</a></li>
 <li><a class="wl" href="%E5%9F%83%E6%B0%8F%E7%AD%9B%E3%80%81%E7%BA%BF%E6%80%A7%E7%AD%9B.html">埃氏筛、线性筛</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%90%8E%E7%BC%80%E8%87%AA%E5%8A%A8%E6%9C%BA.html"><span class="pager-label">← 上一页</span><span class="pager-title">后缀自动机</span></a><a class="pager-link next" href="%E5%9F%83%E6%B0%8F%E7%AD%9B%E3%80%81%E7%BA%BF%E6%80%A7%E7%AD%9B.html"><span class="pager-label">下一页 →</span><span class="pager-title">埃氏筛、线性筛</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

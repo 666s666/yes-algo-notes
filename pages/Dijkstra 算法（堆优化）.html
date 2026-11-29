@@ -166,7 +166,9 @@
     <article class="content"><h1>Dijkstra 算法（堆优化）</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>贪心地每次从未确定点中取出距离最小的点并松弛其出边，用优先队列把"取最小"降到 $O(\log n)$，是正权图单源最短路的标准做法。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>问题：求源点 s 到全部点的最短路。朴素做法是反复对所有边松弛（Bellman-Ford 的思路），但每轮 O(m)、共 n 轮，总 O(nm)；瓶颈在于没有利用"已经算出来的部分"。关键观察一：只要边权非负，当前估计值最小的那个未确定点的估计值就是真实最短距离——任何绕道都要先经过一个距离不比它小的点再走非负边，不可能更近。换句话说，距离最小的点可以立即"敲定"，这就是贪心框架的来源：维护已确定集合，每轮敲定堆顶并用它松弛邻居。类比水波扩散：从源头出发，每次把离源头最近的一圈圈定，这一圈不可能再被更远的路线改良。关键观察二：每轮要找"未确定点中距离最小者"，扫全数组是 O(n)，总共 O(n^2) 会卡稠密图；把所有候选 (距离, 点) 丢进小根堆，取最小降到 O(log m)。松弛会让同一点多次入堆，用惰性删除——弹出时发现该点已确定就跳过——免去手写可修改堆。于是得到 O(m log m) 的标准堆优化 Dijkstra。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>设源点为 $s$，<code>dis[u]</code> 表示当前 $s$ 到 $u$ 的最短距离估计。</p>
 <ol>
 <li>初始 <code>dis[s] = 0</code>，其余为 <code>INF</code>，把 <code>(0, s)</code> 放入小根堆。</li>
@@ -176,7 +178,15 @@
 </ol>
 <p>关键优化：一个点可能被多次入堆，弹出时若发现"它已经被确定过"（<code>vis[u]</code> 为真或弹出的距离大于当前 <code>dis[u]</code>）就跳过——这是<strong>惰性删除</strong>，避免了手写可修改堆。</p>
 <p>适用前提：<strong>所有边权非负</strong>。有负权边时贪心不成立，必须换 Bellman-Ford / SPFA。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题（贪心归纳）：算法第 k 次确定某点 u 时，dis[u] 恰为 s 到 u 的真实最短距离；归纳不变量"已确定集合 S 中每个点的 dis 值都等于真实最短距离"全程保持。</p>
+<p>证明（归纳法 + 反证法）：
+1. 基例：s 以 dis[s] = 0 被确定；边权非负，任何路径长不小于 0，故成立。
+2. 归纳步：设已确定的 S 内所有 dis 均为真实最短。现在堆顶弹出未确定点 u。反证：若存在 s 到 u 的路径 P，长 L &lt; dis[u]。设 P 上第一个不属于 S 的点为 x，其前驱 y 属于 S。由归纳假设 dis[y] 为真实距离，于是 dis[x] ≤ dis[y] + w(y,x)；由 w ≥ 0，路径前缀长 ≤ 全长 L，故 dis[x] ≤ L &lt; dis[u]。而 x 的每次距离减小都会入堆，堆中必存在键值不超过 dis[x] 的项；x 未确定，则堆中存在未确定项键值 &lt; dis[u]，与"u 是堆中未确定点的最小键值"矛盾。故不存在更短路径，dis[u] 为真实最短距离，不变量保持。
+3. 惰性删除无害性：重复项与陈旧项被 vis 跳过，任何点至多被确定一次；每个点的最终距离值都会因某次松弛入堆并在其被确定前到达堆顶，故不会漏。
+4. 负权为何失效：步骤 2 用到"w ≥ 0 使前缀 ≤ 全长"。存在负边时前缀可能大于全长，u 被确定后仍可能被带负边的后续路径改良，矛盾不再成立，贪心失效。</p>
+<p>结论：n 轮确定后所有 dis 即真实最短路，算法正确。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -230,17 +240,80 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(m \log m)$（每条边最多松弛入堆一次）  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P4779 【模板】单源最短路径（标准版）。</p>
+<p><strong>题意</strong>：n 不超过 1e5、m 不超过 5e5 的有向带权图（边权非负），源点 s，输出 s 到每个点的最短距离（数据保证可达）。</p>
+<p><strong>样例手算</strong>：n=4, m=6, s=1，边 1→2(2)、2→3(2)、2→4(1)、1→3(5)、3→4(3)、1→4(4)。dist 数组逐步模拟（初始 dist = {0, INF, INF, INF}）：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>弹出堆项</th>
+<th>松弛动作</th>
+<th>dist[2]</th>
+<th>dist[3]</th>
+<th>dist[4]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>(0,1)</td>
+<td>敲定 1，更新 2、3、4</td>
+<td>2</td>
+<td>5</td>
+<td>4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>(2,2)</td>
+<td>敲定 2；2+2=4 &lt; 5 更新 3，2+1=3 &lt; 4 更新 4</td>
+<td>2</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>(3,4)</td>
+<td>敲定 4；4→3 权 3，3+3=6 ≥ 4 不动</td>
+<td>2</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>4</td>
+<td>(4,3)</td>
+<td>敲定 3；3→4 权 3，4+3=7 ≥ 3 不动</td>
+<td>2</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>(4,4)、(5,3)</td>
+<td>陈旧项，vis 已定，跳过</td>
+<td>2</td>
+<td>4</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>最终输出 0 2 4 3，与样例一致。第 3、4 步的弹出顺序体现"小的先敲定"；第 5 步正是惰性删除过滤陈旧堆项。</p>
+<p><strong>建模与转化</strong>：单源最短路裸题；数据规模要求必须堆优化，O(n^2) 的朴素版会超时。</p>
+<p><strong>关键步骤</strong>：链式前向星建图 → 小根堆存 (距离, 点) → 弹出时用 vis 剪陈旧项 → 沿链松弛并把改进值入堆。</p>
+<p><strong>复杂度核算</strong>：每条边至多松弛入堆一次，堆内项数 O(m)，总时间 O(m log m)，5e5 条边稳过；空间 O(n + m)。</p>
+<p><strong>易 WA 细节</strong>：dis 用 long long（1e5 条 1e9 的边累加爆 int）；比较器对整个 pair 用 greater 且距离放第一；无向图漏加反向边；不判 vis 导致重复扩展退化；题目要求输出 -1 时别忘了对 INF 特判。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P4779 【模板】单源最短路径（标准版）</li>
 <li>洛谷 P3371 【模板】单源最短路径（弱化版）</li>
 <li>洛谷 P2146 [NOI2015] 软件包管理器（树上链修改后常以最短路思想拆解，更典型的是各类分层图最短路，如 P4568 飞行路线）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>用于<strong>有负权边</strong>的图——贪心失效，答案错误，应换 SPFA / Bellman-Ford。</li>
 <li>堆里存的是 <code>(距离, 点)</code>，比较器用 <code>greater</code> 时注意 <code>pair</code> 先按距离比较，顺序写反变成大根堆。</li>
@@ -249,7 +322,7 @@ int main() {
 <li><code>priority_queue</code> 的 <code>pair</code> 中第一个元素必须是距离（保证按距离排序）。</li>
 <li>无解输出：按题目要求输出 <code>-1</code> 或 <code>INF</code>，注意 <code>INF</code> 用 <code>long long</code> 上限。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="SPFA.html">SPFA</a></li>
 <li><a class="wl" href="Bellman-Ford.html">Bellman-Ford</a></li>
@@ -257,15 +330,18 @@ int main() {
 <li><a class="wl" href="%E9%93%BE%E5%BC%8F%E5%89%8D%E5%90%91%E6%98%9F.html">链式前向星</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E9%93%BE%E5%BC%8F%E5%89%8D%E5%90%91%E6%98%9F.html"><span class="pager-label">← 上一页</span><span class="pager-title">链式前向星</span></a><a class="pager-link next" href="Bellman-Ford.html"><span class="pager-label">下一页 →</span><span class="pager-title">Bellman-Ford</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

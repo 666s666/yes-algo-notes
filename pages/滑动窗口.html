@@ -167,7 +167,9 @@
 <div class="tagline"><span class="tag">算法/技巧</span></div>
 <h2 id="h-1">一句话概括</h2>
 <p>用左右两个指针维护一段连续区间，右端扩张探索、左端收缩维持合法性，使许多"连续子数组/子串"问题从 O(n²) 降到 O(n)。</p>
-<h2 id="h-2" class="idea">核心思想</h2>
+<h2 id="h-2" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：凡是关于"连续子数组/子串"的统计，朴素做法是枚举所有 O(n^2) 个区间逐个算，n 到 10^5 就崩。关键观察一：许多此类问题里，把区间右端往右挪、统计量单调变化（和变大、覆盖种类只增不减），那么"对每个右端点，最优左端点在哪里"的答案也随右端点单调右移——知道 r 的最优左端后，r+1 的最优左端绝不在它左边，旧信息无需重扫。关键观察二：于是左右各设一个指针，右指针负责探索、左指针负责维持合法性，两指针各自只前进不后退。生活类比：看书时右手边的书签不断向后翻页（右指针），左手边的书签只在必要时向后挪（左指针），你永远不会把左手书签往回拨重读前面章节——每个字符至多被两枚书签各经过一次。这样每轮循环里每个元素至多进出窗口各一次，总代价均摊 O(n)，把平方级压成线性。识别信号：统计量对窗口扩张单调 + 求连续区间，就先想滑动窗口；窗口最值再叠加单调队列。</p>
+<h2 id="h-3" class="idea">核心思想</h2>
 <ul>
 <li><strong>单调性是前提</strong>：当右端点右移时，窗口内某统计量单调变化（如元素个数增加、和增大），左端点的最优位置也单调右移，才可以用双指针均摊。</li>
 <li><strong>固定窗口</strong>：窗口大小恒为 k，每次右移一格，进出各一个元素，常配合 <a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html">单调队列</a> 维护窗口最值。</li>
@@ -176,7 +178,9 @@
 <li>求最短：右端扩张直到合法，然后左端尽量收缩（窗口"合法→求最短"）。</li>
 <li>均摊分析：左右指针各自最多走 n 步，总复杂度 O(n)。</li>
 </ul>
-<h2 id="h-3">模板/示意代码（C++17）</h2>
+<h2 id="h-4" class="proof">正确性证明</h2>
+<p>方法：均摊分析 + 不回退论证。命题：处理完所有 right 后，left 的总移动次数不超过 n，算法总代价 O(n)。证明不回退性（以求最短型"和 ≥ target"为例，元素非负）：窗口合法性与扩张单调——[left, right] 合法时加入任意元素仍合法（和增大），故对每个 right 定义 L(right) 为收缩后 left 停下的位置，则 right 增大时 L 单调不减：若某起点 j 在 right 处使窗口合法，则在更大的 right 处 [j, right'] 仍合法，left 无需退回 j 之前。归纳不变量：每次内层 while 结束时，left 恰为使 [left, right] 合法的最靠右起点，且所有更靠右的起点都不合法——这保证每个右端点的最优（最短）合法窗口都曾被记录，无遗漏。均摊：right 单调前移最多 n 步；left 每次前移一格且从不后退，最多 n 步；每个元素至多被右指针加入一次、左指针移出一次。结论：总操作次数 O(n)，最短/最长合法窗口均被正确枚举。注意前提：单调性（如非负和）破坏时该论证失效，需换算法。</p>
+<h2 id="h-5">模板/示意代码（C++17）</h2>
 <p>求"不含重复字符的最长子串"（可变窗口求最长）：</p>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -212,35 +216,55 @@ int main() {
     return ans == n + 1 ? 0 : ans;
 }
 </code></pre>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选题：Luogu P1638 逛画展</strong>（对应上文经典例题第 1 条）</p>
+<p><strong>题意</strong>：n 幅画排成一排，每幅画属于 1 到 m 号画家之一（m 种画家都要看到），求一段最短的连续区间，使区间内出现全部 m 种画家；多解时输出起点最小的。</p>
+<p><strong>样例手算</strong>：取 m = 3，画作序列 [1, 2, 1, 3, 2]。滑动窗口：右端到 1 时窗口 {1:1}，未覆盖全部；右端到 2 时 {1:1, 2:1}，仍缺；右端到 3 时 {1:2, 2:1}，缺 3 号；右端到 4 时加入 3 号，覆盖数达 3，开始收缩：记录窗口 [1,4] 长度 4；移出 a[1]=1，1 号仍有 1 幅，覆盖保持，记录 [2,4] 长度 3（更优）；移出 a[2]=2，2 号清零，覆盖破坏，收缩停止，left = 3。右端到 5 时加入 2 号，窗口 [3,5] 覆盖 {1:1, 2:1, 3:1}，记录长度 3（与当前持平，不更新以保留更左起点）；移出 a[3]=1 后覆盖破坏。最终答案长度 3、区间 [2, 4]，手算所有区间验证：覆盖全三类的最短区间确为长度 3，且起点最小是 2。</p>
+<p><strong>建模与转化</strong>：这是"求最短"型可变窗口——合法性（覆盖全部 m 种）随扩张单调不降、随收缩单调不增，满足滑窗前提。统计量用计数数组 cnt[p] 记窗口内 p 号画家画数，另维护 covered = 覆盖的画家种类数，移入移出时 O(1) 增减，避免每次重扫 m 种。</p>
+<p><strong>关键步骤</strong>：① right 逐个右移，cnt 加一，若该种从 0 变 1 则 covered 加一；② 当 covered == m 时进入收缩循环：先记录当前窗口长度与起点，再移出左端元素并同步更新 cnt 与 covered；③ 收缩到 covered &lt; m 为止；④ 结束输出记录的最短区间（严格小于才更新，保证起点最小）。</p>
+<p><strong>复杂度核算</strong>：每个元素至多进出窗口各一次，covered 更新 O(1)，总计 O(n)；n 达 10^5 以上时轻松通过。</p>
+<p><strong>易 WA 细节</strong>：① 记录答案要在移出左端之前，顺序颠倒会漏掉最短窗口；② 更新条件用严格小于，否则多解时起点不是最小；③ covered 必须增量维护，每次重扫 m 种会退化成 O(nm)；④ 收缩与扩张的 while 条件写反是最常见错误（求最短型是"合法时收缩"）；⑤ 画家编号数组开 m+1 大小防越界。</p>
+<pre><code class="language-cpp">for (int right = 1; right &lt;= n; right++) {
+    add(a[right]);                        // cnt 加一，必要时 covered++
+    while (covered == m) {                // 合法：尽量收缩
+        if (right - left + 1 &lt; ansLen)
+            ansLen = right - left + 1, ansL = left;
+        remove(a[left++]);                // cnt 减一，必要时 covered--
+    }
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>Luogu P1638 逛画展：窗口内覆盖全部画家的最小区间（最短覆盖型）。</li>
 <li>Luogu P2698? 不列；LeetCode 3 无重复字符的最长子串、LeetCode 76 最小覆盖子串。</li>
 <li>类型：NOIP " FJ 奶牛"式区间统计、"恰好包含 k 个不同元素"的窗口计数。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>问题不满足单调性却硬用双指针（例如元素有负数的"和 ≥ target 最短子数组"不能用普通滑窗）。</li>
 <li>收缩条件写反：求最长时应在"不合法"时收缩，求最短时应在"合法"时收缩。</li>
 <li>统计量（计数、去重数）在左端移出时忘记同步更新，导致窗口状态失真。</li>
 <li>固定窗口最值用循环暴力扫窗口，应改用 <a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html">单调队列</a>。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html">单调队列</a></li>
 <li><a class="wl" href="%E5%8F%8C%E6%8C%87%E9%92%88%E7%AE%97%E6%B3%95.html">双指针算法</a></li>
 <li><a class="wl" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%8F%8C%E6%8C%87%E9%92%88.html"><span class="pager-label">← 上一页</span><span class="pager-title">双指针</span></a><a class="pager-link next" href="%E5%B7%AE%E5%88%86%E7%BA%A6%E6%9D%9F.html"><span class="pager-label">下一页 →</span><span class="pager-title">差分约束</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
 <li class="toc-h2"><a href="#h-1">一句话概括</a></li>
-<li class="toc-h2"><a href="#h-2">核心思想</a></li>
-<li class="toc-h2"><a href="#h-3">模板/示意代码（C++17）</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-2">思路引导</a></li>
+<li class="toc-h2"><a href="#h-3">核心思想</a></li>
+<li class="toc-h2"><a href="#h-4">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-5">模板/示意代码（C++17）</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

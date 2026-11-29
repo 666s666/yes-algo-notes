@@ -166,7 +166,14 @@
     <article class="content"><h1>二分查找与二分答案</h1>
 <div class="tagline"><span class="tag">算法/基础技能</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>利用单调性（或"是否有解"的单调性），每步把候选范围砍半——有序序列中找位置用二分查找，求"最小的满足条件的值"用二分答案。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<ul>
+<li><strong>翻字典的直觉</strong>：在有序数组里找 x，从头扫是 O(n)；但翻开中间一页比一下，就能确定 x 在左半还是右半——一次比较扔掉一半，log n 次后只剩一个候选。前提只有一个：<strong>判断结果沿下标单调</strong>（有序数组是最常见的情形）。</li>
+<li><strong>从"找数"到"找答案"的跳跃</strong>：很多题不给数组，而是问"最小的最大值""至少切多少段"。关键转化：把"方案是否可行"写成关于候选答案 x 的布尔函数 check(x)——木头切得越短段数越多，"段数 ≥ k"随 x 增大由真变假，这等于人造了一个有序序列，于是可以对<strong>答案本身</strong>二分。</li>
+<li><strong>痛点不在思想而在边界</strong>：死循环（l = mid 配下中位时区间不动）、漏解（开闭约定混乱）、check 不单调硬二分。初学的稳妥做法是固定一套模板（本笔记用"上/下中位与 l=mid、r=mid 的配对规则"），每次只改 check。</li>
+<li><strong>动手前先验单调性</strong>：拿小数据手算 check 在几个 x 上的真假，确认"一侧全真、一侧全假"再写代码。</li>
+</ul>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>二分查找</strong>：在有序区间上，取中点与目标比较，排除不可能的一半，O(log n) 收敛。</li>
 <li><strong>二分答案</strong>：当"答案为 x 可行"具有单调性（x 可行 ⇒ 所有更优方向也可行，或相反）时，直接对<strong>答案本身</strong>二分，每次用 O(check) 验证。适用信号：题目问"最小的最大值 / 最大的最小值 / 最少多少次能…"。</li>
@@ -179,7 +186,18 @@
 <li>实数二分：固定迭代次数（如 100 次）或按精度 <code>while (r - l &gt; 1e-6)</code> 收敛。</li>
 <li><strong>正确性直觉</strong>：不变量"答案始终在 [l, r] 内"，每次循环区间严格缩小，且端点处的判断函数单调。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<ul>
+<li><strong>命题</strong>：lowerBoundIdx（找第一个 ≥ x 的下标）结束时返回值恰为答案（不存在则返回 n）。</li>
+<li><strong>证明方法</strong>：循环不变量。不变量 I："答案始终落在闭区间 [l, r] 内"。</li>
+<li><strong>初始</strong>：l = 0、r = n，I 显然成立。</li>
+<li><strong>保持</strong>（数组升序）：a[mid] ≥ x 时，下标更大的元素也 ≥ x，第一个 ≥ x 的位置不超过 mid，令 r = mid 不丢答案；a[mid] &lt; x 时，下标 ≤ mid 的元素全 &lt; x，答案至少为 mid + 1，令 l = mid + 1 也不丢答案。</li>
+<li><strong>终止</strong>：下中位 mid 满足 mid &lt; r，两种收缩都使区间严格变小，循环必然结束；出口 l = r 时区间只剩一个候选，由 I 即为答案。</li>
+<li><strong>配套规则</strong>：换成"l = mid"型模板（找最后一个 ≤ x）必须取上中位 mid = l + (r-l+1)/2，否则 l &lt; r 时 mid = l、区间不动，违反"每轮严格缩小"，死循环。</li>
+<li><strong>二分答案同构</strong>：check 关于候选值单调时，"可行/不可行"的分界点就是不变量守护的那个答案，整段论证逐字照搬。</li>
+<li><strong>结论</strong>：初始区间盖住全部候选、每次收缩不删答案、区间严格缩小——三条齐备，二分必正确。</li>
+</ul>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -238,19 +256,43 @@ double mySqrt(double x) {
     return l;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：整数二分 O(log n) 次 check；二分答案 O(log V) × O(check)；实数二分 O(iter × check)。</li>
 <li>空间：O(1) 额外空间。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选做：木材加工（洛谷 P2440）—— 二分答案求最大段长</strong></p>
+<ul>
+<li><strong>题意</strong>：n 根木头长度已知，要切出至少 k 段长度相同的段（段长为正整数），求最大段长；连 k 段都凑不出时输出 0。</li>
+<li><strong>样例手算</strong>：木头 {10, 24, 15}，k = 7。</li>
+<li>可行性试算：段长 7 → 每根切出 10/7=1、24/7=3、15/7=2 段，合计 6 &lt; 7，不够；段长 6 → 1+4+2 = 7，可行。可行性随段长增大单调下降。</li>
+<li>二分过程（l=1，r=24，取上中位；实际模板 r 取更大值只是多几轮）：mid=13 → 0+1+1=2 &lt;7，r=12；mid=7 → 1+3+2=6 &lt;7，r=6；mid=4 → 2+6+3=11 ≥7，l=4；mid=5 → 2+4+3=9 ≥7，l=5；mid=6 → 1+4+2=7 ≥7，l=6。l=r=6，答案 6。</li>
+<li><strong>建模与转化</strong>："段数 ≥ k"是关于段长 x 的单调递减布尔函数，答案 = 最大的可行 x——正是"最大的可行值"模板的用武之地；答案区间天然是 [0, 最大木头长度]。</li>
+<li><strong>套用本笔记算法的关键步骤</strong>：① 定区间 [1, max w]；② 写 check(x)：累加每根木头整除 x 的段数，与 k 比较；③ 求最大可行值 ⇒ 上中位 + l = mid 配对；④ 结束返回 l。</li>
+</ul>
+<pre><code class="language-cpp">bool check(long long x) {            // 段长 x 能否切出至少 k 段
+    long long cnt = 0;
+    for (int w : wood) cnt += w / x;
+    return cnt &gt;= k;
+}
+while (l &lt; r) {
+    long long mid = l + (r - l + 1) / 2;   // 上中位，配合 l = mid
+    if (check(mid)) l = mid; else r = mid - 1;
+}
+</code></pre>
+<ul>
+<li><strong>复杂度核算</strong>：二分 O(log V) 轮（V 为最大木头长度），每轮 check O(n)，总计 O(n log V)，约 10^7 以内。</li>
+<li><strong>易 WA 细节</strong>：cnt、k、x 全开 long long（段数求和容易溢出）；mid 为 0 时 check 内除零，模板需特判；下界从 1 起（段长为正整数），连段长 1 都凑不够 k 段时按题意输出 0；check 的单调性先手算验证再上二分。</li>
+</ul>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>数列分段 Section II（洛谷 P1182）—— "最小的最大值"二分答案。</li>
 <li>木材加工（洛谷 P2440）—— 二分答案求最大段长。</li>
 <li>跳石头（洛谷 P1843，同类型亦有 P2678）—— 最小间隔最大化。</li>
 <li>三分/单峰函数求极值 —— 与二分同族的实数域技巧。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><code>l = mid</code> 时用下中位导致死循环；<code>r = mid - 1</code> 与上中位混用导致漏解。记住配对规则：<strong>l = mid ⇒ 上中位；r = mid ⇒ 下中位</strong>。</li>
 <li>边界取值：<code>r</code> 初始应为"可能的最大答案 +1"或注意开闭约定，否则漏掉/多算边界。</li>
@@ -259,7 +301,7 @@ double mySqrt(double x) {
 <li>实数二分精度：用 <code>r - l &gt; 1e-7</code> 可能因精度叠加不够，输出前考虑 <code>eps</code> 或固定迭代次数。</li>
 <li>答案不存在的情形（如 check 永假）没有特判。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E8%B4%AA%E5%BF%83%E7%AE%97%E6%B3%95.html">贪心算法</a></li>
 <li><a class="wl" href="%E9%80%92%E5%BD%92%E4%B8%8E%E5%88%86%E6%B2%BB.html">递归与分治</a></li>
@@ -267,15 +309,18 @@ double mySqrt(double x) {
 <li><a class="wl" href="%E5%8F%8C%E6%8C%87%E9%92%88%E7%AE%97%E6%B3%95.html">双指针算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E9%80%92%E5%BD%92%E4%B8%8E%E5%88%86%E6%B2%BB.html"><span class="pager-label">← 上一页</span><span class="pager-title">递归与分治</span></a><a class="pager-link next" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html"><span class="pager-label">下一页 →</span><span class="pager-title">前缀和与差分</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

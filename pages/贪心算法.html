@@ -166,7 +166,14 @@
     <article class="content"><h1>贪心算法</h1>
 <div class="tagline"><span class="tag">算法/基础技能</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>每一步都做出当前看起来最优的选择，并期望局部最优叠加成全局最优——正确性必须靠交换论证或反证来保证。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<ul>
+<li><strong>从 DP 的困境想起</strong>：最优化问题的第一反应是 DP，但状态设计不出来时，不妨先猜一个"每步只看眼前"的策略。贪心是把全局决策压成一次次局部决策，赌的是"眼前最好的选择不会堵死未来的路"。</li>
+<li><strong>用两个对象的小例子找策略</strong>：排队接水只有两人且 t1 &gt; t2 时谁先？手算立刻发现短者先总等待更少。把"任意相邻两个对象谁先谁后"的比较规律找出来，排序准则就诞生了——这是邻项交换法发现贪心策略的标准路径。</li>
+<li><strong>准则往往藏在"比较"里</strong>：区间调度问"先选谁"——结束越早，给后面留的地盘越大；合并果子问"先合谁"——小堆多参与几次合并，大堆少被重复计费。策略一定，实现只剩排序加一遍扫描。</li>
+<li><strong>想完必须回头验证</strong>：手算能找到策略，但证明不了它。再换两三组小数据试，证不出来就退回搜索或 DP。"猜想 → 手算小例子 → 交换论证"这条流水线是贪心题的标准思考顺序，跳过最后一步就是把运气当代码。</li>
+</ul>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>贪心的两个要素</strong>：</li>
 <li><strong>贪心策略</strong>：明确"每一步选什么"（排序依据、选取标准）。</li>
@@ -180,7 +187,15 @@
 <li>排序不等式：两序列同序相乘最大、反序相乘最小。</li>
 <li><strong>贪心不行的信号</strong>：局部最优会"堵死"后面的选择、状态之间有复杂的相互依赖——这时往往要换 DP 或搜索。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<ul>
+<li><strong>命题</strong>（排队接水）：n 个人接水耗时 t[1..n]，按 t 升序排队时总等待时间最小。</li>
+<li><strong>证明方法</strong>：邻项交换论证。设某排列中相邻两人的耗时满足 t[i] &gt; t[i+1]，记排在两人之前的所有人总耗时为 S。交换前后其余人的等待不变，只有这两人变化：交换前合计等待 S + (S + t[i])，交换后为 S + (S + t[i+1])，差为 t[i] - t[i+1] &gt; 0，交换严格变优。</li>
+<li><strong>推广</strong>：任何非升序排列都存在上述"逆序相邻对"（否则已是升序）；反复交换能把任意排列变成升序，且每步总等待严格减少，故升序排列是全局最优——相当于把冒泡排序的终止性借来当证明工具。</li>
+<li><strong>同族验证</strong>（区间调度）：设最优解中最早结束的已选区间是 A，按右端点排序后最先可选的是 B，则 B 的右端点不晚于 A；把 A 换成 B，后续区间与 B 的冲突不会多于与 A 的冲突，解的大小不变。反复替换可把最优解"整"成贪心解。</li>
+<li><strong>结论</strong>：交换论证的要害是"交换只影响局部，且影响可精确算出"；局部不劣又能一路传递到全局，贪心即告成立。</li>
+</ul>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -224,19 +239,41 @@ long long mergeFruit(vector&lt;int&gt;&amp; a) {
     return ans;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：一般 O(n log n)（排序或优先队列主导）。</li>
 <li>空间：O(n)（存数据与辅助结构）。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选做：排队接水（洛谷 P1223）—— 排序不等式 / 交换论证</strong></p>
+<ul>
+<li><strong>题意</strong>：n 个人排队接水，第 i 个人接水需 t[i]，一人接水时其余人都在等。安排顺序使总等待时间最小，并输出顺序与平均等待时间。</li>
+<li><strong>样例手算</strong>：取 t = {3, 1, 4}，把 6 种顺序全部算一遍：</li>
+<li>(1,3,4)：等待依次 0、1、1+3=4，总 5。</li>
+<li>(1,4,3)：0、1、5，总 6；(3,1,4)：0、3、4，总 7；(4,1,3)：0、4、5，总 9；(3,4,1)：0、3、7，总 10；(4,3,1)：0、4、7，总 11。</li>
+<li>最小值 5 恰由升序 (1,3,4) 取得，验证"短者在前"。</li>
+<li><strong>建模与转化</strong>：排在第 i 位的人等待前 i-1 人耗时之和，总等待 = 每个 t[j] 乘上"排在它后面的人数"。耗时越长被乘的次数应越少——公式与直觉同时指向升序。</li>
+<li><strong>套用本笔记算法的关键步骤</strong>：① 把（耗时, 编号）按耗时升序排序，耗时相同按编号（保证输出顺序字典序最小）；② 一遍扫描累加：wait 先加当前前缀 acc，再把本人耗时并入 acc；③ 按题目格式输出顺序与平均值。</li>
+</ul>
+<pre><code class="language-cpp">sort(p + 1, p + n + 1);              // 按（耗时, 编号）升序
+long long wait = 0, acc = 0;
+for (int i = 1; i &lt;= n; i++) {
+    wait += acc;                     // 本人等待 = 前面所有人耗时之和
+    acc += p[i].t;
+}
+</code></pre>
+<ul>
+<li><strong>复杂度核算</strong>：排序 O(n log n) 主导，扫描 O(n)，总计 O(n log n)。</li>
+<li><strong>易 WA 细节</strong>：总等待开 long long（人数与耗时上界相乘容易超 int）；平均等待是实数除法，按题目要求保留小数位；耗时相同者的先后要看题意；别把本人的接水时间算进本人的等待。</li>
+</ul>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>合并果子（洛谷 P1090）—— 优先队列贪心。</li>
 <li>排队接水（洛谷 P1223）—— 排序不等式 / 交换论证。</li>
 <li>线段覆盖 / 区间调度 —— 按右端点排序的经典题（洛谷 P1803 凌乱的yyy/线段覆盖）。</li>
 <li>国王游戏（洛谷 P1080）—— 邻项交换排序贪心（高精度）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><strong>没有证明就写贪心</strong>：很多题"看起来对"的贪心是错的，务必先做交换论证或找反例。</li>
 <li>区间调度按左端点或按长度排序都是错的，必须按右端点。</li>
@@ -245,7 +282,7 @@ long long mergeFruit(vector&lt;int&gt;&amp; a) {
 <li>忘开 <code>long long</code>：贪心题常涉及大量求和，极易溢出。</li>
 <li>邻项交换排序（如国王游戏）中交换条件要仔细推导，比较时用乘积比较注意溢出。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html">二分查找与二分答案</a></li>
 <li><a class="wl" href="%E6%9E%9A%E4%B8%BE%E3%80%81%E6%A8%A1%E6%8B%9F%E3%80%81%E6%9A%B4%E5%8A%9B%E4%BC%98%E5%8C%96.html">枚举、模拟、暴力优化</a></li>
@@ -253,15 +290,18 @@ long long mergeFruit(vector&lt;int&gt;&amp; a) {
 <li><a class="wl" href="%E9%80%92%E5%BD%92%E4%B8%8E%E5%88%86%E6%B2%BB.html">递归与分治</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA%E4%B8%8E%E5%A4%8D%E6%9D%82%E5%BA%A6%E5%88%86%E6%9E%90.html"><span class="pager-label">← 上一页</span><span class="pager-title">输入输出与复杂度分析</span></a><a class="pager-link next" href="%E9%80%92%E5%BD%92%E4%B8%8E%E5%88%86%E6%B2%BB.html"><span class="pager-label">下一页 →</span><span class="pager-title">递归与分治</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

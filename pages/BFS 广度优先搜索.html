@@ -166,7 +166,9 @@
     <article class="content"><h1>BFS 广度优先搜索</h1>
 <div class="tagline"><span class="tag">算法/搜索</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>像水波一样由近及远逐层扩展，队列保证先访问的点先扩展，因而在边权全为 1 时第一次到达某点的距离就是最短距离。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>BFS 的动机来自"最短"这个要求：在边权全为 1 的图里，离起点越近的点应当越早被确定，于是想到水面涟漪的类比——石子落入水中，波纹一圈圈向外扩散，第 k 圈恰好对应距离为 k 的那些位置。要实现"由近及远"，不能用递归栈（那会一头扎进深处），而要用 FIFO 队列：先发现的点先出队扩展，队列中点距起点的层数天然从少到多排列，形成层层扩散的波纹。关键设计有三处：其一，状态就是位置（或更抽象的状态编码），dist 数组同时充当距离与判重标记；其二，必须在入队时立即标记而不是出队时标记，否则同一点被反复入队，队列爆炸；其三，扩展前先判越界与障碍。如果要求多个源点到各点的最近距离，把所有源点一起入队作为第 0 层即可，这就是多源 BFS，等价于加一个虚拟超级源点。注意 BFS 只在边权全等时保证最短路，边权不一时应改用 0-1 BFS 或 Dijkstra。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>BFS（Breadth-First Search）用一个 FIFO 队列维护"待扩展的点"。每次取出队首，把所有未访问过的邻居入队并标记。这样队列中的点按"距起点的层数"从少到多排列，形成了层层扩展的波纹。</p>
 <ul>
 <li><strong>正确性直觉</strong>：所有边权为 1（或等价）时，队列严格按距离非降序出队——队列里第 d 层的点全部出队前，第 d+1 层的点不可能入队。因此每个点第一次被入队时的距离即最短距离，之后无需再更新。</li>
@@ -176,7 +178,12 @@
 <li><strong>多源 BFS</strong>：把所有起点同时入队作为第 0 层，等价于建立一个虚拟超级源点，一次求出各点到最近源的距离。</li>
 <li><strong>适用场景</strong>：无权图最短路、网格最短步数、状态空间搜索（如八数码）、拓扑排序（基于 BFS 的 Kahn 算法）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：按层次归纳。
+命题：边权全为 1 时，每个点第一次被赋 dist 的值就是起点到它的最短距离。
+证明：对层数 k 归纳，同时维护不变量"队列中点的 dist 构成非降序列且至多相差 1"。基础：起点 dist=0，第 0 层成立。归纳步：设第 k 层各点 dist 已确定且等于真实最短距离，且它们先于第 k+1 层的点出队。取出队首 u（第 k 层），其未访问邻居 v 被赋 dist[v]=dist[u]+1=k+1：一方面 v 确实存在长 k+1 的路径，故最短距离 ≤ k+1；另一方面若 v 的真实最短距离 d ≤ k，则其最短路径的倒数第二个点距起点 d-1 ≤ k-1，按归纳该点在更早的层处理时就会标记 v，与 v 此刻仍未被访问矛盾。故 dist[v]=k+1 恰为最短。
+结论：BFS 结束时所有可达点的 dist 即最短距离；"入队时标记"保证每点恰好入队一次，总时间复杂度 O(V+E)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -216,12 +223,38 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(V + E)，每个点入队出队恰好一次，每条边被考察常数次。</li>
 <li>空间：O(V)（队列 + 距离数组）。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>以洛谷 P1443 马的遍历为例。
+<strong>题意</strong>：n 行 m 列棋盘上有一匹马，给定起点坐标，马走"日"字，求它到达棋盘上每个格子的最少步数；无法到达的格子输出 -1。
+<strong>样例手算</strong>：3×3 棋盘，起点 (1,1)。初始 dist(1,1)=0 入队。第 1 步：从 (1,1) 出发的 8 个马步中只有 (2,3) 与 (3,2) 在棋盘内，均赋 1。第 2 步：扩展 (2,3) 得 (3,1)=2，扩展 (3,2) 得 (1,3)=2。第 3 步：扩展 (3,1) 得 (1,2)=3，扩展 (1,3) 得 (2,1)=3。第 4 步：扩展 (1,2) 得 (3,3)=4，再扩展 (2,1) 时 (3,3) 已标记跳过。中心 (2,2)：能一步跳到它的落点全在棋盘外，始终未被标记，输出 -1。最终棋盘：</p>
+<pre><code>0  3  2
+3  -1 1
+2  1  4
+</code></pre>
+<p><strong>建模与转化</strong>：把每个格子看作图上一个点，马一步可达的两个格子之间连边权为 1 的边，问题化为单源最短路；边权全 1，正好用 BFS。
+<strong>搜索的关键步骤</strong>：状态是坐标 (x, y)；方向数组写全 8 个马步；dist 初始化为 -1 兼做判重；出队 u 时枚举 8 个落点，越界或 dist≠-1 则跳过，否则赋 dist[u]+1 并入队。核心片段：</p>
+<pre><code class="language-cpp">int dx[8]={1,1,-1,-1,2,2,-2,-2};
+int dy[8]={2,-2,2,-2,1,-1,1,-1};
+queue&lt;pair&lt;int,int&gt;&gt; q;
+dist[sx][sy]=0; q.push({sx,sy});
+while (!q.empty()) {
+    auto [x,y]=q.front(); q.pop();
+    for (int d=0; d&lt;8; d++) {
+        int nx=x+dx[d], ny=y+dy[d];
+        if (nx&lt;1||nx&gt;n||ny&lt;1||ny&gt;m||dist[nx][ny]!=-1) continue;
+        dist[nx][ny]=dist[x][y]+1;
+        q.push({nx,ny});
+    }
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：每格至多入队一次，每次考察 8 个方向，时间 O(8·n·m)，空间 O(n·m)。
+<strong>易 WA 细节</strong>：本题输出要求每个数左对齐、占 5 格宽（如 printf("%-5d", ...)），格式不对会挂；dist 忘记初始化为 -1 会导致不可达点输出错误；马步方向只写 4 个会漏解；起点坐标本身也要赋 dist=0 后入队。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1443 马的遍历（棋盘马步 BFS，边权全 1）</li>
 <li>洛谷 P1141 01 迷宫（连通块 + BFS）</li>
@@ -229,7 +262,7 @@ int main() {
 <li>洛谷 P1032 字串变换（字符串状态 BFS）</li>
 <li>多源最短"1 到 0/0 到 1"类网格题（如 LeetCode 01 矩阵）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>出队时才标记：同一节点重复入队，队列爆炸。正确做法是入队前判重、入队即标记。</li>
 <li>起点本身忘记初始化 <code>dist=0</code> 并先入队。</li>
@@ -237,7 +270,7 @@ int main() {
 <li>状态空间搜索（如八数码）判重必须用哈希/编码，把状态压成字符串或整数，否则无法用数组下标。</li>
 <li>队列中存的是"层"时注意别用 <code>for (int i = 0; i &lt; q.size(); i++)</code> 写错分层遍历的边界（<code>q.size()</code> 在循环中变化）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="DFS%20%E6%B7%B1%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">DFS 深度优先搜索</a></li>
 <li><a class="wl" href="0-1%20BFS.html">0-1 BFS</a></li>
@@ -245,15 +278,18 @@ int main() {
 <li><a class="wl" href="%E6%8B%93%E6%89%91%E6%8E%92%E5%BA%8F.html">拓扑排序</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="DFS%20%E6%B7%B1%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html"><span class="pager-label">← 上一页</span><span class="pager-title">DFS 深度优先搜索</span></a><a class="pager-link next" href="%E5%8F%8C%E5%90%91%20BFS.html"><span class="pager-label">下一页 →</span><span class="pager-title">双向 BFS</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

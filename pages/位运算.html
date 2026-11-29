@@ -166,7 +166,14 @@
     <article class="content"><h1>位运算</h1>
 <div class="tagline"><span class="tag">算法/基础技能</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>直接在二进制层面操作整数——移位代替乘除、按位与或非实现状态压缩与快速判断，是状压、树上倍增、快速幂等技巧的地基。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<ul>
+<li><strong>从"机器本来就说二进制"想起</strong>：程序里的每个 int 在内存里就是一排 32 个开关。当一个决策只有"选/不选"两种状态时，用一位存它最自然——n ≤ 20 的物品选择方案，一个 int 就装下了，这就是状压的出发点。</li>
+<li><strong>从"开关组合"理解运算</strong>：按位与 = 两位都开才开（集合的交），按位或 = 有一个开就开（并），按位异或 = 相同则灭（"抵消"），取反 = 整排开关翻转（补集）。集合运算搬到位级别上，就成了技巧表里的一行行写法。</li>
+<li><strong>乘除 2 与移位</strong>：二进制左移一位就是每位权重翻倍（乘 2），右移相反——正如十进制数字左移一位乘 10。快速幂"每次平方、指数减半"正是靠移位实现的。</li>
+<li><strong>lowbit 是补码的馈赠</strong>：取最低位的 1（x &amp; -x）初看很神秘，它来自补码"-x = 取反加一"的进位规律；理解了它，树状数组的整棵结构就清晰了。先掌握一张技巧表并知道每条为什么，比死记快查表更可靠。</li>
+</ul>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>基本认识</strong>：<code>n</code> 的二进制第 k 位（从 0 起）是 <code>(n &gt;&gt; k) &amp; 1</code>；负数在补码意义下运算，<code>1 &lt;&lt; k</code> 即 2^k。</li>
 <li><strong>运算优先级</strong>：移位低于加减、位与高于异或/或——<strong>涉及位运算的表达式一律加括号</strong>，如 <code>(1 &lt;&lt; i) &amp; x</code>。</li>
@@ -246,7 +253,15 @@
 <ul>
 <li><strong>二进制枚举子集</strong>：n ≤ 20 时用 <code>1 &lt;&lt; n</code> 个状态表示集合，配合子集枚举可做容斥、状压 DP 的转移。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<ul>
+<li><strong>命题 1（lowbit）</strong>：对正整数 x，x &amp; (-x) 等于 x 的二进制中最低位的 1 所代表的 2 的幂（lowbit）。</li>
+<li><strong>证明</strong>（补码性质）：设 x 的二进制为"高位任意 + 1 + k 个 0"。按补码定义 -x = ~x + 1：取反后那个 1 变成 0、其后 k 个 0 变成 k 个 1；再加 1，这 k 个 1 全部进位清零、把那个位置的 0 顶回 1。于是 -x 与 x 恰好在"最低位的 1 及其后整段 0"上相同，其余各位互补；按位与时互补的位全变 0，只剩该段，即 2^k。</li>
+<li>验证：x = 12 = 1100（二进制）。~12 = ...0011，加 1 得 -12 = ...0100；1100 与 ...0100 按位与 = 0100 = 4 = lowbit(12)。✓</li>
+<li><strong>命题 2（x &amp; (x-1) 消去最低位的 1）</strong>：x-1 会把 x 的最低位 1 变 0、其后 k 个 0 变 1，高位不变；两者按位与恰好把这最低位的 1 消掉、其余位保留。反复执行直到为 0，执行次数即 1 的个数——popcount 手写版的正确性。</li>
+<li><strong>结论</strong>：位运算技巧都不是"玄学"，而是补码与二进制权重的直接推论；用到负数或移位拿不准时，回到补码定义逐位推一遍即可自证。</li>
+</ul>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -295,19 +310,42 @@ int singleNumber(const vector&lt;int&gt;&amp; a) {
     return x;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：单个位运算 O(1)；枚举全部子集 O(2^n)；枚举所有集合的所有子集总量 O(3^n)。</li>
 <li>空间：O(1)（枚举类视存储需求而定）。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选做：仅出现一次的数字（LeetCode 136 同型题）—— 异或性质</strong></p>
+<ul>
+<li><strong>题意</strong>：数组中除一个数出现一次外，其余每个数都恰好出现两次，找出那个数，要求不使用额外空间。</li>
+<li><strong>样例手算</strong>：取 a = {4, 1, 2, 1, 2}，逐个异或（用二进制看得最清楚）：</li>
+<li>x = 0（000）。</li>
+<li>x ^ 4：000 ^ 100 = 100（4）。</li>
+<li>x ^ 1：100 ^ 001 = 101（5）。</li>
+<li>x ^ 2：101 ^ 010 = 111（7）。</li>
+<li>x ^ 1：111 ^ 001 = 110（6）——1 出现第二次，被自己抵消。</li>
+<li>x ^ 2：110 ^ 010 = 100（4）——2 也被抵消。</li>
+<li>扫完 x = 4，即只出现一次的数。</li>
+<li><strong>建模与转化</strong>：异或的三条性质——x ^ x = 0（同数抵消）、x ^ 0 = x（0 是单位元）、交换律与结合律（顺序无关）。把全部数异或起来，相同的数在交换律下两两配对归零，只剩目标。</li>
+<li><strong>套用本笔记算法的关键步骤</strong>：x 初始化为 0，一遍循环 x ^= a[i]，结束输出 x，与模板 singleNumber 完全一致。</li>
+</ul>
+<pre><code class="language-cpp">int x = 0;
+for (int v : a) x ^= v;   // 相同的数两两抵消，剩下唯一的那个
+return x;
+</code></pre>
+<ul>
+<li><strong>复杂度核算</strong>：时间 O(n)、空间 O(1)；对比哈希表计数的 O(n) 时间 + O(n) 空间，这正是本题"不开额外空间"考点的意义。</li>
+<li><strong>易 WA 细节</strong>：前提是"其余数恰好出现两次"，出现三次时性质失效（x ^ x ^ x = x，会残留）；若题目改为"有两个数只出现一次"，需全体异或后按某个为 1 的位把数组分成两组分别异或，一遍循环不够；x 初值必须是 0 而不是 1。</li>
+</ul>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>仅出现一次的数字 —— 异或性质经典（LeetCode 136 同型题）。</li>
 <li>2 的幂判断 —— <code>x &amp; (x-1)</code> 技巧题。</li>
 <li>状压 DP 前置题：旅行商问题 / 棋盘放棋子类（见 <a class="wl" href="%E7%8A%B6%E5%8E%8B%20DP.html">状压 DP</a>）。</li>
 <li>快速幂中的移位取位（洛谷 P1226）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><strong>运算优先级</strong>：<code>1 &lt;&lt; i &amp; x</code> 实际是 <code>1 &lt;&lt; (i &amp; x)</code>，必须写 <code>(1 &lt;&lt; i) &amp; x</code>。</li>
 <li><code>1 &lt;&lt; k</code> 默认是 <code>int</code>，k ≥ 31 时溢出，应写 <code>1LL &lt;&lt; k</code>。</li>
@@ -316,7 +354,7 @@ int singleNumber(const vector&lt;int&gt;&amp; a) {
 <li>异或找单独数：前提是"其余数恰好出现两次"，出现三次该性质不成立。</li>
 <li>交换论证写法 <code>a^=b;b^=a;a^=b</code> 对同一变量自交换会清零，实战一律用 <code>swap</code>。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%8A%B6%E5%8E%8B%20DP.html">状压 DP</a></li>
 <li><a class="wl" href="%E6%9E%9A%E4%B8%BE%E3%80%81%E6%A8%A1%E6%8B%9F%E3%80%81%E6%9A%B4%E5%8A%9B%E4%BC%98%E5%8C%96.html">枚举、模拟、暴力优化</a></li>
@@ -324,15 +362,18 @@ int singleNumber(const vector&lt;int&gt;&amp; a) {
 <li><a class="wl" href="%E9%80%92%E5%BD%92%E4%B8%8E%E5%88%86%E6%B2%BB.html">递归与分治</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%8F%8C%E6%8C%87%E9%92%88%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">双指针算法</span></a><a class="pager-link next" href="%E7%BA%BF%E6%80%A7%20DP.html"><span class="pager-label">下一页 →</span><span class="pager-title">线性 DP</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

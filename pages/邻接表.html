@@ -166,7 +166,9 @@
     <article class="content"><h1>邻接表</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>给每个点挂一个动态数组（<code>vector</code>），存下它的所有出边，是稀疏图最常用的存储方式。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>邻接矩阵的痛点是稀疏图下大量空格子：n 大 m 小时空费 O(n^2)。换个角度想：想知道"一个人认识谁"，与其维护全城大小的名册，不如让每个人自己记一份通讯录——给每个点挂一个列表，只登记自己的出边。这就是邻接表：n 份通讯录，总条目数等于边数 m，空间 O(n+m)；要查"u 能到哪些点"直接翻 g[u]，逐条读出边数即可。代价是查"u、v 之间有没有边"要从一次下标定位变成翻列表。这一取舍正好契合大多数图论算法（遍历、最短路、树形 DP）的实际操作——它们反复需要的是"依次走某个点的每条出边"，而不是点对存在性查询。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>对每个点 $u$ 维护一个 <code>vector&lt;Edge&gt;</code>，把所有从 $u$ 出发的边依次 <code>push_back</code> 进去：</p>
 <ul>
 <li>空间与边数成正比（$O(n + m)$），稀疏图下远优于邻接矩阵。</li>
@@ -174,7 +176,14 @@
 <li>查询"$u,v$ 之间是否有边"不是 $O(1)$（需要遍历或哈希），这是与邻接矩阵的取舍。</li>
 </ul>
 <p>用 <code>vector&lt;Edge&gt;</code> 的写法代码最直观、不易错，是竞赛中不需要手写链表时的首选。若需要反向建图，可以再建一套"反图"（把 <code>u -&gt; v</code> 存成 <code>g[v].push_back(u)</code>）。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：邻接表存储与图的边集完全等价——每个 g[u] 恰好包含 u 的全部出边（含重边与自环），且基于它的 DFS/BFS 遍历结果与真实图的可达关系一致。</p>
+<p>证明（归纳法 + 不变量）：
+1. 建图归纳：初始所有 g[u] 为空，与空图一致。设已正确加入前 i 条边，即每个 g[u] 恰按输入顺序包含前 i 条边中所有起点为 u 的边。第 i+1 条边 (u,v,w) 执行 g[u].push_back({v,w})：追加不覆盖，u 的列表多出且仅多出这一条，其余列表不变，不变量保持。故 m 条边加完后无任何边丢失或被改写，空间恰为 n 个列表头加 m 个表项，即 O(n+m)。
+2. 遍历等价：访问 g[u] 即完整枚举 u 的出边集合，每个表项对应一条真实边，一一对应，无重复无遗漏。
+3. DFS 正确性：不变量为"vis[u] = true 当且仅当 u 已被访问且恰被访问一次"。从 s 出发，归纳可证：每个从 s 可达的点，其存在一条全由真实边构成的路径，路径上每步都会通过对应 g 表项被尝试，故不会漏；vis 保证每点入递归至多一次，不会死循环。不可达点从未被触及，vis 保持 false，同样正确。</p>
+<p>结论：以邻接表为存储的遍历与任何只依赖出边结构的算法，输入信息与真实图一致。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -210,38 +219,47 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：加边 $O(1)$（均摊），遍历某点出边为该点度数  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3367 【模板】并查集（用邻接表 + DFS 连通块染色的视角理解）。</p>
+<p><strong>题意</strong>：n 个人、m 个操作：M a b 表示 a、b 归并为一组；Q a b 询问两人是否同组。</p>
+<p><strong>样例手算</strong>：样例操作序列 M 1 2、M 3 4、Q 1 2、Q 2 3、M 1 3、Q 3 4、Q 1 3。用邻接表建无向图：先加边 (1,2)、(3,4)，DFS 从 1 出发染色得色 1 = {1,2}、色 2 = {3,4}，于是 Q 1 2 输出 Y、Q 2 3 输出 N；随后加边 (1,3)，两组并为 {1,2,3,4}（需重染或增量标记），Q 3 4、Q 1 3 均输出 Y，与标准答案 Y N Y Y 一致。</p>
+<p><strong>建模与转化</strong>："同组"即"同连通块"，M 就是往邻接表加一条无向边（两个方向都要 push_back），Q 就是判两点同色；邻接表正是承载这些边的容器。</p>
+<p><strong>复杂度与易 WA 细节</strong>：每次 Q 都重染是 O(n+m)，本题数据小可过，标准做法是并查集近似 O(1)。易错点：无向边漏加反向边导致连通块被割裂；多组数据忘记 clear 各 g[u]。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3367 【模板】并查集（图论建图与遍历类基础题常以邻接表存图）</li>
 <li>各种需要 DFS/BFS 遍历、树形 DP、Dijkstra/SPFA 等算法的题目均以邻接表存图为前提</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>无向图只加了一条方向的边。</li>
 <li>大数据下 <code>vector</code> 频繁扩容可能拖慢常数，可提前 <code>reserve</code> 或改用链式前向星。</li>
 <li>存边结构里下标从 0 还是从 1 开始要统一，避免 <code>vis</code> 数组越界。</li>
 <li>多组数据忘记 <code>clear</code> 所有 <code>g[u]</code>。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E9%82%BB%E6%8E%A5%E7%9F%A9%E9%98%B5.html">邻接矩阵</a></li>
 <li><a class="wl" href="%E9%93%BE%E5%BC%8F%E5%89%8D%E5%90%91%E6%98%9F.html">链式前向星</a></li>
 <li><a class="wl" href="%E6%A0%91%E5%BD%A2%20DP.html">树形 DP</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E9%82%BB%E6%8E%A5%E7%9F%A9%E9%98%B5.html"><span class="pager-label">← 上一页</span><span class="pager-title">邻接矩阵</span></a><a class="pager-link next" href="%E9%93%BE%E5%BC%8F%E5%89%8D%E5%90%91%E6%98%9F.html"><span class="pager-label">下一页 →</span><span class="pager-title">链式前向星</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

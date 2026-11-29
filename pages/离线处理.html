@@ -165,7 +165,9 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>09 竞赛常用技巧</span><span class="crumb-sep">›</span><em>离线处理</em></div>
     <article class="content"><h1>离线处理</h1>
 <div class="tagline"><span class="tag">算法/技巧</span></div>
-<h2 id="h-1">要点</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：询问一个个到达，回答必须即时，于是只能背上可持久化、强制在线版结构这类"重武器"，实现复杂、常数大。关键观察：如果题目没有"强制在线"，那么"按什么顺序回答"其实是被白白放弃的自由度——把全部询问先存下来，按位置、按值或按时间重排，指针就能单调移动而不来回跳，或者让所有询问共享同一次分治判定。生活类比：外卖骑手不会严格按下单先后挨家挨户跑，而是按路线顺路批量配送，最后每单照样准时送达；重排的是配送顺序，不是订单本身。于是"离线"从一种妥协变成了主动选择的优化手段：先读全部输入，重排，统一处理，按原编号写回答案。</p>
+<h2 id="h-2">要点</h2>
 <ul>
 <li><strong>读完全部询问再处理</strong>：与在线算法（逐个询问立即回答）相对，离线算法先把所有询问存下来，按某种顺序（按位置、按值、按时间）重排后再统一处理。</li>
 <li>核心收益：可以<strong>对询问排序</strong>消除"指针来回跳动"，或者<strong>对操作分治/排序</strong>，把必须在线维护的结构换成更轻的统计。</li>
@@ -175,7 +177,12 @@
 <li>按"贡献来源在左/右"划分，跨中线贡献单独算（→ <a class="wl" href="CDQ%20%E5%88%86%E6%B2%BB.html">CDQ 分治</a>）。</li>
 <li>注意事项：只读输入、修改与询问必须能确定执行顺序；强制在线的题（询问依赖上次答案）不能离线。</li>
 </ul>
-<h2 id="h-2" class="related">相关笔记</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：等价变换。命题：把询问按任意顺序处理后按原编号输出，答案集与在线逐一作答完全一致。证明：每个询问的答案只由自身输入参数决定，是参数的确定函数；重排只改变计算时机，不改变计算内容；各询问读写互不干扰（只读参数、只写自己编号的槽位）。前提条件：题目不强制在线，即不存在"后一个询问依赖前一个询问输出"的耦合，此时重排为等价变换，结论成立。</p>
+<h2 id="h-4" class="walkthrough">例题讲解</h2>
+<p><strong>选题（类型题，无具体题号）：二维数点</strong>（离线处理的标准教学类型）</p>
+<p><strong>题意</strong>：平面上给定 n 个点，坐标 1 到 10^7 级别；q 次询问，每次问矩形 [x1, x2] × [y1, y2] 内有多少个点。在线做法需要可持久化树状数组或 CDQ 分治；离线做法把 n 个点与 q 个询问事件一起按 x 坐标排序，扫描线从左到右推进——扫到点就在树状数组的 y 位置加一，扫到询问就查询 y 前缀和作差 [y1, y2]，每个询问被拆成两个前缀事件，最后按原编号还原答案，总复杂度 O((n + q) log n)。小例：点 (1,2)、(3,1)、(4,3)，询问 x 在 [1,3]、y 在 [1,2] 内的点数——扫描到 x=1、x=3 时树状数组已加入两个点，查询得 2，与手数一致。易错点：询问拆成前缀差时别弄反加减方向；按原编号输出。</p>
+<h2 id="h-5" class="related">相关笔记</h2>
 <ul>
 <li>主笔记详见 <a class="wl" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a>。</li>
 <li><a class="wl" href="%E8%8E%AB%E9%98%9F%E7%AE%97%E6%B3%95.html">莫队算法</a></li>
@@ -183,11 +190,14 @@
 <li><a class="wl" href="CDQ%20%E5%88%86%E6%B2%BB.html">CDQ 分治</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%A6%BB%E6%95%A3%E5%8C%96.html"><span class="pager-label">← 上一页</span><span class="pager-title">离散化</span></a><a class="pager-link next" href="%E9%80%86%E5%90%91%E6%80%9D%E7%BB%B4.html"><span class="pager-label">下一页 →</span><span class="pager-title">逆向思维</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">要点</a></li>
-<li class="toc-h2"><a href="#h-2">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">要点</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-5">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

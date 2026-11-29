@@ -166,7 +166,9 @@
     <article class="content"><h1>分块、根号算法</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把序列切成 O(√n) 大小的块，整块打懒标记、散块暴力处理，在 O(√n)（或带 log 的 √n）时间内完成线段树难以表达的区间操作，是"优雅的暴力"。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>有些区间操作线段树的懒标记根本设计不出来：比如"区间内所有小于 x 的数改成 x"，修改量因元素而异，没有统一的"标记 + 下传"公式。这时退回暴力：单点改 O(1) 但区间操作 O(n)。分块的思路是承认暴力、却把暴力组织得有章法——像图书馆整理书架：不逐本登记每本书（太费），也不把整层楼当一个整体（找书太慢），而是每层书架为一个小单位：整层要做的统一操作贴在层标签上（懒标记），散落在层边的个别书单独登记。具体地，把长度 n 的序列切成大小 B 的块：修改/查询落在区间两端的"散块"里就逐点暴力（每侧至多 B 个点），中间的"整块"就整批处理——加法打标记、计数用块内排序副本二分。散块动过的块要把排序副本重构，防止副本过期。代价函数很清楚：散块 O(B) + 整块 O(n/B)，两者随 B 此消彼长，求平衡令 B = √n，单次操作 O(√n)（带二分或重构时乘 log）。分块的哲学是"数据结构不够，复杂度平衡来凑"——它不追求优雅的数学结构，而是把暴力的常数控制在可接受范围内，几乎所有线段树做不了的区间问题它都能兜底。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li>块长 B：区间修改/查询被拆成至多 2B 个散块单点 + n/B 个整块。取 B = √n 时总代价 O(√n)。</li>
 <li><strong>整块懒标记</strong>：整块加 k 不逐点更新，而是在块上记 <code>addt[i] += k</code>；散块操作前先算上所在块的 <code>addt</code>。块内维护一份<strong>排序副本</strong> <code>b[]</code>，配合懒标记可 O(log B) 二分查询"块内 &gt;= c 的个数"。</li>
@@ -174,7 +176,12 @@
 <li>正确性直觉：块内信息（有序副本）+ 块间懒标记共同完整描述了数组状态；散块直接读写原始数组，重构保证副本不过期。</li>
 <li>定位：当操作无法用加法/最大值等简单标记合并（如区间 &lt; x 的元素改成 x、区间第 k 大修改等），线段树的标记难以设计，分块暴力却天然可行。莫队本质也是分块思想（对询问分块），见 <a class="wl" href="%E8%8E%AB%E9%98%9F%E7%AE%97%E6%B3%95.html">莫队算法</a>。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：状态完整性不变量 + 代价平衡分析。
+<strong>命题一（状态完整性）</strong>：任意时刻，"a[] + 各块 addt"完全确定真实数组；每块排序副本 b[] 等于该块真实值（a[j] + addt[bel[j]]）的多重集。<strong>证明</strong>：update 中散块直接改 a[] 并 rebuild 对应块（副本随改随新）；整块只动 addt，块内所有元素统一加 w，排序副本的多重集不变（相对序不变），故"副本 + addt"语义保持；query 散块逐点用 a[j] + addt[bl]，整块在副本上二分 c - addt[i]，两种口径等价于真实值与 c 比较。
+<strong>命题二（查询计数正确）</strong>：整块贡献 = 块长 - #{副本值 &lt; c - addt[i]}。<strong>证明</strong>：真实值 = 副本值 + addt[i]，条件"真实值 &gt;= c"等价于"副本值 &gt;= c - addt[i]"；副本有序，lower_bound 给出第一个 &gt;= c - addt 的位置，其后缀长度即满足者个数。
+<strong>命题三（复杂度平衡）</strong>：单次区间操作散块代价 &lt;= 2B，整块代价 &lt;= n/B（加法）或 (n/B)·log B（二分）；rebuild O(B log B) 每次散块修改至多两次。总代价 f(B) = B + n/B，求导取平衡 B = √n，f(√n) = 2√n = O(√n)。<strong>结论</strong>：单次操作 O(√n) 或 O(√n log n)，空间 O(n)（副本与原数组同阶）。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P2801 教主的魔法：区间加 w；查询区间内 &gt;= c 的元素个数
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -239,16 +246,24 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：单次操作 O(√n) 或 O(√n log n)（视是否需要二分 / 重构）  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P2801 教主的魔法（选自本文"经典例题"）。
+<strong>题意</strong>：n (n &lt;= 1e6) 个数的魔法师队列，q 次操作：M l r w 表示 [l,r] 每个数加 w；A l r c 查询 [l,r] 中值 &gt;= c 的个数。
+<strong>样例手算</strong>：n=6, a = [3, 1, 4, 1, 5, 9]，块长 3，块 1 = [3,1,4]（副本 [1,3,4]），块 2 = [1,5,9]（副本 [1,5,9]）。操作 M 2 5 2：左散块（块 1 中位置 2..3）a[2]=3、a[3]=6，rebuild 块 1 副本 [3,4,6]；右散块（块 2 中位置 4..5）a[4]=3、a[5]=7，rebuild 块 2 副本 [3,7,9]；中间无整块。操作 A 1 6 5：散块部分（块 1 位置 1..3 全在，按散块逻辑）：a[1]+0=3 &lt; 5 不计、a[2]+0=3 不计、a[3]+0=6 计 1；块 2（若作为整块且范围完整）：副本 [3,7,9] 上二分 &gt;= 5-0=5 的个数：lower_bound 找到 7，个数为 2（7、9）。合计 3。核对真实值 [3,3,6,3,7,9]，&gt;= 5 的有 6、7、9 共 3 个，正确。
+<strong>建模与转化</strong>：区间加拆为"散块逐点 + 整块懒标记"；区间计数拆为"散块逐点判断 + 整块副本二分"。
+<strong>关键步骤</strong>：见模板：rebuild 维护副本一致性；update 三段式；query 散块加 addt、整块二分 c - addt。
+<strong>复杂度核算</strong>：n=1e6，块长 1000，单次 O(√n log n) ≈ 1e4，q 次操作总计约 1e8 内，需注意常数（可调块长）。
+<strong>易 WA 细节</strong>：散块必须加 addt；散块修改后 rebuild；同块 l、r 情形单独处理；副本二分的比较值是 c - addt[i]；n 大时块长可偏离 √n 调优。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P2801 教主的魔法（区间加 + 区间 &gt;= c 计数）</li>
 <li>"数列分块入门"系列（区间 &lt; x 改为 x、区间前驱后继等标记难设计题，类型练习）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>散块读写原始数组 <code>a[]</code> 时必须加上所在块懒标记 <code>addt[bl]</code>，漏加是最常见错误。</li>
 <li>散块修改后必须 <code>rebuild</code> 所在块，否则排序副本与真实数组脱节。</li>
@@ -257,22 +272,25 @@ int main() {
 <li>块长取 √n 通常即可；操作次数少、n 大时可调大块长减少重构。</li>
 <li>多测清空 <code>addt</code> 与 <code>bel</code>。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E8%8E%AB%E9%98%9F%E7%AE%97%E6%B3%95.html">莫队算法</a></li>
 <li><a class="wl" href="%E5%B8%A6%E4%BF%AE%E8%8E%AB%E9%98%9F.html">带修莫队</a></li>
 <li><a class="wl" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%B8%A6%E4%BF%AE%E8%8E%AB%E9%98%9F.html"><span class="pager-label">← 上一页</span><span class="pager-title">带修莫队</span></a><a class="pager-link next" href="%E5%90%8E%E7%BC%80%E8%87%AA%E5%8A%A8%E6%9C%BA.html"><span class="pager-label">下一页 →</span><span class="pager-title">后缀自动机</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

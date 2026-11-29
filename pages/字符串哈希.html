@@ -166,7 +166,9 @@
     <article class="content"><h1>字符串哈希</h1>
 <div class="tagline"><span class="tag">算法/字符串</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把字符串看作进位数，用多项式哈希把它压成一个整数，从而 <code>O(1)</code> 比较任意两个子串是否相等（预处理前缀哈希）。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>逐字符比较两个子串要花 O(串长)，当题目需要海量次"子串是否相等"的判断时，瓶颈就落在重复比较上。关键观察是：字符串本质上是一个 base 进制的数——把每个字符当数位，整串就是一个多项式，而多项式的前缀值可以 O(n) 递推预处理。有了前缀值，任意子串的"指纹"只需一次乘法一次减法就能在 O(1) 内得到：从 pre[r] 里减掉前 l-1 个字符左移到高位的贡献即可对齐。生活类比：判断两本大部头是否一字不差，逐页翻太慢；先各自算出内容指纹，指纹不同必不相同，指纹相同基本可认定相同。沿着"进位"视角统一书写就得到递推式 pre[i] = pre[i-1] * base + s[i]，于是"预处理 + O(1) 查询"的框架自然成型。剩下唯一的隐患是指纹会不会撞车——这正是取模、双哈希、随机 base 等防卡策略的由来。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>设字符串 <code>s</code>（下标从 1 开始），定义前缀哈希：</p>
 <pre><code>pre[i] = pre[i-1] * base + s[i]   （模 p，p 常取 2^64 或大质数）
 </code></pre>
@@ -181,7 +183,11 @@
 <li><strong>双哈希</strong>：用两组不同的 <code>(base, mod)</code> 各算一遍，两个哈希都相等才判定相等。被卡概率约 <code>1/(mod1*mod2)</code>，赛场上稳妥。也可以单模数 + 大质数（如 <code>1e18</code> 级别用 <code>__int128</code> 运算），或随机化 base（每次运行用随机数生成 base，能有效防针对性数据）。</li>
 </ol>
 <p><strong>注意</strong>：哈希只能"大概率相等"，被卡是概率事件；要求绝对正确的题目（如卡哈希的专题题）应改用 KMP / 后缀数组 / SAM 等确定性算法。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一：hash(l, r) 恰等于子串 s[l..r] 的多项式值。方法：代数展开。由递推定义逐项展开 pre[r] 与 pre[l-1] * base^(r-l+1)，前者是 s[1..r] 的带权多项式，后者的每一项恰好抵消 s[1..l-1] 的贡献（幂次已按 base^(r-l+1) 对齐），相减后剩下的正是 s[l..r] 各字符乘以 base 的相应幂次，逐位对应，命题成立。</p>
+<p>命题二：哈希相等则两串大概率相等。方法：概率分析。若两串不同但模 p 哈希相同，则其差多项式在"逐位字符差"下是 p 的倍数，等价于一次多项式恒等检测失败，单串对失败概率不超过串长/p 量级。自然溢出时模数固定为 2^64 且是 2 的幂，结构特殊（差值只需为 2^64 的倍数即可碰撞），攻击者可离线构造针对性数据将碰撞率卡到接近 1，因此正式比赛必须防卡；无针对时实测碰撞率极低。双哈希用两组互质的 (base, mod) 独立计算，同一对串要同时碰撞需在两个模数下分别满足差为倍数，由独立性碰撞概率约为 1/(mod1 * mod2)，两个 1e9 级模数相乘给出约 1e-18 量级，全量数据可忽略。</p>
+<p>结论：字符串哈希是以可控碰撞概率换取 O(1) 比较的随机化技术，正确性随模数与 base 的选取而增强，确定性场合应换 KMP/后缀数组等。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 typedef unsigned long long ull;
@@ -239,17 +245,66 @@ struct DoubleHash {
     }
 };
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：预处理 <code>O(n)</code>，单次查询子串哈希 <code>O(1)</code>，比较 <code>O(1)</code>  - 空间：<code>O(n)</code></li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P3370【模板】字符串哈希。给定 n 个字符串（字符集含字母、数字、下划线），求其中互不相同的字符串个数——本质是"去重计数"。</p>
+<p><strong>样例手算</strong>：取小数据 5 个串：ab, aba, ab, abc, aba。令 a=1、b=2、c=3，base=131，逐串计算整串哈希：</p>
+<table>
+<thead>
+<tr>
+<th>串</th>
+<th>递推</th>
+<th>哈希值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ab</td>
+<td>1*131+2</td>
+<td>133</td>
+</tr>
+<tr>
+<td>aba</td>
+<td>133*131+1</td>
+<td>17424</td>
+</tr>
+<tr>
+<td>ab</td>
+<td>1*131+2</td>
+<td>133</td>
+</tr>
+<tr>
+<td>abc</td>
+<td>133*131+3</td>
+<td>17426</td>
+</tr>
+<tr>
+<td>aba</td>
+<td>133*131+1</td>
+<td>17424</td>
+</tr>
+</tbody>
+</table>
+<p>五个值排序为 133, 133, 17424, 17424, 17426，相邻比较得 3 个不同值，与逐字符比较去重的答案一致。</p>
+<p><strong>建模与转化</strong>：去重计数 = 把每个串压成一个哈希值后统计不同值个数；等价做法是把哈希数组排序后线性扫一遍，数相邻不同值的段数。</p>
+<p><strong>关键步骤</strong>：逐串读入、算整串前缀哈希（推到 pre[串长] 即可），排序去重：</p>
+<pre><code class="language-cpp">vector&lt;ull&gt; h(n);
+for (auto &amp;x : h) { string s; cin &gt;&gt; s; x = hashOf(s); }
+sort(h.begin(), h.end());
+int ans = unique(h.begin(), h.end()) - h.begin();
+</code></pre>
+<p><strong>复杂度核算</strong>：设总长为 L，计算哈希 O(L)，排序 O(n log n)，总计 O(L + n log n)，本题规模轻松通过。</p>
+<p><strong>易 WA 细节</strong>：字符集含数字与下划线，赋值方式（是否减 '0'）全程序要一致；本题数据友好、单哈希即可，但正式比赛建议随机化 base；若用 set/map 存哈希，注意哈希相同仅是"大概率相等"，严谨场合需第二哈希兜底。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3370【模板】字符串哈希（统计不同字符串个数）</li>
 <li>洛谷 P3375 中也可用哈希替代 KMP 判断匹配（注意被卡风险）</li>
 <li>类型：判断两子串是否相等、二分 + 哈希求最长公共子串 / 回文判断、统计本质不同子串（哈希 + 排序/集合，仅小规模）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>前缀哈希 <code>pre[l]</code> 与数组下标容易差一：建议 <code>pre[i]</code> 表示前 <code>i</code> 个字符（即 <code>s[0..i-1]</code>），子串用 <code>pre[r+1] - pre[l] * pw[r-l+1]</code>，写清楚约定再动手。</li>
 <li>取模哈希减法可能出负数，要 <code>+ mod</code> 再 <code>% mod</code>；自然溢出则无此问题。</li>
@@ -257,22 +312,25 @@ struct DoubleHash {
 <li>哈希值比较大时用 <code>ull</code>/<code>__int128</code> 防溢出；取模运算里 <code>h1[l] * p1[...]</code> 在 mod 为 <code>1e9+7</code> 时不会溢 <code>ull</code>，但换成 <code>1e18</code> 级模数必须用 <code>__int128</code>。</li>
 <li>二分 + 哈希求"最长……"时注意二分的是长度还是右端点，检查函数里子串区间边界要重推。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="KMP%20%E7%AE%97%E6%B3%95.html">KMP 算法</a></li>
 <li><a class="wl" href="%E5%90%8E%E7%BC%80%E6%95%B0%E7%BB%84.html">后缀数组</a></li>
 <li><a class="wl" href="%E5%90%8E%E7%BC%80%E8%87%AA%E5%8A%A8%E6%9C%BA.html">后缀自动机</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="KMP%20%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">KMP 算法</span></a><a class="pager-link next" href="Manacher%20%E5%9B%9E%E6%96%87%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">Manacher 回文算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

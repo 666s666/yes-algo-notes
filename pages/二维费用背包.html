@@ -166,7 +166,9 @@
     <article class="content"><h1>二维费用背包</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>每件物品同时消耗两种资源（如体积和重量、时间和金钱），状态多开一维，其他与 01 / 完全 / 分组背包完全一致。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>01 背包里每件物品只有一个"代价"数字，可现实中约束常常成对出现：出门旅行每个项目既花时间又花钱，写程序既耗内存又耗 CPU。当每件物品的代价是二元组 (w1, w2) 时，一维"剩余容量"已无法刻画局面——只知道钱用了多少、不知道时间还剩多少，接下来的选择就说不清了。解法朴素直接：状态多开一维，让维度数与资源数一致。定义 f[i][j][k] = 考虑前 i 个物品、资源 1 用了 j、资源 2 用了 k 时的最大价值，转移仍是"选或不选"两条路：f[i][j][k] = max(f[i-1][j][k], f[i-1][j-w1[i]][k-w2[i]] + v[i])。可以把二维费用想成手机套餐的流量与通话两个独立余额，每刷一个视频两项同时扣减。滚动成二维数组后，01 型两维都倒序、完全型两维都正序——枚举方向的道理与一维费用完全一致，只是需要在每一维上分别成立。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态定义</strong>：<code>f[i][j][k]</code> 表示考虑前 i 个物品、第一种资源用了 j、第二种资源用了 k 时的最大价值。</li>
 <li><strong>转移方程</strong>（以 01 型为例）：
@@ -174,7 +176,13 @@
 <li><strong>滚动优化</strong>：与一维费用相同，用二维数组 <code>f[j][k]</code> 滚动；01 型两维都<strong>倒序</strong>枚举，保证两层都来自"上一物品"；完全型两维都正序。原理与 <a class="wl" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a>、<a class="wl" href="%E5%AE%8C%E5%85%A8%E8%83%8C%E5%8C%85.html">完全背包</a> 中枚举方向的分析完全一样。</li>
 <li>直觉：每件物品的"代价"是一个二元组，DP 状态就要能表达二元组的已消耗量。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：归纳法证明"双倒序"滚动写法与三维定义等价。
+命题：进入第 i 轮前，f[j][k] 对所有 (j,k) 等于三维表第 i-1 层；第 i 轮处理后等于第 i 层。
+证明：奠基显然。归纳：设进入第 i 轮前对所有 (j,k) 有 f[j][k] = f[i-1][j][k]。双重倒序按 j 降序、同 j 内 k 降序遍历，计算 f[j][k] 时读 f[j-w1[i]][k-w2[i]]，该位置两维坐标都严格更小，在固定遍历顺序下必然排在 (j,k) 之后才被访问，故读到的仍是第 i-1 层旧值，转移恰为 max(f[i-1][j][k], f[i-1][j-w1[i]][k-w2[i]] + v[i])，与三维定义逐项一致。
+反证：若某一维改成正向枚举，读到的 (j-w1, k-w2) 可能已被本轮改写，等价于第 i 个物品被重复选取，模型退化成完全型，与"每件至多一次"矛盾。
+结论：双倒序保证两维旧值同时成立，最终 f[M][T] = f[n][M][T]，算法在 O(n·M·T) 时间、O(M·T) 空间内正确。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 const int N = 105;
@@ -194,23 +202,37 @@ int main() {
 }
 // 完全型只需把两层循环改为正序：j 从 m1[i] 到 M，k 从 m2[i] 到 T
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n · M · T)  - 空间：O(M · T)（滚动后）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1855 榨取 kkksc03（时间 + 金钱双费用 01 背包）。
+<strong>题意</strong>：n 个愿望，实现第 i 个需要 a[i] 元钱、b[i] 分钟并获得 c[i] 满足感；手上有 M 元、T 分钟，每个愿望至多做一次，求最大满足感。
+<strong>样例手算</strong>：用一组小数据演示（M=10 元、T=10 分钟；愿望 A(1,1,+2)、B(2,2,+3)、C(4,3,+5)、D(5,6,+6)，坐标为 (钱,时,+满足感)）。初始 f 全 0。愿望 A：f[j][k]=2（j≥1 且 k≥1）。愿望 B（读 A 的旧值）：f[3][3]=max(2, f[1][1]+3=5)=5；f[2][2]=max(2, f[0][0]+3=3)=3。愿望 C（读 B 的旧值）：f[5][4]=max(5, f[1][1]+5=7)=7；f[10][10]=max(5, f[6][7]+5=10)=10，对应 A+B+C（钱 7、时 6、值 10）。愿望 D（读 C 的旧值）：f[10][10]=max(10, f[5][4]+6=13)=13。最终答案 13，对应 D+A+C：钱 5+1+4=10、时 6+1+3=10 恰好用满，满足感 6+2+5=13。注意每轮读的都是"上一愿望"的旧值——因为双倒序下 (j-w1, k-w2) 在本轮排在 (j,k) 之后才被处理。
+<strong>建模与转化</strong>：金钱为第一维资源、时间为第二维资源，愿望为物品，标准二维费用 01 背包。
+<strong>关键转移步骤</strong>：f[j][k] = max(f[j][k], f[j-a[i]][k-b[i]] + c[i])，钱与时间两层都要倒序。
+<strong>复杂度核算</strong>：时间 O(n·M·T)，空间 O(M·T)。
+<strong>易 WA 细节</strong>：某一维误写正序会重复选取同一愿望；答案按题意取 f[M][T] 还是 max 全表要读清；两层循环条件已含下标保护，勿再漏判。</p>
+<pre><code class="language-cpp">for (int i = 1; i &lt;= n; i++)
+    for (int j = M; j &gt;= a[i]; j--)       // 金钱倒序
+        for (int k = T; k &gt;= b[i]; k--)   // 时间倒序
+            f[j][k] = max(f[j][k], f[j - a[i]][k - b[i]] + c[i]);
+printf(&quot;%d\n&quot;, f[M][T]);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1855 榨取 kkksc03（时间 + 金钱双费用 01 背包）</li>
 <li>变形：带数量上限的多重费用（"二维费用的多重背包"）、 plan 类题（体积 + 件数限制）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>两维的枚举方向要与背包类型匹配：01 型双倒序、完全型双正序，混用必错。</li>
 <li>状态数是三维的乘积，先估算 n·M·T 是否爆内存，必要时滚动或改用一维 + 附加状态。</li>
 <li>输出答案不一定是 <code>f[M][T]</code>，有的题要求剩余资源最大/任意可满足，读清题意。</li>
 <li>第二维资源也可能下标越界，两重 <code>if</code> 判断别漏。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a></li>
 <li><a class="wl" href="%E5%AE%8C%E5%85%A8%E8%83%8C%E5%8C%85.html">完全背包</a></li>
@@ -218,15 +240,18 @@ int main() {
 <li><a class="wl" href="%E5%A4%9A%E9%87%8D%E8%83%8C%E5%8C%85%EF%BC%88%E4%BA%8C%E8%BF%9B%E5%88%B6%E6%8B%86%E5%88%86%EF%BC%89.html">多重背包（二进制拆分）</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%88%86%E7%BB%84%E8%83%8C%E5%8C%85.html"><span class="pager-label">← 上一页</span><span class="pager-title">分组背包</span></a><a class="pager-link next" href="%E6%9C%80%E9%95%BF%E4%B8%8A%E5%8D%87%E5%AD%90%E5%BA%8F%E5%88%97%20LIS.html"><span class="pager-label">下一页 →</span><span class="pager-title">最长上升子序列 LIS</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

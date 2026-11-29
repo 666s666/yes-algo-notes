@@ -166,7 +166,9 @@
     <article class="content"><h1>最长上升子序列 LIS</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>在序列中找最长的严格（或非严格）递增子序列——O(n²) 线性 DP 可做，配合"单调数组 + 二分"可优化到 O(n log n)。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>拿到 LIS 先想到暴力：枚举全部 2^n 个子序列逐一检查是否递增，完全不可行。瓶颈在于枚举的是"完整子序列"。换个视角：一条子序列走到某处时，决定它还能不能变长的只有两个信息——现在考虑到了第几个元素（后续只能接在更右的位置）、当前的结尾值有多大（结尾越小，后面能接的数越多）。对"结尾值"这个维度，以 a[i] 结尾是最自然的落点，因为子序列单调上升，结尾就是它继续生长的"当前瓶颈"。于是定义 f[i] = 以 a[i] 结尾的 LIS 长度：这条子序列的最后一步必是从某个 j &lt; i 且 a[j] &lt; a[i] 的更短子序列接上 a[i]，因此 f[i] = max(f[j]) + 1，2^n 条子序列被压成 n 个状态。O(n log n) 的做法再进一步：不再逐位置记录，只维护"长度为 len 的上升子序列结尾最小是多少"这一个量，状态从 n 个收缩到一个数组，再用单调性 + 二分把每次决策降到 O(log n)。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>O(n²) 定义</strong>：<code>f[i]</code> 表示以 a[i] 结尾的 LIS 长度，<code>f[i] = max(f[j]) + 1</code>，其中 <code>j &lt; i 且 a[j] &lt; a[i]</code>；答案是 <code>max f[i]</code>。直觉：以 i 结尾的 LIS 必由某个更短前缀 LIS 接上 a[i] 得到。</li>
 <li><strong>O(n log n) 定义</strong>：维护数组 <code>g</code>，<code>g[len]</code> = 所有长度为 len 的上升子序列中<strong>结尾元素的最小值</strong>。g 单调递增（若 g[len] &gt;= g[len+1]，前者可以接出更长的子序列，矛盾）。对每个 a[i]，二分找 g 中第一个 <code>&gt;= a[i]</code> 的位置替换之；若都小于 a[i] 则 push，LIS 长度 +1。</li>
@@ -174,7 +176,12 @@
 <li>注意：g 数组本身<strong>不是</strong>某条 LIS，只是辅助结构。</li>
 <li><strong>变形</strong>：非严格上升把二分条件改为 <code>upper_bound</code>；最长下降子序列取反或倒序；不连续两次跳（拦截系统）用 Dilworth 定理：最少不上升子序列划分数 = 最长上升子序列长度。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：归纳法（O(n²) 正确性）+ 反证法（g 数组单调性）。
+命题一：f[i] 恰为以 a[i] 结尾的最长上升子序列长度。证明：归纳，奠基 f[1] = 1；设 f[1..i-1] 均正确，以 a[i] 结尾的任何上升子序列去掉末元素后，是以某个 j（j &lt; i 且 a[j] &lt; a[i]）结尾的上升子序列，其最长长度由归纳假设恰为 f[j]，故 f[i] = max(f[j]) + 1 精确覆盖所有情形。
+命题二：g 数组严格递增，且 g[len] 等于所有长度为 len 的上升子序列的最小结尾。证明（反证）：若存在 p 使 g[p] &gt;= g[p+1]，取结尾为 g[p+1] 的长度 p+1 子序列，去掉最后一个元素得到长度 p 的上升子序列，其结尾严格小于 g[p+1] ≤ g[p]，与 g[p] 是长度 p 的最小结尾矛盾。
+结论：g 严格递增使二分合法；替换操作把第一个 &gt;= a[i] 的位置改小，不破坏定义与单调性；a[i] &gt; g[len] 时 push 使长度恰加一，故最终 len 即 LIS 长度，g 不是真实的子序列但长度正确。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 const int N = 100005;
@@ -213,39 +220,57 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n²) 或 O(n log n)  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1020 导弹拦截（最长不上升子序列 + Dilworth 定理求系统数）。
+<strong>题意</strong>：按时间顺序给出 n 枚导弹的高度，一套系统拦截的高度必须一枚比一枚低（或相等，即拦下的是不上升序列）；第一问一套系统最多拦多少枚，第二问最少需要几套系统拦截全部导弹。
+<strong>样例手算</strong>：输入 389 207 155 300 299 170 158 65。第一问 f[i] = 以 i 结尾的最长不上升子序列（条件 a[j] &gt;= a[i]）：f[1]=1（389）；f[2]=2（389→207）；f[3]=3（389→207→155）；f[4]=2（389→300）；f[5]=3（389→300→299）；f[6]=4（389→300→299→170）；f[7]=5（…→170→158）；f[8]=6（…→158→65），最大值 6，对应方案 389 300 299 170 158 65。第二问由 Dilworth 定理化为最长严格上升子序列，g 数组手算：389 入表得 [389]；207 替换得 [207]；155 替换得 [155]；300&gt;155 扩展得 [155,300]；299 替换 300 得 [155,299]；170 替换 299 得 [155,170]；158 替换 170 得 [155,158]；65 替换 155 得 [65,158]，len=2。输出 6 与 2。
+<strong>建模与转化</strong>：第一问是比较号取 &gt;= 的不上升 LIS；第二问用 Dilworth 定理"最少不上升子序列划分数 = 最长上升子序列长度"——任意一对严格上升的导弹（i&lt;j 且 h[i]&lt;h[j]）必属不同系统。
+<strong>关键转移步骤</strong>：第一问 f[i] = max(f[j]) + 1（j<i 且 a[j] >= a[i]）；第二问对严格上升维护 g：可延长则 push，否则 lower_bound 替换。
+<strong>复杂度核算</strong>：两问均可 O(n log n)，空间 O(n)。
+<strong>易 WA 细节</strong>：P1020 是多组数据、需读到文件结束（while 循环读入），只处理一行是高频 WA；两问的比较方向与二分函数不同（严格上升用 lower_bound），混用会出错。</p>
+<pre><code class="language-cpp">int len = 0; g[0] = INT_MIN;
+for (int i = 1; i &lt;= n; i++) {                     // 第二问：严格上升 LIS
+    if (a[i] &gt; g[len]) g[++len] = a[i];
+    else g[lower_bound(g + 1, g + len + 1, a[i]) - g] = a[i];
+}
+printf(&quot;%d\n&quot;, len);                               // Dilworth：即最少系统数
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1020 导弹拦截（最长不上升子序列 + Dilworth 定理求系统数）</li>
 <li>洛谷 P1091 合唱队形（正反各做一次 LIS）</li>
 <li>洛谷 P1439 最长公共子序列升级版（排列的 LCS 转化为 LIS，见 <a class="wl" href="%E6%9C%80%E9%95%BF%E5%85%AC%E5%85%B1%E5%AD%90%E5%BA%8F%E5%88%97%20LCS.html">最长公共子序列 LCS</a>）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>二分函数选错：严格上升用 <code>lower_bound</code>，非严格（不下降）用 <code>upper_bound</code>。</li>
 <li>g 的初值：求严格上升时 <code>g[0]</code> 应设为比所有元素小（如 INT_MIN），否则长度为 1 的判断出错。</li>
 <li>O(n log n) 版本中 g 不是真实的子序列，需要输出方案时应使用 O(n²) 版本记录前驱。</li>
 <li>Dilworth 定理方向：最少下降/不升序列个数 = 最长上升子序列长度，别记反。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%9C%80%E9%95%BF%E5%85%AC%E5%85%B1%E5%AD%90%E5%BA%8F%E5%88%97%20LCS.html">最长公共子序列 LCS</a></li>
 <li><a class="wl" href="%E7%BA%BF%E6%80%A7%20DP.html">线性 DP</a></li>
 <li><a class="wl" href="%E7%A6%BB%E6%95%A3%E5%8C%96.html">离散化</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E4%BA%8C%E7%BB%B4%E8%B4%B9%E7%94%A8%E8%83%8C%E5%8C%85.html"><span class="pager-label">← 上一页</span><span class="pager-title">二维费用背包</span></a><a class="pager-link next" href="%E6%9C%80%E9%95%BF%E5%85%AC%E5%85%B1%E5%AD%90%E5%BA%8F%E5%88%97%20LCS.html"><span class="pager-label">下一页 →</span><span class="pager-title">最长公共子序列 LCS</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

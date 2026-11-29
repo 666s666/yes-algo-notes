@@ -166,7 +166,9 @@
     <article class="content"><h1>ST 表 RMQ</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>倍增预处理 <code>f[i][k]</code> 表示区间 <code>[i, i+2^k-1]</code> 的最值，O(n log n) 预处理后 O(1) 回答静态区间最值查询。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>静态区间最值，若每次查询都扫一遍区间是 O(n)，m 次查询就是 O(nm)；线段树能做到 O(log n) 但实现较重。能否把查询压到 O(1)？关键观察一：最值运算有一个和加法不同的漂亮性质——幂等，即 max(x, x) = x。重复计数的元素不会影响结果，这意味着查询时允许区间重叠，为"拼凑"打开了大门。关键观察二：任何区间长度都能写成 2 的幂的相关形式：取 k = 2^floor(log(区间长))，则从左端点伸出的 2^k 段和从右端点伸出的 2^k 段必然合起来盖住整个区间（可能重叠，但幂等性兜底）。于是只需预计算"所有起点、所有 2 的幂长度"的最值表 f[i][k]。而这张表自身可以用倍增构造：长度 2^k 的最值由两个长度 2^(k-1) 的子段拼接，从 k=0 的单点出发逐层翻倍。整张表 O(n log n) 空间，换来查询两次查表一次 max 的 O(1)。设计哲学是"用空间与预处理买查询速度"，代价是不支持修改——一旦数组变动，受影响的表项成片失效。这正是静态问题与动态问题分水岭上的典型取舍。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><code>f[i][k] = max(a[i..i+2^k-1])</code>，转移：<code>f[i][k] = max(f[i][k-1], f[i+2^(k-1)][k-1])</code>——两个长度为 2^(k-1) 的区间拼起来，可重叠但 max 可重复贡献。</li>
 <li>查询 [l, r]：取 <code>k = log2(r-l+1)</code>（下取整），用 <code>[l, l+2^k-1]</code> 与 <code>[r-2^k+1, r]</code> 两段覆盖整个区间。两段可能重叠，但 max/min/GCD 这类<strong>可重复贡献</strong>（幂等）的运算不受影响。</li>
@@ -174,7 +176,12 @@
 <li>与 <a class="wl" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a> 的取舍：无修改、只查最值时 ST 表 O(1) 查询完胜；有修改就必须用线段树或 BIT。</li>
 <li><code>lg[i] = lg[i/2] + 1</code> 递推求 log，避免每次调用 <code>log2()</code> 的浮点误差与开销。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：倍增不变量 + 幂等性论证。
+<strong>命题一（倍增不变量）</strong>：预处理完成后，f[i][k] = max(a[i], ..., a[i+2^k-1]) 对所有合法 i、k 成立。<strong>证明</strong>：对 k 归纳。k=0 时 f[i][0] = a[i]，单点区间显然。设 k-1 层正确，则 f[i][k] = max(f[i][k-1], f[i+2^(k-1)][k-1]) 两段分别覆盖 [i, i+2^(k-1)-1] 与 [i+2^(k-1), i+2^k-1]，首尾相接恰好拼成长度 2^k 的区间，由归纳假设两段最值正确，拼接取 max 即整段最值。
+<strong>命题二（查询覆盖）</strong>：k = lg[r-l+1]（下取整）时，[l, l+2^k-1] 与 [r-2^k+1, r] 的并覆盖 [l, r]。<strong>证明</strong>：由 2^k &lt;= r-l+1 &lt; 2^(k+1)，第一段右端 l+2^k-1 &gt;= l+(r-l+1)/2 -1，第二段左端 r-2^k+1 &lt;= r-(r-l+1)/2+1，两者交错（第一段右端 &gt;= 第二段左端 -1 处），故无空隙；两段右端不超过 r、左端不超过 l，覆盖完整。
+<strong>命题三（重叠无害）</strong>：max 幂等，重叠部分被计入两次不改变结果；sum 等非幂等运算则不可重叠。<strong>结论</strong>：查询返回值 = 区间真实最值；预处理 O(n log n)、查询 O(1)、空间 O(n log n) 均成立。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P3865 【模板】ST 表：静态区间最大值
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -202,16 +209,24 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：预处理 O(n log n)，单次查询 O(1)  - 空间：O(n log n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P3865 【模板】ST 表（选自本文"经典例题"）。
+<strong>题意</strong>：n (n &lt;= 1e5) 个静态数，m (m &lt;= 1e5) 次询问区间 [l, r] 的最大值。
+<strong>样例手算</strong>：n=6, a = [3, 7, 1, 9, 4, 8]。预处理：lg = [_,0,1,1,2,2,2]。f[i][0] = 原数组。f[i][1]（长度 2）：f[1][1]=max(3,7)=7，f[2][1]=max(7,1)=7，f[3][1]=max(1,9)=9，f[4][1]=max(9,4)=9，f[5][1]=max(4,8)=8。f[i][2]（长度 4）：f[1][2]=max(f[1][1], f[3][1])=max(7,9)=9，f[2][2]=max(7,9)=9，f[3][2]=max(9,8)=9。查询 [2, 5]：长度 4，k = lg[4] = 2，两段 [2,5] 与 [2,5] 完全重合，答案 f[2][2] = 9（2..5 的 max = 9，正确）。查询 [1, 6]：长度 6，k = lg[6] = 2，两段 [1,4] 与 [3,6]，答案 max(f[1][2], f[3][2]) = max(9, 9) = 9（真实 max = 9，重叠无害）。
+<strong>建模与转化</strong>：静态最值查询 = 预处理幂长区间表 + 查询时两段幂等拼接。
+<strong>关键步骤</strong>：见模板：lg 递推、f 表倍增填充、query 两段取 max。
+<strong>复杂度核算</strong>：预处理 n log n ≈ 1e5<em>17 = 1.7e6，查询 O(1) 共 1e5 次，总开销极小。
+</em><em>易 WA 细节</em>*：k 取 lg[r-l+1] 而非 lg[r-l]；第二段起点 r-(1&lt;&lt;k)+1 别漏加一；lg[1]=0 基准；区间和等非幂等运算不能用此结构；有修改则整体失效。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3865 【模板】ST 表</li>
 <li>静态区间最值 / 区间 GCD；配合倍增思想做"跳 2^k 步"类问题</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>区间和不满足可重复贡献，不能用 ST 表直接维护（会算重）。</li>
 <li><code>lg[r - l + 1]</code> 而不是 <code>lg[r - l]</code>，下取整 log 的递推基准 <code>lg[1] = 0</code> 别写错。</li>
@@ -219,21 +234,24 @@ int main() {
 <li>预处理时 <code>i + (1 &lt;&lt; k) - 1 &lt;= n</code> 防越界；数组第二维开到 <code>log2(n) + 1</code>。</li>
 <li>数组有修改时 ST 表失效，应改用线段树或 BIT。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a></li>
 <li><a class="wl" href="%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%20BIT.html">树状数组 BIT</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html"><span class="pager-label">← 上一页</span><span class="pager-title">线段树</span></a><a class="pager-link next" href="%E4%B8%BB%E5%B8%AD%E6%A0%91%EF%BC%88%E5%8F%AF%E6%8C%81%E4%B9%85%E5%8C%96%E7%BA%BF%E6%AE%B5%E6%A0%91%EF%BC%89.html"><span class="pager-label">下一页 →</span><span class="pager-title">主席树（可持久化线段树）</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

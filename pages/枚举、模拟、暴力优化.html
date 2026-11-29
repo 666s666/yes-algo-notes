@@ -166,7 +166,14 @@
     <article class="content"><h1>枚举、模拟、暴力优化</h1>
 <div class="tagline"><span class="tag">算法/基础技能</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把所有可能都试一遍（枚举）、按题意一步步照做（模拟），并用剪枝与约束缩小搜索范围让暴力也能过。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<ul>
+<li><strong>第一反应不该是"想巧解"</strong>：拿到题先看数据范围——n ≤ 20、网格 8×8、火柴 ≤ 24 根这类规模，暴力枚举就是正解。此时功夫不在算法而在"枚举什么"。</li>
+<li><strong>自由度思想</strong>：一套方案里往往有多个量（如等式里的 A、B、C），但它们被约束绑着（A + B = C）。约束每锁定一个量，其余量就跟着确定——所以要挑<strong>自由度最少</strong>的那组量来枚举，其余用约束推出来，维度从三降到二甚至一。就像找钥匙：把所有口袋挨个翻是枚举，但先想"昨晚放哪个口袋"就是在降自由度。</li>
+<li><strong>模拟的思路</strong>：题面说"先左转再走一步"，代码就写"先左转再走一步"。难点不在算法而在状态管理：位置、方向、标记数组要提前想清楚放哪里，像照菜谱做菜，材料归位、步骤照做。</li>
+<li><strong>剪枝从哪来</strong>：走迷宫发现死路会立刻掉头，不会把死路后面的岔口走完。枚举同理——当前部分解已经违规或已劣于已知最优时，整棵子树都不必再看。</li>
+</ul>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>枚举</strong>：确定候选对象的范围与维度，逐个验证是否满足条件。关键是枚举"什么"——选维数最少的量，其余量由约束推出（如枚举两数和与差，而不是枚举两个数）。</li>
 <li><strong>模拟</strong>：不设计巧算法，直接按题目描述的过程用代码复现。重点是把过程状态（位置、方向、标记数组等）理清楚，代码长但要耐心。</li>
@@ -176,7 +183,14 @@
 <li><strong>交换枚举对象</strong>：枚举值域而非下标（值域小的时候用桶/计数）。</li>
 <li>** meet in the middle / 打表**：复杂度仍高时预处理一部分答案。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<ul>
+<li><strong>命题 1（约数枚举不重不漏）</strong>：i 从 1 枚举到满足 i*i ≤ n 的最大值，n mod i = 0 时把 i 与 n/i 都计入，可得 n 的全部约数且无重复。</li>
+<li><strong>证明</strong>（分情况 + 反证）：任取 n 的约数 d。若 d ≤ √n，d 本身被枚举到；若 d &gt; √n，则 n/d 是约数且 n/d &lt; √n，必被枚举到，而它的配对恰好补出 d——不漏。若 i*i = n，i 与 n/i 相同，模板用条件 <code>i != n / i</code> 排除重复——不重。</li>
+<li><strong>命题 2（剪枝不丢解）</strong>：剪枝的合法性来自"违规可传递"——若当前部分解已违反约束（越界、超出预算、已冲突），继续追加元素只会让违规保持或恶化。反证：若该分支内存在合法完整解，它的前缀（当前部分解）也必须合法，与"已违规"矛盾，故剪去不丢解。</li>
+<li><strong>结论</strong>：枚举正确性 = 完备性（每个候选都被考察）+ 无冗余（不重复计数）；模拟正确性 = 每步转移与题面规则一一对应，写完后可用循环不变量核对状态变量（位置、方向、标记）与题面同步。</li>
+</ul>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -224,19 +238,34 @@ int simulate(const vector&lt;string&gt;&amp; grid, string ops) {
     return cnt;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：枚举取决于枚举维度，如 O(n^2)、O(2^n)、O(√n)；模拟通常是 O(指令数 × 单步代价)。</li>
 <li>空间：通常 O(1) ~ O(n)，模拟可能需要 O(n·m) 的状态标记数组。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选做：火柴棒等式（洛谷 P1149）—— 枚举 + 打表</strong></p>
+<ul>
+<li><strong>题意</strong>：用恰好 m 根火柴拼出形如 A + B = C 的等式（A、B、C 为非负整数），数字每位用火柴摆出，加号与等号各占 2 根，统计不同的等式总数（0+1=1 与 1+0=1 算两种）。</li>
+<li><strong>样例手算</strong>（m = 14）：先背打表：0 用 6 根、1 用 2 根、2 用 5 根、3 用 5 根、4 用 4 根……</li>
+<li>试 A=0，B=1：C=1。总耗 = 0(6) + 加号(2) + 1(2) + 等号(2) + 1(2) = 14，恰好用完，记 1 种。</li>
+<li>试 A=1，B=0：耗 = 2+2+2+2+6 = 14，又记 1 种。</li>
+<li>试 A=2，B=0：C=2，耗 = 5+2+6+2+5 = 20 &gt; 14，超支淘汰。</li>
+<li>试 A=1，B=2：C=3，耗 = 2+2+5+2+5 = 16 &gt; 14，淘汰。</li>
+<li>小范围试完恰好凑出两种，答案为 2。</li>
+<li><strong>建模与转化</strong>：三重循环枚举 A、B、C 各到 1111 约 1.4×10^9 次判断，超出 1 秒预算；用约束 A + B = C 消掉一个自由度，只需二重枚举 A、B（约 1.2×10^6 次），C 直接算出——降维是本题的关键一步。</li>
+<li><strong>套用本笔记算法的关键步骤</strong>：① 预处理打表 cost[0..9]；② 写函数 need(x) = x 的每一位的 cost 之和（x = 0 算 1 位）；③ 二重枚举 A、B，判断 need(A) + need(B) + need(A+B) + 4 是否恰好等于 m（4 = 加号与等号各 2 根）；④ 计数输出。</li>
+<li><strong>复杂度核算</strong>：枚举 O(V²)（V 取 1111 或 2000 均可，开大不会错，cost 校验自然淘汰；开小才会漏解），每次常数级位数计算，总计约 10^6 量级，轻松通过。</li>
+<li><strong>易 WA 细节</strong>：A、B 可以为 0（0 也是合法数字）；要求"恰好"用完 m 根而非不超过；m 最大时等式里的数可达四位数，枚举上界开太小漏解；拆位函数对 x = 0 要单独返回 cost[0]。</li>
+</ul>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>火柴棒等式（洛谷 P1149）—— 枚举 + 打表。</li>
 <li>明明的随机数 / 模拟类水题（如洛谷 P1090 之外的基础模拟题，典型如约瑟夫问题）。</li>
 <li>约瑟夫问题 —— 经典循环模拟。</li>
 <li>砝码称重（洛谷 P1441 类型的枚举 + 判定）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>枚举重复：二重循环中 j 忘记从 i+1 开始，导致同一组合被算多次。</li>
 <li>完全平方数时约数被重复计入。</li>
@@ -245,7 +274,7 @@ int simulate(const vector&lt;string&gt;&amp; grid, string ops) {
 <li>枚举范围开小或开大：如要求 a &lt; b 却用了 a ≤ b，或者漏掉等于边界的情况。</li>
 <li>暴力没有估算复杂度就交，TLE 后应先想剪枝/换枚举对象，而不是怀疑常数。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%8F%8C%E6%8C%87%E9%92%88%E7%AE%97%E6%B3%95.html">双指针算法</a></li>
 <li><a class="wl" href="%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA%E4%B8%8E%E5%A4%8D%E6%9D%82%E5%BA%A6%E5%88%86%E6%9E%90.html">输入输出与复杂度分析</a></li>
@@ -253,15 +282,18 @@ int simulate(const vector&lt;string&gt;&amp; grid, string ops) {
 <li><a class="wl" href="%E4%BD%8D%E8%BF%90%E7%AE%97.html">位运算</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88%EF%BC%88%E6%9C%80%E5%B0%8F%E6%9C%80%E5%A4%A7%E3%80%81%E6%9C%80%E5%A4%A7%E6%9C%80%E5%B0%8F%EF%BC%89.html"><span class="pager-label">← 上一页</span><span class="pager-title">二分答案（最小最大、最大最小）</span></a><a class="pager-link next" href="%E5%AE%8C%E5%85%A8%E8%83%8C%E5%8C%85.html"><span class="pager-label">下一页 →</span><span class="pager-title">完全背包</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

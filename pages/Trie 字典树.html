@@ -166,7 +166,9 @@
     <article class="content"><h1>Trie 字典树</h1>
 <div class="tagline"><span class="tag">算法/字符串</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把一堆字符串按公共前缀合并到一棵多叉树上，从根到某节点的路径即一个前缀，从而高效支持前缀查询、字符串集合插入与统计。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>维护一堆字符串、支持插入和"某个串/前缀是否出现过"，最直接的做法是把所有串存进数组，每次查询逐个比较，代价是 O(串数 × 串长)，且大量比较浪费在重复的前缀上。关键观察：这些串天然按公共前缀聚集——abc、abd、bax 的前两步是重复劳动。生活类比：查英文字典不会从第一个单词翻起，而是按首字母、再按第二个字母逐层缩小范围，字典的排版本身就按前缀分组。顺着这个思路，把"逐层缩小范围"变成显式结构：每层一个字符、每条边一个字符，共享前缀的串共享同一段树路径，就得到 Trie。节点上顺手挂两个计数——"经过我几次"与"以我结尾几次"——插入时沿途累加，前缀统计和存在性查询就都变成 O(串长) 的走路径。再进一步，把"字符"换成"二进制位"就得到 01-Trie，配合从高位贪心即可解决最大异或对；Trie 也正是 AC 自动机的骨架。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>Trie（前缀树 / 字典树）是一棵有根树：</p>
 <ul>
 <li><strong>每条边代表一个字符</strong>，从根到任意节点的路径上边字符连接起来就是该节点对应的前缀（或完整字符串，若打上结尾标记）。</li>
@@ -183,7 +185,12 @@
 <li>可持久化 Trie：在 01-Trie 基础上支持查询区间异或第 k 小等（见 <a class="wl" href="%E4%B8%BB%E5%B8%AD%E6%A0%91%EF%BC%88%E5%8F%AF%E6%8C%81%E4%B9%85%E5%8C%96%E7%BA%BF%E6%AE%B5%E6%A0%91%EF%BC%89.html">主席树（可持久化线段树）</a> 的同款思想）。</li>
 <li>Trie 是 AC 自动机的骨架：AC 自动机 = Trie + fail 指针（见 <a class="wl" href="AC%20%E8%87%AA%E5%8A%A8%E6%9C%BA.html">AC 自动机</a>）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一：任意字符串 s 在 Trie 中对应唯一一条从根出发的路径。方法：归纳法。空串对应根；设前 k 个字符的前缀对应节点 u 唯一，第 k+1 个字符 c 的走向是 son[u][c]，由数组定义每个节点每个字符至多一个儿子，故路径唯一。同时路径长度等于串长，由此得到单次插入/查询的深度上界 O(L)。</p>
+<p>命题二：query(t) 返回的计数恰为 t 被插入的次数。方法：反证法 + 路径守恒。若某次查询在字符 c 处路径断裂（son 为 0），则说明从未有插入串走过该前缀——否则插入过程按同样的规则推进，必然已建出这条边并走到更深处，矛盾。反之查询走到底时到达的节点与插入时到达的节点是同一个（由命题一唯一性），计数一致。</p>
+<p>命题三：01-Trie 从高位贪心取相反位得到最大异或值。方法：位权比较。第 b 位的权值 2^b 大于所有更低位的权值之和 2^b - 1，故"高位能得 1"严格优于"高位为 0 但低位全 1"；逐位决策时优先走相反位，走通则该位贡献 1，走不通只能接受 0，贪心选择在每一位上都是局部最优且不破坏全局最优。</p>
+<p>结论：Trie 的插入、查询、前缀统计均正确，复杂度由唯一路径长度界定为 O(总字符数)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -255,17 +262,89 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：插入 / 查询单个串 <code>O(L)</code>（<code>L</code> 为串长），n 个串共 <code>O(总字符数)</code>；01-Trie 单次 <code>O(log V)</code>  - 空间：<code>O(节点数 × Σ)</code>，静态数组版要按 <code>串数 × 串长 × 字符集</code> 估内存，字符集大时用 <code>map</code> 儿子或按需分配</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P2580 于是他错误的点名开始了。先给 n 个名字建名单，再进行 m 次点名：点到名单上且第一次被点的名字输出 OK；名单上但之前点过的输出 REPEAT；不在名单上的输出 WRONG。</p>
+<p><strong>样例手算</strong>：取小数据——名单 amy, ann, jim，点名序列 ann, amy, ann, tom。逐个插入建树（括号内为节点编号）：</p>
+<table>
+<thead>
+<tr>
+<th>插入</th>
+<th>路径</th>
+<th>结尾标记</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>amy</td>
+<td>根→a(1)→m(2)→y(3)</td>
+<td>cnt[3]=1</td>
+</tr>
+<tr>
+<td>ann</td>
+<td>根→a(1)→n(4)→n(5)</td>
+<td>cnt[5]=1</td>
+</tr>
+<tr>
+<td>jim</td>
+<td>根→j(6)→i(7)→m(8)</td>
+<td>cnt[8]=1</td>
+</tr>
+</tbody>
+</table>
+<p>注意 ann 插入时 a(1) 已存在，直接复用——这正是前缀合并。再逐次点名：</p>
+<table>
+<thead>
+<tr>
+<th>点名</th>
+<th>查询路径</th>
+<th>判定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ann</td>
+<td>a(1)→n(4)→n(5)，cnt[5]=1&gt;0 且未点过</td>
+<td>OK</td>
+</tr>
+<tr>
+<td>amy</td>
+<td>a(1)→m(2)→y(3)，cnt&gt;0 且未点过</td>
+<td>OK</td>
+</tr>
+<tr>
+<td>ann</td>
+<td>cnt[5]&gt;0 但已被点过</td>
+<td>REPEAT</td>
+</tr>
+<tr>
+<td>tom</td>
+<td>根没有 t 儿子，路径断裂</td>
+<td>WRONG</td>
+</tr>
+</tbody>
+</table>
+<p><strong>建模与转化</strong>：把名单建成 Trie；每个节点需区分两个状态——cnt（是否存在，插入时 +1）与"是否已被点过"（另开 bool 数组标记），两者缺一不可。</p>
+<p><strong>关键步骤</strong>：插入复用已有前缀节点、末节点打标记；点名沿路径下走，断裂即 WRONG，否则查点过标记：</p>
+<pre><code class="language-cpp">int u = 0;
+for (char ch : name) { u = son[u][ch-'a']; if (!u) break; }
+if (!u) puts(&quot;WRONG&quot;);
+else if (!cnt[u]) puts(&quot;WRONG&quot;);
+else if (used[u]) puts(&quot;REPEAT&quot;);
+else { used[u] = true; puts(&quot;OK&quot;); }
+</code></pre>
+<p><strong>复杂度核算</strong>：建树 O(名单总字符数)，每次点名 O(名字长度)，总体 O(总字符数)，远优于逐个名单比较。</p>
+<p><strong>易 WA 细节</strong>："在名单上"与"被点过"是两个独立状态，用一个数组同时表达会漏判 REPEAT；路径断裂时要立即 break，否则 u 为 0 后继续走会访问 son[0] 造成误判；多组数据场景记得只清零 0..tot 范围的 son 和标记。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P8306【模板】字典树（前缀统计）</li>
 <li>洛谷 P2580 于是他错误的点名开始了（单词存在性查询）</li>
 <li>类型：最大异或对（01-Trie）、单词前缀计数、字符串去重</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>内存估计：<code>N</code> 是<strong>节点数</strong>不是串数，静态数组 <code>son[N][26]</code> 在 <code>N</code> 取 <code>1e6</code> 时约占 100MB（int），注意题目内存限制，必要时减小或改用 <code>map</code>/vector 儿子。</li>
 <li>多组数据时 <code>tot</code>、<code>son</code>、<code>cnt</code> 必须清零（只清 <code>0..tot</code> 范围即可，别 memset 整个数组浪费大量时间）。</li>
@@ -273,22 +352,25 @@ int main() {
 <li>01-Trie 求最大异或对要先查询再插入（或保证不与自身配对）；位高 <code>B</code> 要覆盖数值范围。</li>
 <li>结尾标记与"经过计数"是两个不同的量，统计前缀出现次数用后者。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="AC%20%E8%87%AA%E5%8A%A8%E6%9C%BA.html">AC 自动机</a></li>
 <li><a class="wl" href="%E4%B8%BB%E5%B8%AD%E6%A0%91%EF%BC%88%E5%8F%AF%E6%8C%81%E4%B9%85%E5%8C%96%E7%BA%BF%E6%AE%B5%E6%A0%91%EF%BC%89.html">主席树（可持久化线段树）</a></li>
 <li><a class="wl" href="%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%93%88%E5%B8%8C.html">字符串哈希</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="Manacher%20%E5%9B%9E%E6%96%87%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">Manacher 回文算法</span></a><a class="pager-link next" href="AC%20%E8%87%AA%E5%8A%A8%E6%9C%BA.html"><span class="pager-label">下一页 →</span><span class="pager-title">AC 自动机</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

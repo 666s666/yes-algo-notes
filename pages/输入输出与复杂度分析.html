@@ -166,7 +166,14 @@
     <article class="content"><h1>输入输出与复杂度分析</h1>
 <div class="tagline"><span class="tag">算法/基础技能</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>竞赛的第一课——用正确的 I/O 方式避免读入超时，用复杂度分析判断算法能否在时限内通过。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<ul>
+<li><strong>从"预算"开始想</strong>：竞赛不是比谁的算法优雅，而是比谁能在时限内算完。把 1 秒当成一笔约 10^8 次简单运算的"时间预算"，拿到题先看 n 的范围，再问自己"我的做法要花多少钱"——这一步应该发生在写下第一行代码之前，而不是 TLE 之后。</li>
+<li><strong>I/O 为什么会慢</strong>：cin/cout 为了与 scanf/printf 共用同一套缓冲区，默认保持"同步"，每次读写都多走一层协调；endl 还会强制刷新缓冲区。就像快递员每送一件就回仓库签一次到，而不是攒满一车再出发。</li>
+<li><strong>快读是怎么被想出来的</strong>：当输入达到 10^6 个数以上，连关掉同步的 cin 都可能吃紧。于是回到最底层：所谓"读入一个整数"，本质只是把一串数字字符拼成数（x = x * 10 + 数字），那就直接用 getchar 逐字符搬运，跳过格式解析的开销。</li>
+<li><strong>由此形成的一套习惯</strong>：先估复杂度定算法档次，再按输入规模选 I/O 方案——cin 关同步、scanf、手写快读三档，规模越大用越底层的。</li>
+</ul>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>复杂度是估计而非精确值</strong>：用大 O 记号描述运行时间随数据规模的增长趋势，忽略常数因子与低阶项。</li>
 <li><strong>1 秒约 10^8 次简单运算</strong>（C++ 常用经验值），据此可反推时限允许的最大复杂度：</li>
@@ -209,7 +216,14 @@
 <li><strong>cin/cout 慢的原因</strong>：默认与 stdio 同步、频繁 flush。关闭同步后速度接近 scanf；遇到超大输入（如 10^7 个数）仍推荐手写 <code>getchar</code> 读入。</li>
 <li><strong>分析复杂度时的常见套路</strong>：循环嵌套相乘、递归用主定理或递推式、排序为 O(n log n)、<code>map</code> 单次操作 O(log n)、<code>unordered_map</code> 均摊 O(1) 但可能被卡。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<ul>
+<li><strong>命题</strong>：归并排序型递推 T(n) = 2T(n/2) + O(n) 的解为 O(n log n)（主定理的中间情形）。</li>
+<li><strong>证明方法</strong>：递归树展开，等价于对深度做归纳。第 0 层一个规模 n 的问题，代价 c·n；第 1 层两个规模 n/2 的问题，合计 2 × c·n/2 = c·n；第 2 层四个规模 n/4 的问题，合计仍是 c·n——每层总代价相同，因为"子问题个数 × 单个规模"不变。规模每层减半，log n 层后到达 1，总代价 c·n × log n = O(n log n)。</li>
+<li><strong>主定理的直观版本</strong>：看各层总代价的变化趋势——逐层递减（合并便宜，如 T(n) = 2T(n/2) + O(1)）时由叶子层主导，总量约 O(n^log_b a)；逐层持平（归并）时再乘深度，得 O(n log n)；逐层递增（合并昂贵，如 T(n) = T(n/2) + O(n)）时由根层主导，得 O(n)。</li>
+<li><strong>结论</strong>：写分治前先列递推式，用"每层总代价递增、持平还是递减"一眼估出量级；复杂度速查表里 O(n^3)、O(2^n) 等档次也是这样从循环与递归结构里"数"出来的。</li>
+</ul>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -242,17 +256,30 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：读入 O(n)；复杂度分析本身不产生运行时间，是用来预估算法的。</li>
 <li>空间：注意 128MB 内存约能开 <code>int a[3×10^7]</code>；<code>long long</code> 数组要减半。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选做：A+B Problem（洛谷 P1001）—— 验证 I/O 模板与数据范围选择</strong></p>
+<ul>
+<li><strong>题意</strong>：输入两个整数 a、b，输出它们的和。题面极简，考点全在 I/O 写法与类型选择上。</li>
+<li><strong>样例手算</strong>（用快读模板读入 "-12 34"）：</li>
+<li>第一次调用 read()：getchar 先读到 '-'，不是数字字符，进入跳过循环并把符号 f 置为 -1；随后读 '1'：x = 0<em>10+1 = 1；读 '2'：x = 1</em>10+2 = 12；下一个字符是空格，循环结束，返回 -12。</li>
+<li>第二次调用 read()：跳过空格后读 '3'：x = 3；读 '4'：x = 34；输入结束，返回 34。</li>
+<li>输出 (-12) + 34 = 22，与预期一致。</li>
+<li><strong>建模与转化</strong>：把"读入整数"看成一个逐字符的状态转移：状态是（累加值 x, 符号 f），遇到数字就转移到 x → x*10+数字，遇到无关字符就跳过——这本身就是一个微型"模拟"。</li>
+<li><strong>套用本笔记算法的关键步骤</strong>：先估数值上界再选类型——本题 a、b 可到 10^9 量级，和最大约 2×10^9，距 int 上限 2147483647 只差不到一成，数据稍一加码就溢出，因此"看到加法乘法先估上界、拿不准就 long long"是必修习惯；再按输入规模选 I/O：本题只有两个数，cin 关同步即可，快读留给 10^6 以上的超大输入。</li>
+<li><strong>复杂度核算</strong>：读入 O(输入字符数)，计算 O(1)，任何时限都绰绰有余；本题的价值在于把 I/O 模板跑通并养成"先估算"的习惯。</li>
+<li><strong>易 WA 细节</strong>：负号要在"跳过非数字"的循环里处理（遇 '-' 置 f = -1），漏了就读不出负数；<code>x = x*10 + (c-'0')</code> 前必须先确认 c 是数字字符；输出用 '\n' 而非 endl。</li>
+</ul>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>A+B Problem（洛谷 P1001）—— 验证 I/O 模板与数据范围选择（<code>int</code> vs <code>long long</code>）。</li>
 <li>任何题的 TLE/WA 调试：先用复杂度估算判断是算法问题还是常数问题。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘记 <code>long long</code>：两个 10^5 相乘、累加和超过 2.1×10^9 都会溢出 <code>int</code>。经验法则：看到乘法或求和先估上界。</li>
 <li>用 <code>endl</code> 代替 <code>'\n'</code>，多组数据输出时被 I/O 拖慢。</li>
@@ -261,22 +288,25 @@ int main() {
 <li>复杂度估算时忽略排序、<code>map</code>、字符串比较等隐藏 log 因子或常数。</li>
 <li>数组开太大导致 MLE 或编译器栈溢出（超过约 10^6 的数组应开在全局区）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%9E%9A%E4%B8%BE%E3%80%81%E6%A8%A1%E6%8B%9F%E3%80%81%E6%9A%B4%E5%8A%9B%E4%BC%98%E5%8C%96.html">枚举、模拟、暴力优化</a></li>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html">二分查找与二分答案</a></li>
 <li><a class="wl" href="%E5%8F%8C%E6%8C%87%E9%92%88%E7%AE%97%E6%B3%95.html">双指针算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="acm%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0.html"><span class="pager-label">← 上一页</span><span class="pager-title">总纲（目录）</span></a><a class="pager-link next" href="%E8%B4%AA%E5%BF%83%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">贪心算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

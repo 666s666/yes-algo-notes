@@ -166,7 +166,14 @@
     <article class="content"><h1>递归与分治</h1>
 <div class="tagline"><span class="tag">算法/基础技能</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把大问题拆成结构相同的小问题（递归），把拆开的子问题分别解决再合并结果（分治）。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<ul>
+<li><strong>从"问题太大"想起</strong>：直接算不动时，问一句"如果规模小一号的同款问题已经解决了，我能不能多走一步把它变成原问题的解？"这就是递归的起点——把"解题"变成"信任更小的自己"。写递归时不要在脑内展开每一层调用，只盯住函数定义本身，就像相信同事已经算好了中间报表。</li>
+<li><strong>分治是递归的"有组织版本"</strong>：汉诺塔这类递归只派生一个子问题；当问题能<strong>均匀切开、各算各的、再低成本拼回去</strong>时，就升级成分治三步——分解、解决、合并。切得均衡是效率关键：每次把规模除以 2，才有 log n 层；切成一大一小，退化成 O(n) 层就白干了。</li>
+<li><strong>"独立性"是分水岭</strong>：归并排序左右两半互不影响，分治成立；斐波那契的 f(n-1) 与 f(n-2) 相互纠缠、反复重算，硬写递归就是指数爆炸，该换记忆化或 DP。</li>
+<li><strong>生活类比</strong>：整理一屋子文件，自己分类太慢，就分成两摞各交给一位助手，最后把两摞已有序的文件合并——每位助手再如法炮制。</li>
+</ul>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>递归三要素</strong>：</li>
 <li><strong>函数定义（语义）</strong>：明确"这个函数计算什么"，只相信定义不追执行过程。</li>
@@ -179,7 +186,14 @@
 <li>快速幂 T(n) = T(n/2) + O(1) → O(log n)</li>
 <li><strong>直觉</strong>：子问题必须"更小且独立"（不重叠，否则该用 DP / 记忆化）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<ul>
+<li><strong>命题 1（归并排序正确）</strong>：mergeSort 对任意输入调用后，a[l..r) 升序且为原元素重排。</li>
+<li><strong>证明方法</strong>：对区间长度做强归纳。长度 ≤ 1 时天然有序（递归边界）。设长度小于 k 时命题成立，考虑长度 k：两次递归处理的区间更短，由归纳假设左半 [l, mid) 与右半 [mid, r) 各自有序；归并阶段的循环不变量是"tmp 已写入部分恰为两段全体元素中最小的若干个且有序"——每步比较两段剩余头部、取较小者写回，保证了不变量；写完后回拷，整段有序。</li>
+<li><strong>命题 2（汉诺塔步数）</strong>：f(n) = 2f(n-1) + 1，f(1) = 1，归纳解得 f(n) = 2^n - 1：移走上面 n-1 个盘需 2^(n-1) - 1 步，最大盘 1 步，再移回来又 2^(n-1) - 1 步。这同时说明方案"不多不少"：任何合法方案都必须先把上面 n-1 个盘挪离起点柱，下界与上界重合。</li>
+<li><strong>结论</strong>：递归正确性的标准证法 = 对规模归纳：边界显然真、归纳假设小规模真、验证"由小规模拼出本层"的规则真，即可放心信任函数定义，不必展开执行过程。</li>
+</ul>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 typedef unsigned long long ull;
@@ -220,19 +234,33 @@ void hanoi(int n, int from, int via, int to) {
 // 按_x 排序后分左右两半递归，再检查中线附近宽度为 2d 的带状区域，
 // 带内点按 y 排序后每个点只需与后面常数个点比较。
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：由递归式决定，常见 O(n log n)（归并）、O(log n)（快速幂）、O(n)（汉诺塔为 O(2^n)）。</li>
 <li>空间：递归栈深度 O(log n) ~ O(n)；汉诺塔调用栈 O(n)。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选做：汉诺塔问题（洛谷 P1096 / 基础递归题）—— 递归入门</strong></p>
+<ul>
+<li><strong>题意</strong>：经典汉诺塔：三根柱子，n 个大小不同的盘从小到大叠在 A 柱，每次移动一个盘、大盘不得压小盘，求把全部盘移到 C 柱的移动序列；P1096 是它的双塔计数变体。</li>
+<li><strong>样例手算</strong>（n = 3，柱 A → C，B 为中转）：</li>
+<li>先把上面 2 个盘从 A 挪到 B：盘1 A→C，盘2 A→B，盘1 C→B。</li>
+<li>移动最大盘：盘3 A→C。</li>
+<li>把 B 上的 2 个盘挪到 C：盘1 B→A，盘2 B→C，盘1 A→C。</li>
+<li>共 7 步 = 2^3 - 1。逐步核对合法性：每次移动都落在空柱或更大盘上，无违规。</li>
+<li><strong>建模与转化</strong>：核心转化是"想动最大的盘，必须先把它上面的 n-1 个盘挪到中转柱"——否则大盘无处可放或违规。于是"移 n 个"拆成"移 n-1 个"两次夹一次移动，问题规模严格变小。</li>
+<li><strong>套用本笔记算法的关键步骤</strong>：按递归三要素落笔——函数语义"把 1..n 号盘从 from 挪到 to（via 中转）"；边界 n = 0 直接返回；递归式 hanoi(n-1, from, to, via) → 打印本次移动 → hanoi(n-1, via, from, to)。</li>
+<li><strong>复杂度核算</strong>：步数 2^n - 1，输出量同阶，时间 O(2^n)；调用栈深度 O(n)。</li>
+<li><strong>易 WA 细节</strong>：P1096 是双塔计数题——每层两个等大的盘，步数为经典版的 2 倍（f(n) = 2f(n-1) + 2，解得 2^(n+1) - 2），n 可到 200，2^201 远超 long long，必须手写高精度加法；单塔打印题注意移动格式与柱号对应；边界 n = 0 与 n = 1 都要过一遍。</li>
+</ul>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>汉诺塔问题（洛谷 P1096 或基础递归题）—— 递归入门。</li>
 <li>归并排序 / 逆序对（洛谷 P1908）—— 分治 + 合并时统计。</li>
 <li>平面最近点对 —— 平面分治经典。</li>
 <li>快速幂（洛谷 P1226）—— 分治求幂取模。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘写递归边界或边界写错，导致爆栈/死递归。</li>
 <li><code>mid = (l + r) / 2</code> 在 l、r 很大时溢出，应写 <code>l + (r - l) / 2</code>。</li>
@@ -241,7 +269,7 @@ void hanoi(int n, int from, int via, int to) {
 <li>子问题有重叠时硬写分治导致指数爆炸，应改记忆化/DP。</li>
 <li>深递归（如 10^5 层）可能爆栈，可改为手写栈或增大栈限制。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html">二分查找与二分答案</a></li>
 <li><a class="wl" href="%E6%9E%9A%E4%B8%BE%E3%80%81%E6%A8%A1%E6%8B%9F%E3%80%81%E6%9A%B4%E5%8A%9B%E4%BC%98%E5%8C%96.html">枚举、模拟、暴力优化</a></li>
@@ -249,15 +277,18 @@ void hanoi(int n, int from, int via, int to) {
 <li><a class="wl" href="%E8%B4%AA%E5%BF%83%E7%AE%97%E6%B3%95.html">贪心算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E8%B4%AA%E5%BF%83%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">贪心算法</span></a><a class="pager-link next" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html"><span class="pager-label">下一页 →</span><span class="pager-title">二分查找与二分答案</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,14 +166,21 @@
     <article class="content"><h1>数位 DP</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>统计区间 [l, r] 内满足某种"按位性质"的数的个数/数字出现次数——把数拆成逐位填写的决策过程，用记忆化搜索 + limit 标志实现。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>统计 [l, r] 内满足按位性质的数，暴力是逐个枚举区间里的数再检验，r 达到 1e12 时完全不可行。瓶颈在"逐数"枚举——而数的生成过程本身就是逐位的。把每个不超过 n 的非负整数想象成从最高位到最低位逐位填表：若一路都贴着 n 的对应数字填（limit=true），可选数字被卡死为上界，这样的路径全区间只有一条；一旦某一位填了个比上界小的数，后面所有位就都自由了，可任取 0..9——这些"自由分支"与 n 具体是多少毫无关系，天然可以共享状态、记忆化复用。于是 DP 状态只需：填到第几位 pos、贴界标志 limit、前导零标志 lead，外加题目相关的附加信息 state（如已计数、上一位数字、模余）。区间统计再用 solve(r) - solve(l-1) 化归为两次单侧计数。这就像查字典：先按最高位分卷、卷内按次高位分节，逐层缩小范围，而不是一页一页地数。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态定义</strong>：<code>dfs(pos, state, lead, limit)</code>：从高到低填到第 pos 位，state 是与答案有关的附加信息（如已统计的计数、前一位数字、数字和模数），lead 表示前导零是否仍未打破，limit 表示当前是否紧贴上界。</li>
 <li><strong>转移</strong>：枚举当前位填 d（下界 0，上界为 <code>limit ? digit[pos] : 9</code>），递归下一层；<code>limit</code> 只有在本层取到上界数字时才向子层传递。</li>
 <li><strong>正确性直觉</strong>：一旦某一位没有贴着上界填，后面所有位都可以自由取 0..9，这些分支的状态可共用（所以 limit=true 的状态<strong>不能</strong>记忆化）；前导零决定"0 是否算作有意义的数字"，必须单独传递。</li>
 <li><strong>区间技巧</strong>：<code>ans(l, r) = solve(r) - solve(l - 1)</code>。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：分类完备性分析 + 反证法（记忆化合法性）。
+命题一：solve(n) 精确统计 [1, n] 中数字 d 的出现次数。证明：把所有 ≤ n 的数按"与 n 的最长公共前缀"划分——每一位填 v &lt; 当前上界则进入自由分支（后续位任取 0..9），填 v = 上界才继续贴界；每个数属于且只属于一条分支（首个小于 n 对应位的出现位置唯一），枚举不重不漏；limit 只在 v == up 时向子层传递，保证超过 n 的数不会被计入；lead 标志保证前导零位置的 0 不被误计。
+命题二：仅 !limit &amp;&amp; !lead 的状态可记忆化。证明（反证）：limit=true 的分支取值依赖具体上界 digs[pos]，对不同的 n 会算出不同结果，缓存复用会互相污染；lead=true 的子树对数字 0 的计数规则也不同。而 !limit &amp;&amp; !lead 的子问题中，后续每位可选范围恒为 0..9、计数规则固定，结果只由 (pos, cnt) 决定，与当前 n 无关，故缓存安全。
+结论：solve(r) - solve(l-1) 给出 [l, r] 的正确计数。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 typedef long long ll;
@@ -213,38 +220,61 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(位数 × 状态数 × 10)，状态数由 state 维度决定  - 空间：O(位数 × 状态数)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P2602 [ZJOI2010] 数字计数（统计 0~9 每个数字出现次数）。
+<strong>题意</strong>：给定 [l, r]，分别输出数字 0, 1, …, 9 在区间内所有数的十进制表示中出现的总次数。
+<strong>样例手算</strong>：输入 l=1、r=99，样例输出 9 20 20 … 20。以统计数字 1 为例：99 拆位为 digs[2]=9、digs[1]=9。顶层枚举十位 v：v=0 时仍是前导零分支（对应数 0..9），其内部只有 v'=1 计数一次，贡献 1；v=1 时十位的 1 计入 ncnt，进入 10..19 的自由分支，内部 v'=0..9 各自结算，贡献 10（十位）+1（11 的个位）=11；v=2..9 时十位不含 1，各贡献个位的一个 1（21,31,…,91）共 8 次。合计 1+11+8=20。统计数字 0：前导零分支贡献 0（0 不算出现），v=1..9 每支贡献一个 0（10,20,…,90），合计 9。两轮 solve 相减即区间答案。
+<strong>建模与转化</strong>：对每个 d ∈ 0..9 各跑一次 solve(r) - solve(l-1)；state 就是"数字 d 已出现次数 cnt"。
+<strong>关键转移步骤</strong>：up = limit ? digs[pos] : 9；nlead = lead &amp;&amp; (v==0)；nlimit = limit &amp;&amp; (v==up)；ncnt = cnt + (!nlead &amp;&amp; v==d)；只有 !limit &amp;&amp; !lead 才读写 memo。
+<strong>复杂度核算</strong>：每次 solve 为 O(位数 × 状态数 × 10)，本题状态数约 20×20，十个数字总共仍极小。
+<strong>易 WA 细节</strong>：limit=true 的状态绝不能写 memo；统计 0 时漏掉前导零判断会把位数不足误计为含 0；l=1 时 solve(0) 应返回 0（拆位后 len=0、dfs 直接到 base case，天然成立）；long long 防溢出。</p>
+<pre><code class="language-cpp">ll dfs(int pos, int cnt, bool lead, bool limit, int d) {
+    if (pos == 0) return cnt;
+    if (!limit &amp;&amp; !lead &amp;&amp; memo[pos][cnt] != -1) return memo[pos][cnt];
+    int up = limit ? digs[pos] : 9;
+    ll res = 0;
+    for (int v = 0; v &lt;= up; v++)
+        res += dfs(pos - 1, cnt + (!(lead &amp;&amp; v == 0) &amp;&amp; v == d),
+                   lead &amp;&amp; v == 0, limit &amp;&amp; v == up, d);
+    if (!limit &amp;&amp; !lead) memo[pos][cnt] = res;
+    return res;
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P2602 [ZJOI2010] 数字计数（统计 0~9 每个数字出现次数）</li>
 <li>变形：不含"62"/"4"的数（state 记上一位是否为 6）、Windy 数（相邻位差 ≥ 2）、数字和整除自身的数（state 记数位和与模余）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><strong>limit 状态不可记忆化</strong>：贴着上界走的分支是唯一路径，缓存会与具体上界冲突；很多错误源于此。</li>
 <li>前导零处理：统计数字 0 的出现次数时，若不区分前导零会把"位数不足"误计为含 0。</li>
 <li>求 <code>solve(l-1)</code> 时 l 最小为 1，<code>l-1 = 0</code> 时应返回 0（上面的写法 digs 全空天然成立，自定义时要检查）。</li>
 <li>state 维度要覆盖所有影响后续的因素（前一位数字、模数等），漏维度就答非所问。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E8%AE%B0%E5%BF%86%E5%8C%96%E6%90%9C%E7%B4%A2.html">记忆化搜索</a></li>
 <li><a class="wl" href="%E7%8A%B6%E5%8E%8B%20DP.html">状压 DP</a></li>
 <li><a class="wl" href="%E7%BA%BF%E6%80%A7%20DP.html">线性 DP</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%8A%B6%E5%8E%8B%20DP.html"><span class="pager-label">← 上一页</span><span class="pager-title">状压 DP</span></a><a class="pager-link next" href="%E6%A0%91%E5%BD%A2%20DP.html"><span class="pager-label">下一页 →</span><span class="pager-title">树形 DP</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

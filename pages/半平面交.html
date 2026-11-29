@@ -166,7 +166,9 @@
     <article class="content"><h1>半平面交</h1>
 <div class="tagline"><span class="tag">算法/计算几何</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>求若干条有向直线"左侧半平面"的公共交集（一个凸多边形或空集），标准做法是排序 + 双端队列增量维护。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>半平面交本质是"一堆不等式约束下的可行区域"：每条有向直线取左侧，求所有左侧的公共部分。暴力做法是逐对求交点再筛可行性，或每次加入约束重算整个凸包，实现繁琐且难保证正确。关键观察是约束方向的单调性：把半平面按 atan2 极角排成一圈后，新约束只会从当前可行边界的固定一侧切入，被切掉的旧边界顶点从此再无用处。这与凸包扫描共享同一种心智模型——生活类比：一把可以任意转动的直尺依次按方向落在纸上，每次落下都把"直尺右侧"的部分削掉，最终剩下的就是同时满足所有约束的区域。既然每条约束只削掉一段连续边界，就用双端队列维护当前边界：队尾、队头都可能被削，从哪端被切就从哪端弹出。两个工程要点随之而来：同极角的平行半平面只保留最紧的一条，否则队列里会留下互相矛盾的直线；增量过程只做了单向检查，结束时必须让队头直线反过来约束队尾顶点，把"链"闭成"环"。于是 S&amp;I 算法达到排序主导的 O(n log n)。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>有向直线约定</strong>：半平面交通常统一为"取每条直线的<strong>左侧</strong>"（法向量朝左），方向不对就把直线两端点交换。可行的充要条件是：存在点同时在所有左半平面内。</li>
 <li><strong>S&amp;I 算法（排序增量法）</strong>：</li>
@@ -180,7 +182,11 @@
 <li>判交为空：最终顶点数 &lt; 3，或任一顶点不满足某条约束（严谨写法是检查所有顶点对所有直线的位置）；</li>
 <li>交集可能不封闭（如只有两个半平面）——题目一般保证结果有界，若不保证需补大边框（如加四条 $x=\pm BIG, y=\pm BIG$ 的半平面）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：极角排序 + 双端队列增量过程结束后，队内直线的相邻交点序列（加闭合点）恰为半平面交的全部边界顶点。方法：不变量 + 反证法。</p>
+<p>证明：维护不变量——处理完前 k 条直线后，(1) 队内直线按极角顺序排列，均为当前有效边界；(2) pt 中每个相邻交点都满足队内所有直线的左侧约束；(3) 当前半平面交的边界由这些直线围出。极角单调递增保证新直线的左半平面只会截掉当前边界的连续一段弧：队尾顶点违反新约束则弹出（该段弧位于队尾方向），队头对称处理。被弹出顶点不再有用，反证：若某被弹顶点 v 属于最终交集边界，则 v 必须满足之后所有直线，尤其触发弹出的那条新直线，而弹出恰由违反该直线导出，矛盾。同极角去重的正确性：同方向半平面中约束最紧者（左侧更小）逻辑蕴含其余，弱约束为冗余，保留矛盾直线反而会让队内无公共解。结尾的环形检查补上增量过程天然缺失的单向性：队头直线约束队尾顶点、队尾直线约束队头顶点，使首尾交点也满足全部约束，链闭合成环。</p>
+<p>结论：输出顶点集正确；每个顶点至多进出队一次，除排序外整体线性，总复杂度 O(n log n)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 using db = double;
@@ -240,16 +246,74 @@ vector&lt;P&gt; halfPlane(vector&lt;Line&gt; L) {
 
 // 应用：多边形每条边取内侧，可判断多边形是否为凸/求核（poj 类&quot;观测点在多边形内可见区域&quot;）
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(n \log n)$（排序主导）  - 空间：$O(n)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P4196【模板】半平面交：给出 n（2 ≤ n ≤ 10）个凸多边形，顶点按逆时针顺序给出（坐标为 [-1000,1000] 内整数），求这些多边形交集的面积，保留三位小数（交集为空按 0.000 处理）。做法是把每个多边形的每条边取内侧半平面，对至多 500 条半平面求交。</p>
+<p><strong>样例手算</strong>：以自造小数据为例：正方形 (0,0),(4,0),(4,4),(0,4) 的四条内侧半平面，外加约束直线 x+y ≤ 3（有向直线从 (3,0) 指向 (0,3)，左侧即 x+y &lt; 3 一侧）。按极角排序后五条直线依次为：L1 左边 x≥0（极角 -90°）、L2 底边 y≥0（0°）、L3 右边 x≤4（90°）、L4 约束（135°）、L5 上边 y≤4（180°）。双端队列逐步演化：</p>
+<table>
+<thead>
+<tr>
+<th>加入</th>
+<th>弹出</th>
+<th>队内直线</th>
+<th>顶点 pt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1</td>
+<td>无</td>
+<td>L1</td>
+<td>无</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>无</td>
+<td>L1,L2</td>
+<td>(0,0)</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>无</td>
+<td>L1,L2,L3</td>
+<td>(0,0),(4,0)</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>队尾顶点 (4,0)：cross((-3,3),(1,0)) = -3 &lt; 0，弹出连同 L3</td>
+<td>L1,L2,L4</td>
+<td>(0,0),(3,0)</td>
+</tr>
+<tr>
+<td>L5</td>
+<td>无</td>
+<td>L1,L2,L4,L5</td>
+<td>(0,0),(3,0),(-1,4)</td>
+</tr>
+</tbody>
+</table>
+<p>环形检查：队头 L1 约束队尾顶点 (-1,4)，cross((0,-4),(-1,0)) = -4 &lt; 0，弹出 (-1,4) 与 L5；再查 (3,0) 满足 L1。闭合得 L4 与 L1 的交点 (0,3)，最终核为三角形 (0,0),(3,0),(0,3)，面积 = 9/2 = 4.5。</p>
+<p><strong>建模与转化</strong>：凸多边形 = 其各边内侧半平面的交，故"多边形集合的交集" = 全部边的内侧半平面之交；求出交多边形后用鞋带公式算面积。</p>
+<p><strong>关键步骤</strong>：统一方向为左侧、极角排序并去重、双端队列维护、环形闭合检查：</p>
+<pre><code class="language-cpp">for (auto&amp; l : L) {
+    while (q.size() &gt;= 1 &amp;&amp; !onLeft(l, pt.back())) { q.pop_back(); pt.pop_back(); }
+    while (q.size() &gt;= 1 &amp;&amp; !onLeft(l, pt.front())) { q.pop_front(); pt.pop_front(); }
+    if (q.size() &amp;&amp; cmp(cross(q.back().v, l.v)) == 0) continue;
+    if (q.size()) pt.push_back(lineInter(q.back(), l));
+    q.push_back(l);
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：排序 O(n log n) 主导，双端队列每顶点至多进出一次、均摊线性；本题半平面总数不超过 500，轻松通过。</p>
+<p><strong>易 WA 细节</strong>：所有半平面必须统一为同一侧（左侧），多边形顶点顺序为顺时针时方向会整体反掉；同极角直线必须去重，否则队内残留矛盾约束；最后两步环形 while 不可省，漏写会留下不满足队头/队尾约束的顶点；eps 三态比较贯穿始终，交点求出后代回判定时误差会放大，eps 宜取 1e-9 级别；交集为空或退化（顶点数 &lt; 3）时输出 0.000。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P4196 【模板】半平面交——求多边形核的面积，本模板原题。</li>
 <li>类型：线性规划可行域（二维 LP 对偶）、多边形核（能看见整个多边形的位置）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘记把所有半平面统一成同一侧（左侧），或方向向量没有规范化导致极角排序失效。</li>
 <li>极角相同的直线没有去重，队列中留下矛盾直线。</li>
@@ -257,22 +321,25 @@ vector&lt;P&gt; halfPlane(vector&lt;Line&gt; L) {
 <li>eps 取值不当：半平面交对精度极其敏感，交点求出后再代回判定时误差会放大。</li>
 <li>结果可能退化为点/线段或无界，未按题意补大边框或特判。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%90%91%E9%87%8F%E3%80%81%E7%82%B9%E7%BA%BF%E5%9F%BA%E6%9C%AC%E8%BF%90%E7%AE%97.html">向量、点线基本运算</a></li>
 <li><a class="wl" href="%E5%87%B8%E5%8C%85.html">凸包</a></li>
 <li><a class="wl" href="%E5%A4%9A%E8%BE%B9%E5%BD%A2%E9%9D%A2%E7%A7%AF%E3%80%81%E7%82%B9%E5%9C%A8%E5%A4%9A%E8%BE%B9%E5%BD%A2%E5%86%85.html">多边形面积、点在多边形内</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%89%AB%E6%8F%8F%E7%BA%BF.html"><span class="pager-label">← 上一页</span><span class="pager-title">扫描线</span></a><a class="pager-link next" href="%E5%A4%9A%E8%BE%B9%E5%BD%A2%E9%9D%A2%E7%A7%AF%E3%80%81%E7%82%B9%E5%9C%A8%E5%A4%9A%E8%BE%B9%E5%BD%A2%E5%86%85.html"><span class="pager-label">下一页 →</span><span class="pager-title">多边形面积、点在多边形内</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>邻接矩阵</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>用二维数组 <code>g[u][v]</code> 直接记录点对之间是否有边（或边权），是最直观的图存储方式。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>想存一张图，最自然的问法是"u 和 v 之间有没有边、权是多少"——这天然就是一张二维表格：行是起点、列是终点，格子里填边权，类似一张座位表或时刻表，查某人坐哪、某班车几点开，直接翻到对应格子即可。邻接矩阵正是把"边"翻译成数组下标运算：g[u][v] 一次寻址就完成查询，代价是表格必须为所有点对预留格子，哪怕绝大多数格子是空的。所以它只适合点数不大（几百到几千）的稠密图，或者像 Floyd 这种本来就要枚举所有点对的算法。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>设图有 $n$ 个点，开一个 $n \times n$ 的数组 <code>g</code>：</p>
 <ul>
 <li>无权图：<code>g[u][v] = 1</code> 表示存在边 $u \to v$，否则为 <code>0</code>。</li>
@@ -177,7 +179,14 @@
 <p>优点：查询任意两点间是否有边、边权为 $O(1)$；实现极简；适合 Floyd 这类需要枚举点对的算法。</p>
 <p>缺点：空间 $O(n^2)$，$n$ 大时内存爆炸；遍历一个点的所有出边需要 $O(n)$，边稀疏时大量时间浪费在枚举"不存在的边"。</p>
 <p>适用场景：$n \le 3000$ 左右的稠密图、Floyd、需要 $O(1)$ 查询点对关系的场合。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：邻接矩阵存储与图的边集信息完全等价，即任意点对的查询结果与真实图一致，出边遍历输出恰好等于该点的出边集合。</p>
+<p>证明（不变量 + 归纳法）：
+1. 初始不变量：init 后对任意 (u,v)，g[u][v] = 极大值（表示无边），g[i][i] = 0。该状态与"空图"一致。
+2. 加边归纳：设已正确处理前 i 条输入边。第 i+1 条边 (u,v,w) 到达时执行 g[u][v] = min(g[u][v], w)。对任意点对 (a,b)：若本条边不涉及它，g 不变，仍正确；若涉及，归纳假设处理前 g[a][b] 已等于前 i 条边中 a 与 b 间平行边的最小权（无边则为极大值），min 运算后恰好是前 i+1 条边中的最小权。故 m 条边全部处理完后，g[u][v] 等于点对 (u,v) 间最小边权，无平行边时即该边边权，无边时保持极大值。查询 g[u][v] 与真实图一致。
+3. 遍历等价：遍历 u 的出边时依次检查每个 v 是否满足 g[u][v] &lt; 极大值。由第 2 步，该条件成立当且仅当图中存在边 u→v；每个 v 恰被检查一次，无重复无遗漏。故输出集合 = {v : 存在边 u→v}，与真实出边集合相等。</p>
+<p>结论：基于该结构的任何只依赖"点对间边权/连通性"的算法（如 Floyd），输入信息与真实图一致，结果正确性得以保证。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -211,16 +220,22 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：加边 $O(1)$，查询边 $O(1)$，遍历出边 $O(n)$  - 空间：$O(n^2)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P1119 灾后重建（邻接矩阵 + Floyd 的经典搭配）。</p>
+<p><strong>题意</strong>：n 个点的无向图，点 i 在时刻 t[i] 修好；多组询问"时刻 time 时 x 到 y 的最短路"，只能经过已修好的点，不可达输出 -1。</p>
+<p><strong>样例手算（小数据演示）</strong>：设 t = {0, 2, 5, 9}，边 1-2 w=3、2-3 w=4、1-3 w=10、3-4 w=1。问"时刻 10 时 1 到 4"：初始 dist[1][3] = 10；解锁中转点 2 后 dist[1][3] = min(10, 3+4) = 7，dist[1][2] = 3；再解锁点 4，dist[1][4] = dist[1][3] + 1 = 8。若询问时刻为 6，点 4 尚未修好，直接输出 -1。</p>
+<p><strong>建模与转化</strong>：可通行点集随时间单调扩大，恰好对应 Floyd"逐个加入中转点 k"的过程——把点按 t 升序逐个解锁并对每个新 k 做一轮松弛；询问离线按 time 排序，避免每个询问都重跑。</p>
+<p><strong>复杂度与易 WA 细节</strong>：复杂度 O(n^3 + Q)。易错点：询问未按 time 排序；解锁判断误写成 t[i] &lt; time（应为 t[i] ≤ time）；x 或 y 自身还没修好时也要输出 -1。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>适合数据范围小的 Floyd 最短路题（如洛谷 P1119 灾后重建，配合 Floyd 使用）</li>
 <li>任何 $n \le 3000$ 且需要 $O(1)$ 查询点对关系的稠密图题</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>无向图忘记对称赋值 <code>g[v][u]</code>。</li>
 <li>带权图忘记初始化为极大值，或用 <code>memset</code> 时对 <code>int</code> 之外类型赋错值（<code>memset</code> 只能按字节赋值，<code>0x3f</code> 恰好使 <code>int</code> 为 <code>0x3f3f3f3f</code>）。</li>
@@ -228,22 +243,25 @@ int main() {
 <li>自环与 <code>g[i][i] = 0</code> 的初始化冲突，按题意处理。</li>
 <li>$n$ 稍大（如 5000）就可能超内存，注意估算数组大小。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E9%82%BB%E6%8E%A5%E8%A1%A8.html">邻接表</a></li>
 <li><a class="wl" href="%E9%93%BE%E5%BC%8F%E5%89%8D%E5%90%91%E6%98%9F.html">链式前向星</a></li>
 <li><a class="wl" href="Floyd-Warshall.html">Floyd-Warshall</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%88%86%E6%90%9C%E4%B8%8E%E6%89%93%E8%A1%A8.html"><span class="pager-label">← 上一页</span><span class="pager-title">爆搜与打表</span></a><a class="pager-link next" href="%E9%82%BB%E6%8E%A5%E8%A1%A8.html"><span class="pager-label">下一页 →</span><span class="pager-title">邻接表</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

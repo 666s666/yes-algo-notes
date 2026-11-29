@@ -166,7 +166,9 @@
     <article class="content"><h1>Kruskal 算法</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把所有边从小到大排序，能用并查集"连通两块"的边就选入最小生成树，直到选满 $n-1$ 条。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>任务：n 个点 m 条边的无向图，找边权和最小的生成树。生成树有指数多个，逐个比较不现实。关键观察一：便宜的边大概率是"都要的"。把所有边从小到大排，能选就选、会成环就跳过——成环说明两端点已经连通，这条边纯属冗余。关键观察二：这样贪心为什么安全？反着想，若某棵最便宜的树居然不含当前最小可行边 e，把 e 硬塞进去会形成一个环，环上其余边权都不小于 w(e)，删掉其中任意一条仍是一棵生成树且总权不增——所以一定存在一棵含 e 的最优树，贪心不是赌运气而是可证明安全。关键观察三：每一步要快速回答"u、v 是否已经连通"，这恰好是并查集的本职工作——两次 find、一次合并，近似 O(1)。类比修路预算：先把便宜的路段全修上，贵的路只在需要连接两个尚不连通的区域时才修。剩下就只有排序加线性扫边，总复杂度 O(m log m)，是 MST 三种主流做法中最直观好写的一个。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>最小生成树（MST）：无向连通图中边权和最小的生成树。Kruskal 采用<strong>贪心 + 判环</strong>：</p>
 <ol>
 <li>所有边按权从小到大排序。</li>
@@ -176,7 +178,15 @@
 <p>正确性直觉（交换论证）：若 MST 不含当前最小可行边 $e$，把它加入 MST 会形成环，环上必有边权 $\ge w(e)$ 的边，用 $e$ 替换不劣，故贪心安全。</p>
 <p>副产品：按 <code>size</code> 排序逐边加入，当 $u,v$ 首次连通时该边权即为两点在 MST 上路径的最大边权（最小瓶颈路）。</p>
 <p>若边扫完仍不足 $n-1$ 条，图不连通（森林），按题意处理。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：Kruskal 选出的边集恰为一棵最小生成树；图不连通时输出的是最小生成森林并正确报告。</p>
+<p>证明（割性质 + 归纳法）：
+1. 割性质：对任意割 (A, B)（点集二划分），横跨割的边中权值最小者 e 必含于某棵 MST。交换论证：取任一不含 e 的生成树 T（若是 MST 更好），把 e 加入 T 得唯一环；环上必含另一条横跨割的边 f——树中 u 到 v 的路径从 A 一侧出发回到 B 一侧，中途至少跨越割一次。由 e 是最小横跨边知 w(f) ≥ w(e)。令 T' = T - f + e，仍是生成树且 w(T') ≤ w(T)；若 T 本来就是 MST，则 T' 同权，也是含 e 的 MST。
+2. 每步选边的割验证：算法考察当前最小可行边 e = (u,v) 时，u、v 分属已选森林 S 的两个不同分量（同块会成环被跳过）。取割 (A, B)：A 为 u 所在的 S-分量，B 为其余点。断言 e 是该割的最小横跨边：若有横跨边 g 满足 w(g) &lt; w(e)，则 g 两端在 e 时刻分属不同分量（S 中没有横跨 A、B 的边），而分量只会随时间合并，故 g 被考察时两端也在不同分量，必已被选入 S——这与"S 无横跨边"矛盾。
+3. 归纳合成：由割性质，每步选入的边都含于某棵 MST；归纳可证"存在一棵 MST 包含全部已选边 S"——每加入一条边 e 时，取含旧 S 的 MST T，若 T 含 e 则不变，否则由第 1 步的交换把 T 中更差的边换成 e。选满 n-1 条时 S 已是生成树又含于某棵 MST，权相同，故 S 本身是 MST。
+4. 判环与不连通：并查集判"同块即成环"正确，因为 S 是森林，两点连通当且仅当选该边必成环；扫完不足 n-1 条时图必不连通，输出森林。</p>
+<p>结论：Kruskal 输出正确。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -213,17 +223,74 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(m \log m)$（排序占主导）  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3366 【模板】最小生成树。</p>
+<p><strong>题意</strong>：n 点 m 条无向边（可能含重边），求最小生成树的边权总和；若图不连通，输出 orz。</p>
+<p><strong>样例手算（小数据演示）</strong>：设 n=5，边 1-2(1)、2-3(2)、1-3(3)、3-4(4)、4-5(5)、5-2(6)。按权排序后逐条处理：</p>
+<table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>边</th>
+<th>判定</th>
+<th>动作</th>
+<th>连通块变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1-2 权 1</td>
+<td>不同块</td>
+<td>选入</td>
+<td>{1,2}</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2-3 权 2</td>
+<td>不同块</td>
+<td>选入</td>
+<td>{1,2,3}</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1-3 权 3</td>
+<td>同块，成环</td>
+<td>跳过</td>
+<td>不变</td>
+</tr>
+<tr>
+<td>4</td>
+<td>3-4 权 4</td>
+<td>不同块</td>
+<td>选入</td>
+<td>{1,2,3,4}</td>
+</tr>
+<tr>
+<td>5</td>
+<td>4-5 权 5</td>
+<td>不同块</td>
+<td>选入</td>
+<td>全连通，已选 4 = n-1 条，结束</td>
+</tr>
+</tbody>
+</table>
+<p>总权 1+2+4+5 = 12。第 3 步的跳过正是并查集判环发挥作用。若删去权 5、6 两条边，扫完只选出 3 条 &lt; 4，输出 orz。</p>
+<p><strong>建模与转化</strong>：MST 模板题；"避免成环"被翻译成"并查集中不同集合才允许合并"这一条判据。</p>
+<p><strong>关键步骤</strong>：读入边表 → 按权排序 → 并查集初始化 fa[i] = i → 扫边：find 两端，不同则合并、累加、计数，相同则跳过 → 计数达 n-1 停止或输出 orz。</p>
+<p><strong>复杂度核算</strong>：排序 O(m log m) 主导；并查集带路径压缩近似 O(m α(n))。本题 n ≤ 5000、m ≤ 2e5，轻松通过。</p>
+<p><strong>易 WA 细节</strong>：边权总和要用 long long；不连通判定 cnt &lt; n-1 别漏；重边不影响正确性（权小的先被选，重的自然成环跳过）；排序比较器方向写反会悄悄变成最大生成树；自环两端同块，会被自动跳过，无需特判。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3366 【模板】最小生成树</li>
 <li>洛谷 P1547 Out of Hay / 最小瓶颈路类题（二分答案 + Kruskal 亦可）</li>
 <li>洛谷 P1195 口袋的天空（Kruskal 惯性：选到剩 $k$ 个连通块为止）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘记图可能不连通：选不满 $n-1$ 条边时输出错误答案。</li>
 <li>并查集没有路径压缩/按秩合并，最坏退化；排序比较函数写错（<code>&gt;</code> 与 <code>&lt;</code> 方向）。</li>
@@ -231,21 +298,24 @@ int main() {
 <li>变体题（最小生成森林、最大生成树、限制边色数的 MST）没改对终止条件或比较规则。</li>
 <li>求瓶颈路时误以为 MST 上两点间路径唯一最大边可随便取——MST 不唯一但最小瓶颈值唯一，注意题意。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%B9%B6%E6%9F%A5%E9%9B%86.html">并查集</a></li>
 <li><a class="wl" href="Prim%20%E7%AE%97%E6%B3%95.html">Prim 算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="Floyd-Warshall.html"><span class="pager-label">← 上一页</span><span class="pager-title">Floyd-Warshall</span></a><a class="pager-link next" href="Prim%20%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">Prim 算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

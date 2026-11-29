@@ -167,7 +167,9 @@
 <div class="tagline"><span class="tag">算法/技巧</span></div>
 <h2 id="h-1">一句话概括</h2>
 <p>当答案具有单调性（答案权值越大越难/越容易满足条件）时，不对答案做构造或 DP，而是二分答案值并用一个 check 函数验证可行性。</p>
-<h2 id="h-2" class="idea">核心思想</h2>
+<h2 id="h-2" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈："最小值最大""最大值最小"这类答案本身是极值的问题，直接构造最优方案或对答案值做 DP，状态空间巨大且难以设计转移。关键观察：可行性关于答案值是单调的——假设最小间距能做到 4，那么做到 3 显然更容易（约束更松）；假设每段和能压到 100，压到 120 更不用愁。"越宽松越可行"意味着答案不是任意散布的，而是一条清晰的可行/不可行分界线。于是换一种问法：不问"最优值是多少"，改问"值 x 可行吗"——这是个判定问题，往往一个简单贪心就能回答。再对 x 用猜数游戏式的二分：每次问一半区间，O(log V) 次判定就能钉死分界点。生活类比：领导不直接定交付工期，而是反复试探"三天够不够？"——回答够了就再压，不够就放宽，几轮就锁定极限工期；回答"够不够"远比"最早几天"容易。识别信号：题面出现"最大的最小""最小的最大""至少/至多"且答案值域有序，就先验证单调性再二分。</p>
+<h2 id="h-3" class="idea">核心思想</h2>
 <ul>
 <li><strong>适用条件</strong>：答案在可行域上单调——若值 x 可行，则所有"更宽松"的 x' 也可行（或相反）。此时"最大可行值/最小可行值"可以二分求出。</li>
 <li><strong>框架</strong>：确定答案的上下界 [lo, hi]，每次取 mid 交给 check，按结果收缩区间，最后收敛到边界值。</li>
@@ -176,7 +178,9 @@
 <li><strong>最小化最大值</strong>（"最大值最小"）：二分"最大的那个量"的取值 x，check 验证"能否通过合法操作使所有相关量的最大值 ≤ x"。例：木材加工砍到不超过 x、任务分配时限。</li>
 <li>check 通常是一个贪心：在"每段不超过 x"（最小化最大值）或"相邻间隔 ≥ x"（最大化最小值）的限制下，用尽可能少的操作/份数，再与给定预算比较。</li>
 </ul>
-<h2 id="h-3">模板/示意代码（C++17）</h2>
+<h2 id="h-4" class="proof">正确性证明</h2>
+<p>方法：判定函数单调性 + 区间收缩不变量。命题：设可行域 [lo0, hi0] 上判定函数 f 满足"若 f(x) = 1 则对所有更宽松的 x' 也有 f(x') = 1"（可行集是前缀区间 [lo0, x<em>]），则 while (lo ≤ hi) 型二分结束时 ans 恰为最大可行值 x</em>。证明：单调性保证可行集为前缀区间，不可行集为后缀区间。归纳不变量：每轮迭代前，[lo, hi] 之外的所有值已被正确判定——小于 lo 的值可行或无关紧要，大于 hi 的值不可行。每轮 mid 将区间严格缩短（lo = mid + 1 或 hi = mid - 1 至少其一），故有限轮后 lo &gt; hi；此时 ans 保存最后一次 f(mid) = 1 的 mid。由不变量，一切大于 ans 的值在后续判定中均不可行，一切不小于 lo 的值可行，故 ans = x*。对跳石头验证单调性：要求最小间距 ≥ x 的约束随 x 增大而更强，移除块数的下界单调不减，故 f(x) =（最少移除数 ≤ m）随 x 单调由 1 变 0，可行集确为前缀。结论：O(log V) 次 check 精确求出边界值。</p>
+<h2 id="h-5">模板/示意代码（C++17）</h2>
 <p>最大化最小值通用框架（以"跳石头"型为例：移走至多 m 块石头，使相邻间距的最小值最大）：</p>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -225,14 +229,32 @@ bool checkMin(ll x) {
 }
 // 二分：可行时 hi = mid - 1（找最小可行 x），check 需保证 x &gt;= max(a[i]) 才有意义
 </code></pre>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选题：Luogu P2678 [NOIP2015 提高组] 跳石头</strong>（对应上文经典例题第 1 条）</p>
+<p><strong>题意</strong>：赛道长 L，起点与终点之间有 n 块石头（起点 0、终点 L 均不可移走），选手至多移走 m 块石头，要使移走后相邻两个可停留点之间的最小距离最大。n ≤ 5×10^4，L ≤ 10^9。</p>
+<p><strong>样例手算</strong>：官方样例 L = 25，n = 5，m = 2，石头位置 2、11、14、17、21，终点 25。二分 x 并用贪心 check：从起点出发向右扫，与"上一块保留点"的距离不足 x 就移走当前石头，最后检查终点距离。check(4)：2 距起点 2 &lt; 4，移走（计 1）；11 距起点 11 ≥ 4，保留；14 距 11 为 3 &lt; 4，移走（计 2）；17 距 11 为 6 ≥ 4，保留；21 距 17 为 4 ≥ 4，保留；终点 25 距 21 为 4 ≥ 4。移走 2 块 ≤ 2，可行。check(5)：2 移走（1）、11 保留、14 距 11 为 3 移走（2）、17 距 11 为 6 保留、21 距 17 为 4 移走（3），已超过 m = 2，不可行。故二分在 4 与 5 之间收敛到答案 4，与官方输出一致。</p>
+<p><strong>建模与转化</strong>：求"最小间距最大"——设最小间距为 x，判定"能否移走 ≤ m 块使所有相邻间距 ≥ x"。可行性随 x 增大单调变难，满足二分前提；判定用贪心：尽量少移走，即遇到间距不够就移当前石头、保留基准点不变。</p>
+<p><strong>关键步骤</strong>：① 石头位置升序读入，终点并入序列但标记不可移；② lo = 0、hi = L 二分；③ check 内以"上一块保留的石头"为基准逐个扫可移石头，不足 x 即移走并计数，最后单独验证终点与最后保留点的间距 ≥ x；④ 可行则 ans = mid 并 lo = mid + 1，否则 hi = mid - 1。</p>
+<p><strong>复杂度核算</strong>：check O(n)，二分 O(log L)，总计 O(n log L)，n = 5×10^4、log L ≈ 30 时约 1.5×10^6 次基本运算。</p>
+<p><strong>易 WA 细节</strong>：① 终点不可移走——check 里终点间距不达标应直接判不可行，不能把终点计入可移石头，否则会高估可行性；② 贪心基准是"上一块保留的石头"，误用"原始相邻距离累加"会算错；③ lo 初值取 0（间距可能被压到很小）或按题意取 1，hi 取 L；④ mid 与区间端点用 long long 防溢出；⑤ 闭区间写法配 lo = mid + 1 / hi = mid - 1，混用会死循环。</p>
+<pre><code class="language-cpp">bool check(ll x) {                    // 最小间距 &gt;= x 是否可行
+    int removed = 0, last = 0;        // last = 上一块保留点的下标
+    for (int i = 1; i &lt; n; i++) {     // 只扫可移石头，终点单判
+        if (pos[i] - pos[last] &lt; x) removed++;
+        else last = i;
+    }
+    if (pos[n] - pos[last] &lt; x) return false;   // 终点不可移
+    return removed &lt;= m;
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>Luogu P2678 [NOIP2015 提高组] 跳石头（最大化最小值）。</li>
 <li>Luogu P2440 木材加工（最小化最大值：砍出的每段长度不超过限制时总段数够不够）。</li>
 <li>Luogu P1316 丢瓶盖（最大化最小间距）。</li>
 <li>Luogu P1873 砍树（最小化最大值方向的常见变形：锯片高度二分）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>check 的贪心策略错误：例如"最大化最小间距"必须把"上一块保留的石头"作为基准，而不是相邻原始距离累加。</li>
 <li>二分边界：lo 初值要取答案可能的最小值（如 1 而不是 0），hi 取最大可能值；注意答案是 <code>ans</code> 而非 <code>lo/hi</code>（写 <code>while (lo &lt;= hi)</code> 时）。</li>
@@ -240,21 +262,24 @@ bool checkMin(ll x) {
 <li>mid 计算溢出：用 <code>lo + (hi - lo) / 2</code> 或 long long。</li>
 <li>死循环：确定用 <code>lo = mid + 1</code> / <code>hi = mid - 1</code> 的闭区间写法，避免 <code>hi = mid</code> 与 <code>lo = mid</code> 混用造成死循环。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html">二分查找与二分答案</a></li>
 <li><a class="wl" href="%E8%B4%AA%E5%BF%83%E7%AE%97%E6%B3%95.html">贪心算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%B7%AE%E5%88%86%E7%BA%A6%E6%9D%9F.html"><span class="pager-label">← 上一页</span><span class="pager-title">差分约束</span></a><a class="pager-link next" href="%E6%9E%9A%E4%B8%BE%E3%80%81%E6%A8%A1%E6%8B%9F%E3%80%81%E6%9A%B4%E5%8A%9B%E4%BC%98%E5%8C%96.html"><span class="pager-label">下一页 →</span><span class="pager-title">枚举、模拟、暴力优化</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
 <li class="toc-h2"><a href="#h-1">一句话概括</a></li>
-<li class="toc-h2"><a href="#h-2">核心思想</a></li>
-<li class="toc-h2"><a href="#h-3">模板/示意代码（C++17）</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-2">思路引导</a></li>
+<li class="toc-h2"><a href="#h-3">核心思想</a></li>
+<li class="toc-h2"><a href="#h-4">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-5">模板/示意代码（C++17）</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

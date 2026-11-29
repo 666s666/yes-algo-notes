@@ -166,7 +166,9 @@
     <article class="content"><h1>栈与队列</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>栈是"后进先出"（LIFO）、队列是"先进先出"（FIFO）的线性结构，是大量算法（DFS 回溯、BFS、括号匹配、表达式求值、单调结构等）的底层容器。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>设想你要处理一个任务序列，其中"最近完成的任务"往往最先需要被"撤销"或"配对"：括号匹配里最内层的括号要先闭合，表达式求值里最后压入的运算数先参与计算。如果用普通数组从头扫描，每次找"最近"都要回溯，代价高。于是有了栈：把访问点收缩到一个端口（栈顶），所有插入删除都发生在这一处，"最近"直接就是 top，配对问题天然变成"压入—弹出"的对称操作。就像餐厅里叠盘子，洗好的盘子永远放在最上面、也永远从最上面取走。而另一类问题的需求恰好相反：处理顺序必须与到达顺序一致。最典型的是 BFS——离起点近的点必须先扩展，否则层次会乱。于是把出口设在另一端，得到队列：像排队买票，先来的先走，谁也不能插队，这就保证了"按层"的公平顺序。两者本质都是"限制访问端口的线性表"：限制得越死，能保证的顺序性质越强，算法的正确性论证反而越简单。当两个需求同时出现（滑动窗口既要丢最老的、又要挤掉不合格的），就催生了双端队列，进而演化出单调队列等高级结构。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>栈</strong>：只允许在一端（栈顶）插入和删除。DFS 的递归本质上就是隐式调用系统栈；把递归改成非递归时，往往手写栈来模拟。经典应用：括号匹配、表达式求值（中缀转后缀）、撤回操作、维护"最近的可行元素"。</li>
 <li><strong>队列</strong>：一端进、另一端出。BFS 按"距起点层数"逐层扩展，正确性正来自队列的 FIFO 性质：先入队的节点离起点更近，先扩展。</li>
@@ -174,7 +176,9 @@
 <li><strong>循环队列</strong>：用数组 + 头尾下标取模实现，避免普通数组的"假溢出"；竞赛中一般数据量已知，直接开够空间、用 <code>head/tail</code> 下标即可。</li>
 <li>手写结构通常比 STL 略快，且可以顺便维护额外信息（如栈内最小值）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>命题</strong>：手写栈的 push / pop / top 操作均严格 O(1)，且栈的内容始终满足 LIFO 性质。<strong>证明</strong>：用不变量法——维护不变量"tp 等于当前栈内元素个数，a[1..tp] 从底到顶存储全部元素"。push 只执行 ++tp 后写入 a[tp]，pop 只执行 --tp，二者均不触碰其他元素，不变量保持。tp 是单调变化的下标，每次操作改变量不超过 1，故每次操作为常数时间。LIFO 性质由"唯一的增删端口是 tp"直接推出：先入栈的元素下标更小，弹出时只能从最大下标开始，故顺序必然后进先出。<strong>结论</strong>：栈操作正确且均摊（实为最坏情况）O(1)。同理，队列维护不变量"head 指向队首、tail 指向队尾后一格，head &gt; tail 当且仅当队空"，push 增 tail、pop 增 head，两端端口分离使 FIFO 性质成立，每个元素恰经历一次入队与一次出队，总操作次数线性，均摊 O(1)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 const int N = 1e6 + 5;
@@ -216,38 +220,49 @@ bool match(string s) {
 // STL 版本：stack&lt;int&gt; / queue&lt;int&gt; / deque&lt;int&gt;
 // deque 两端均可 O(1) 进出：push_back / push_front / pop_back / pop_front
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：push / pop / top / front 均均摊 O(1)  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P1449 后缀表达式求值（选自本文"经典例题"）。
+<strong>题意</strong>：给定形如 <code>3.5.2.-*7.+@</code> 的后缀表达式串，<code>@</code> 为结束符，数字以 <code>.</code> 分隔，求值输出。
+<strong>样例手算</strong>：对 <code>3.5.2.-*7.+@</code>：遇 3 压栈 [3]；遇 5 压栈 [3,5]；遇 2 压栈 [3,5,2]；遇 <code>-</code> 弹出 2 和 5，算 5-2=3 压回 [3,3]；遇 <code>*</code> 弹 3 和 3，算 3<em>3=9 压回 [9]；遇 7 压栈 [9,7]；遇 <code>+</code> 弹 7 和 9，算 9+7=16 压回 [16]；结束，栈中唯一元素 16 即答案。
+</em><em>建模与转化</em><em>：后缀表达式的本质就是"操作数先进后出"，与栈完全同构——这是设计栈的直接动机之一。
+</em><em>关键步骤</em><em>：见上方 <code>match</code> 类似的单遍扫描：数字入栈，运算符弹出栈顶两个数（注意先弹的是右操作数），计算后压回，末尾栈顶即答案。
+</em><em>复杂度核算</em><em>：每字符处理 O(1)，整体 O(n)，空间 O(数字个数)。
+</em><em>易 WA 细节</em>*：减法、除法不满足交换律，先弹出的数是右操作数，写成 top2-top1 会符号错；数字可能多位，需按 <code>.</code> 分隔逐位累加；中间结果可能很大，用 long long。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>括号匹配、表达式求值类题（如洛谷 P1449 后缀表达式求值）</li>
 <li>用栈模拟递归 / 用队列 BFS 的图论与搜索题</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>访问 top / front 前必须先判空，否则是未定义行为（STL）或越界（手写）。</li>
 <li>手写队列用"下标递增 + 只前进不回退"时注意数组要开够（总入队次数而非队列长度）。</li>
 <li><code>stack</code> / <code>queue</code> 的 <code>pop()</code> 返回 void，取元素要用 <code>top()</code> / <code>front()</code>。</li>
 <li>括号匹配最后还要检查栈是否为空，只看中途是否失配不够。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%8D%95%E8%B0%83%E6%A0%88.html">单调栈</a></li>
 <li><a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html">单调队列</a></li>
 <li><a class="wl" href="%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3.html">滑动窗口</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E8%B4%B9%E7%94%A8%E6%B5%81.html"><span class="pager-label">← 上一页</span><span class="pager-title">费用流</span></a><a class="pager-link next" href="%E5%8D%95%E8%B0%83%E6%A0%88.html"><span class="pager-label">下一页 →</span><span class="pager-title">单调栈</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

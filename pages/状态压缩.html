@@ -165,7 +165,9 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>09 竞赛常用技巧</span><span class="crumb-sep">›</span><em>状态压缩</em></div>
     <article class="content"><h1>状态压缩</h1>
 <div class="tagline"><span class="tag">算法/技巧</span></div>
-<h2 id="h-1">要点</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：很多问题需要记住"哪些物品已用过、哪些点已访问过"，集合的存储与索引成为障碍——用布尔数组没法直接当 DP 下标，枚举排列又是阶乘级。关键观察：元素个数不超过 20 时，"每个元素选或不选"恰好对应整数的 20 个二进制位，每个集合与一个整数一一对应，天然可作数组下标；而集合运算与位运算一一对应——按位或是并集、按位与是交集、按位异或是对称差，判断与增删都是 O(1)。生活类比：一面有 20 个开关的控制板，扫一眼就知道哪几盏灯亮着，拨动任一开关瞬间完成，整块面板的状态还能用一行编号记录归档。于是"以整数为集合"成为DP 状态，配合 2^n 全枚举或子集枚举展开转移，把指数级问题放进可接受的 O(2^n · 多项式) 框架。</p>
+<h2 id="h-2">要点</h2>
 <ul>
 <li><strong>用一个整数的二进制位表示一个集合/状态</strong>：第 i 位为 1 表示"第 i 个元素已选/已用/在集合中"，适用于 n ≤ 20 左右的小规模。</li>
 <li>常用位运算：</li>
@@ -177,17 +179,25 @@
 <li>复杂度提示：枚举所有状态 O(2^n)，枚举子集求和的整个循环是 O(3^n) 不是 O(4^n)。</li>
 <li>更多细节与完整写法见主笔记 <a class="wl" href="%E7%8A%B6%E5%8E%8B%20DP.html">状压 DP</a>，位运算基础见 <a class="wl" href="%E4%BD%8D%E8%BF%90%E7%AE%97.html">位运算</a>。</li>
 </ul>
-<h2 id="h-2" class="related">相关笔记</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：双射论证。命题：循环 for (T = S; T; T = (T-1) &amp; S) 恰好枚举 S 的全部非空子集各一次。证明：关键在 (T-1) &amp; S 恰是"数值上小于 T 的最大 S 子集"——T-1 将 T 最低位的 1 归零并把更低各位置 1，再与 S 按位与，只保留 S 拥有的位；任何介于两者之间的 S 子集若存在，其数值介于 T-1 与 T 之间，而 T-1 到 T 之间没有整数，故该映射在 S 的子集序列上无跳步。因此从 T = S 出发按数值严格递减，遍历的每个值都是 S 的子集、每个子集都恰好被访问一次，共 2^popcount(S) - 1 次；空集在循环外单独处理即得全部子集不重不漏。推论：对每个 S 枚举其子集的总代价为 Σ 2^popcount(S) = 3^n，而非 4^n。</p>
+<h2 id="h-4" class="walkthrough">例题讲解</h2>
+<p><strong>选题（类型题，无具体题号）：旅行商问题 TSP</strong>（状压 DP 的标准教学类型）</p>
+<p><strong>题意</strong>：n ≤ 20 座城市及两两距离矩阵（无向或有向），从城市 0 出发，每座城市恰好访问一次后返回起点，求总路程的最小值。数据保证 n 很小——这正是状态压缩的信号。状态设计 f[S][i]：已访问集合为 S 且当前停留在 i 的最小路程；转移枚举未访问城市 j，f[S | (1 &lt;&lt; j)][j] = min(f[S][i] + dis[i][j])；答案为 min(f[全集][i] + dis[i][0])。复杂度 O(2^n × n^2)，n = 20 时约 4×10^8 次基本运算，配合数组连续访问与剪枝可在时限内完成。易错点：S 中必须包含起点与 i 自身（初值 f[1][0] = 0）；距离矩阵读入下标从 0 还是 1 要统一；n = 1 时直接输出 0 或回到自身距离。</p>
+<h2 id="h-5" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%8A%B6%E5%8E%8B%20DP.html">状压 DP</a></li>
 <li><a class="wl" href="%E4%BD%8D%E8%BF%90%E7%AE%97.html">位运算</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%89%8D%E7%BC%80%E4%BC%98%E5%8C%96.html"><span class="pager-label">← 上一页</span><span class="pager-title">前缀优化</span></a><a class="pager-link next" href="%E5%8F%8C%E6%8C%87%E9%92%88.html"><span class="pager-label">下一页 →</span><span class="pager-title">双指针</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">要点</a></li>
-<li class="toc-h2"><a href="#h-2">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">要点</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-5">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

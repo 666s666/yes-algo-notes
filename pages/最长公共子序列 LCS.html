@@ -166,7 +166,9 @@
     <article class="content"><h1>最长公共子序列 LCS</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>求两个序列都包含（且顺序一致）的最长子序列——经典二维线性 DP；当两串都是排列时可用映射转化为 LIS 求 O(n log n)。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>求两个序列的公共子序列，暴力是枚举 a 的 2^n 个子序列再逐个检查是否为 b 的子序列，指数级不可行。瓶颈在于枚举"完整子序列"。类比核对两本流水账：从最后一页往前翻，末尾两笔若相同，记下一笔共同交易后只需核对前面剩下的部分；若不同，至少有一本的末笔与共同部分无关，可以丢掉一本的末笔——丢哪本不确定就两种丢法都试、取更优。子问题由此浮现："a 的前 i 个与 b 的前 j 个的 LCS"。它是好状态的原因：任何公共子序列的匹配过程总会落在某个前缀对 (i, j) 上，重复面对次数极高。定义 f[i][j]，转移只有三条路：末尾相等则配对（f[i-1][j-1] + 1），否则丢 a 的末尾或丢 b 的末尾（取 f[i-1][j] 与 f[i][j-1] 的 max）。当 a、b 都是排列时还有更妙的化归：把 a 的每个元素换成它在 b 中的位置，"是 b 的子序列"就变成"位置严格递增"，LCS 直接化为 LIS。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态定义</strong>：<code>f[i][j]</code> 表示 a 的前 i 个字符与 b 的前 j 个字符的 LCS 长度。</li>
 <li><strong>转移方程</strong>：</li>
@@ -175,7 +177,13 @@
 <li><strong>正确性直觉</strong>：LCS 的最后一个匹配一定发生在某对相等字符上，不匹配的末尾字符不可能对答案有贡献，因此可以安全地"删尾巴"。</li>
 <li><strong>排列转 LIS</strong>：当 a、b 都是 1..n 的排列时，记录 <code>pos[x]</code> = x 在 b 中的位置，把 a 序列替换为 <code>pos[a[i]]</code>，则 a 的（映射后）子序列在 b 中按顺序出现 ⟺ 映射值递增，LCS = 新序列的 LIS，可 O(n log n)。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：归纳法 + 分情形（反证与构造结合）。
+命题：f[i][j] 恰为 a[1..i] 与 b[1..j] 的 LCS 长度。
+证明：奠基 f[i][0] = f[0][j] = 0。设更小状态均正确。情形一（a[i] == b[j]）：设 Z 为任一 LCS，若 Z 的末字符不是 a[i]，则把 a[i] 追加到 Z 末尾后仍是 (i,j) 的公共子序列且更长，与 Z 最优矛盾（反证），故 Z 必以 a[i]=b[j] 结尾；去掉末字符后是 (i-1,j-1) 的公共子序列，得 f[i][j] &lt;= f[i-1][j-1] + 1；而 (i-1,j-1) 的任一 LCS 接上这对配对可达该值，故取等。情形二（a[i] != b[j]）：Z 最后一个匹配至多用到 a[i]、b[j] 之一（两者不等无法同配），故 Z 是 (i-1,j) 或 (i,j-1) 的公共子序列，长度被 max(f[i-1][j], f[i][j-1]) 覆盖，且两者均可直接构造达到，取等。
+无后效性：f[i][j] 只引用左、上、左上三个已算出的更小状态。
+结论：按 i、j 递增填表，f[n][m] 即答案，时间 O(nm)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 const int N = 1005;
@@ -208,38 +216,58 @@ int lcsOfPermutations(int a[], int b[], int n) {
     return len;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(nm)；排列情形经 LIS 优化为 O(n log n)  - 空间：O(nm)，只求长度可滚动到 O(min(n,m))</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1439 最长公共子序列升级版（排列 LCS 转 LIS）。
+<strong>题意</strong>：给出 1..n 的两个排列 a、b（n 可达 1e5），求它们的 LCS 长度——O(nm) 的经典做法在 1e10 级别会超时，必须用排列性质转化。
+<strong>样例手算</strong>：n=5，a = 3 2 1 4 5，b = 1 2 3 4 5。先建映射 pos[x] = x 在 b 中的位置：pos[1]=1、pos[2]=2、pos[3]=3、pos[4]=4、pos[5]=5（b 恰为恒等排列，便于观察）。再把 a 映射为位置序列 c[i] = pos[a[i]]：c = 3 2 1 4 5。对 c 求严格上升 LIS，g 数组逐步：3 入表得 [3]；2 替换 3 得 [2]；1 替换 2 得 [1]；4 扩展得 [1,4]；5 扩展得 [1,4,5]，len=3。输出 3，对应公共子序列 1 4 5（在 a 中位置 3、4、5，在 b 中位置 1、4、5，顺序一致）。
+<strong>建模与转化</strong>：a 的子序列是 b 的子序列 ⟺ 该子序列各元素在 b 中的位置严格递增；排列保证位置映射是一一对应的，于是 LCS(a,b) = LIS(c)。
+<strong>关键转移步骤</strong>：先倒查建 pos，再线性映射出 c，最后套严格上升 LIS 的"扩展 / lower_bound 替换"流程。
+<strong>复杂度核算</strong>：建映射 O(n)、映射 O(n)、LIS O(n log n)，总计 O(n log n)，空间 O(n)。
+<strong>易 WA 细节</strong>：该转化只在两串都是排列（元素不重复）时成立，普通串 LCS 仍需 O(nm)；映射方向别写反（c[i] 应为 pos_b[a[i]]）；排列中位置互不相同，LIS 要用严格上升（lower_bound）。</p>
+<pre><code class="language-cpp">for (int i = 1; i &lt;= n; i++) pos[b[i]] = i;      // 元素在 b 中的位置
+for (int i = 1; i &lt;= n; i++) c[i] = pos[a[i]];   // a 映射为位置序列
+int len = 0; g[0] = INT_MIN;
+for (int i = 1; i &lt;= n; i++) {
+    if (c[i] &gt; g[len]) g[++len] = c[i];
+    else *lower_bound(g + 1, g + len + 1, c[i]) = c[i];
+}
+printf(&quot;%d\n&quot;, len);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1439 最长公共子序列升级版（排列 LCS 转 LIS）</li>
 <li>变形：输出方案（从 f[n][m] 沿转移回溯）、编辑距离（插入/删除/替换，状态与转移同框架）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>边界：<code>f[0][j] = f[i][0] = 0</code>（空串与任何串的 LCS 为 0），全局数组默认 0 即可。</li>
 <li>相等时<strong>必须且只能</strong>从 <code>f[i-1][j-1]+1</code> 转移；再多取 max 虽然多数情况不错但不是标准推导，容易掩盖错误。</li>
 <li>滚动数组输出方案时需另存整个表或用滚动 + 回溯技巧。</li>
 <li>"子序列"不要求连续，与"子串/公共子串"（连续）的转移完全不同，别混淆。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%9C%80%E9%95%BF%E4%B8%8A%E5%8D%87%E5%AD%90%E5%BA%8F%E5%88%97%20LIS.html">最长上升子序列 LIS</a></li>
 <li><a class="wl" href="%E7%BA%BF%E6%80%A7%20DP.html">线性 DP</a></li>
 <li><a class="wl" href="%E7%A6%BB%E6%95%A3%E5%8C%96.html">离散化</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%9C%80%E9%95%BF%E4%B8%8A%E5%8D%87%E5%AD%90%E5%BA%8F%E5%88%97%20LIS.html"><span class="pager-label">← 上一页</span><span class="pager-title">最长上升子序列 LIS</span></a><a class="pager-link next" href="%E5%8C%BA%E9%97%B4%20DP.html"><span class="pager-label">下一页 →</span><span class="pager-title">区间 DP</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

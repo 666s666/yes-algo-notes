@@ -166,7 +166,14 @@
     <article class="content"><h1>离散化</h1>
 <div class="tagline"><span class="tag">算法/基础技能</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把稀疏或巨大的坐标值映射成 1~n 的连续排名，使"值域很大但取值很少"的数据能用小数组处理。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<ul>
+<li><strong>开不出数组的窘境</strong>：坐标到 10^9，数组开不了；但一共只有 10^5 个数。关键观察：很多算法（桶计数、树状数组、差分）只用到<strong>元素之间的相对顺序</strong>和"出现过哪些值"，具体数值本身只是标签——就像点名时叫"3 号"还是叫"张三"并不影响队列顺序。既然如此，把数值换成它的排名即可。</li>
+<li><strong>排名怎么求</strong>：把所有出现过的值排序去重，得到一张"值 → 名次"的对照表；之后每次用二分（lower_bound）查排名，O(log n)。相当于先建一本"压缩字典"，再按字典翻译所有数据。</li>
+<li><strong>压缩掉了什么</strong>：值与值之间的大段空隙（10^9 里没被用到的绝大多数编号）被丢弃——这正是省空间的来源；反过来，若题目关心"两个坐标之间的距离"，空隙就不能丢，需要对端点离散化并保留区间语义。</li>
+<li><strong>思路上的坑先记一笔</strong>：对照表必须收录"将来会出现的所有值"（包括查询里的），否则字典会翻译出错误词条。</li>
+</ul>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>适用场景</strong>：值域到 10^9 但实际只出现 10^5 个不同值；或只关心元素之间的<strong>相对大小/位置关系</strong>，不关心具体数值。</li>
 <li><strong>标准流程（三步）</strong>：</li>
@@ -178,7 +185,16 @@
 <li><strong>不去重 / 保个数</strong>：需要区分相同元素或统计个数时用 <code>upper_bound</code> 或不 <code>unique</code>。</li>
 <li><strong>直觉</strong>：把数轴上"有用的点"压缩排列，点与点之间无用的空隙全部丢弃；若题目需要"点之间的距离/长度"，则要对<strong>端点</strong>离散化并保留区间语义。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<ul>
+<li><strong>命题（保序映射）</strong>：设 vals 为排序去重后的严格递增序列，映射 id(x) = lower_bound(vals, x) 的下标（0 起再加 1）对任何出现在 vals 中的 x、y 满足：x = y ⟺ id(x) = id(y)；x &lt; y ⟺ id(x) &lt; id(y)。</li>
+<li><strong>证明</strong>：排序 + unique 后 vals 严格递增且无重复。lower_bound 返回第一个 ≥ x 的位置；因 x 本身在 vals 中，该位置就是 x 所在的位置，故 id(x) 就是"值在严格递增序列中的名次"。严格递增序列中不同元素名次不同（单射），且名次随值增大而增大（保序），两条性质合起来即得命题。</li>
+<li><strong>推论 1</strong>：任何只依赖大小比较的统计结构（树状数组、桶、差分）作用在 id 值上与作用在原值上结果完全一致。</li>
+<li><strong>推论 2（可还原）</strong>：vals[id(x) - 1] = x，映射可逆，需要原值时随时换回。</li>
+<li><strong>复杂度顺带说明</strong>：建表排序 O(n log n)，单次查询 lower_bound 二分 O(log m)（m 为互异值个数），远小于在原值域上直接操作。</li>
+<li><strong>结论</strong>：只要所有参与的值都进过对照表，离散化就是"保序改名"，不改变任何相对关系。</li>
+</ul>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -213,18 +229,32 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n log n)（排序与每次 <code>lower_bound</code>）。</li>
 <li>空间：O(n)（映射表与副本）。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选做：逆序对（洛谷 P1908）—— 离散化 + 树状数组计数</strong></p>
+<ul>
+<li><strong>题意</strong>：给定 n 个数的序列，统计满足 i &lt; j 且 a[i] &gt; a[j] 的对数。</li>
+<li><strong>样例手算</strong>：取 a = {5, 1, 3, 2}。</li>
+<li>离散化：排序去重得 vals = {1, 2, 3, 5}；映射：5→4、1→1、3→3、2→2。原序列变为 {4, 1, 3, 2}，相对大小关系不变。</li>
+<li>从左往右扫，每到一个数问："前面已出现的数里有几个比我大？"（树状数组存名次计数，查询 = 已插入总数 − 名次 ≤ 当前值的前缀计数）。</li>
+<li>扫 4：前面无数，累计 0。扫 1：前面有 {4}，比 1 大的有 1 个，累计 1。扫 3：前面有 {4,1}，比 3 大的只有 4，累计 2。扫 2：前面有 {4,1,3}，比 2 大的有 4 和 3 共 2 个，累计 4。</li>
+<li>手算原序列验证：逆序对为 (5,1)、(5,3)、(5,2)、(3,2)，共 4 个，一致。</li>
+<li><strong>建模与转化</strong>：值域 10^9 开不了桶，而逆序对只依赖相对大小——把"数值"换成"排名"即可，这正是离散化的核心动机。</li>
+<li><strong>套用本笔记算法的关键步骤</strong>：复制数组 → sort → unique 建对照表；对每个原值 lower_bound 求名次；树状数组中"查询 greater 数量 + 插入当前名次 +1"交替进行。</li>
+<li><strong>复杂度核算</strong>：建表 O(n log n)，逐点插入与查询各 O(log n)，总计 O(n log n)。</li>
+<li><strong>易 WA 细节</strong>：答案开 long long（n = 5×10^4 时逆序对最多约 1.2×10^9，超 int）；树状数组下标从 1 起，模板里 +1；相等元素不算逆序对，查询要"严格大于"；对照表必须包含全部出现的值。</li>
+</ul>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>逆序对（洛谷 P1908）—— 值域 10^9，必须先离散化再用树状数组/归并统计。</li>
 <li>数星星 / 简单树状数组计数类题 —— 离散化 + 前缀统计的标准组合。</li>
 <li>火烧赤壁 / 区间覆盖统计类 —— 对区间端点离散化后做差分。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>有多组数据或多次操作时，<strong>所有会出现的值都要放进映射表</strong>（包括查询里的值），漏放导致 <code>lower_bound</code> 查到错误位置。</li>
 <li>去重前忘记 <code>sort</code>，<code>unique</code> 只移除相邻重复元素。</li>
@@ -232,7 +262,7 @@ int main() {
 <li>区间类问题直接对端点离散化会丢失"端点之间的空隙"，是否保留半开区间语义需按题意处理。</li>
 <li>离散化后忘了用新下标访问原值，需要原值时用 <code>vals[id - 1]</code> 还原。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a></li>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html">二分查找与二分答案</a></li>
@@ -240,15 +270,18 @@ int main() {
 <li><a class="wl" href="%E6%9E%9A%E4%B8%BE%E3%80%81%E6%A8%A1%E6%8B%9F%E3%80%81%E6%9A%B4%E5%8A%9B%E4%BC%98%E5%8C%96.html">枚举、模拟、暴力优化</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="CDQ%20%E5%88%86%E6%B2%BB.html"><span class="pager-label">← 上一页</span><span class="pager-title">CDQ 分治</span></a><a class="pager-link next" href="%E7%A6%BB%E7%BA%BF%E5%A4%84%E7%90%86.html"><span class="pager-label">下一页 →</span><span class="pager-title">离线处理</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

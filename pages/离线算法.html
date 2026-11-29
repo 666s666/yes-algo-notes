@@ -166,7 +166,9 @@
     <article class="content"><h1>离线算法</h1>
 <div class="tagline"><span class="tag">算法/高阶</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把所有询问先读完、重新编排处理顺序（按时间、按右端点、按阈值……），用"排序后统一处理"换取更优复杂度，是与"强制在线"相对的一大方法论。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：在线算法被"读完当前询问必须立刻作答"锁死，只能依赖支持任意时刻查询的强数据结构（主席树、可持久化线段树），实现复杂、常数大。关键观察：很多题目并不强制在线——询问之间互不依赖，答案只由询问参数决定。这意味着"回答的先后顺序"是自由度，而我们习惯性地放弃了它。一旦允许重排，排序、扫描线、双指针、按值域分治这些"破坏询问顺序"的强大工具全部可用。生活类比：处理一堆来信，不必按到达顺序逐封回复，而是先把信按主题分堆，同类的一次性批量处理，最后按原编号把回信寄回——总工作量大幅下降，收信人拿到的答复完全不变。于是方法论成型：先读全部输入，按某个关键字（右端点、阈值、块编号）排序，统一处理，按原顺序输出。看到题目没有"强制在线"字样，就应主动想离线。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>本质</strong>：在线算法必须立刻回答每个询问；离线算法允许先收集全部输入再自由安排处理顺序，从而能使用排序、双指针、按值域分治等"破坏询问顺序"的技巧。看到题目没有"强制在线"字样，就应主动想离线。</li>
 <li><strong>三大经典范式</strong>：</li>
@@ -176,7 +178,9 @@
 <li><strong>离线前先检查</strong>：题目是否允许离线（有无"强制在线"、修改是否依赖之前询问的输出）；读写顺序是否影响语义。</li>
 <li><strong>与在线的对偶</strong>：能用离线解决的问题常可用"可持久化/倍增/主席树"转在线，反之不然；选择取决于实现复杂度与常数。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：等价变换 + 不变量。命题：把询问按任意顺序处理后按原编号输出，答案序列与在线逐一作答完全一致。证明：每个询问的答案是其输入参数 l、r 的确定函数，与处理时机无关；离线重排只改变"何时计算"，不改变"计算什么"；各询问只读自身参数、只写自己编号的 ans 槽位，互不干扰，故为等价变换。再证"按右端点扫描"范式的核心不变量：扫到位置 r 时，树状数组中被标 1 的下标集合恰好是"每个已出现过的值在 [1, r] 内的最右出现位置"。归纳：初始为空集；进入 r 时先把 a[r] 的旧最右位置撤掉贡献（若有），再把 r 加为贡献，不变量保持。结论：此时询问 [l, r] 的区间和 = [l, r] 中不同值的个数——某值出现在 [l, r] 中当且仅当它在 [1, r] 的最右出现位置 ≥ l，而每个值恰有一个被标 1 的位置，计数一一对应，答案正确。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// 经典离线套路例：区间内不同数的个数（按右端点排序 + 树状数组）
 // 做法：扫描右端点 r，每个值只在其&quot;最后一次出现位置&quot;贡献 1，
 //       询问 [l, r] 的答案 = 树状数组上 [l, r] 的和
@@ -210,17 +214,33 @@ int main() {
 }
 // 时间 O((n + m) log n)。该问题若强制在线需转可持久化线段树（主席树）
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：视具体套路而定——按右端点扫描 $O((n+m)\log n)$；莫队 $O((n+m)\sqrt n)$；整体二分多一层 $\log$  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选题：洛谷 P1972 [SDOI2009] HH 的项链</strong>（对应上文经典例题第 1 条）</p>
+<p><strong>题意</strong>：给定长度为 n 的数列（经典版 n ≤ 5×10^4，元素 ≤ 10^6），m 个询问（m ≤ 2×10^5），每次问区间 [l, r] 中有多少个不同的数。</p>
+<p><strong>样例手算</strong>：取数列 a = [1, 2, 1, 3]，询问 [2, 4]。逐位置扫描：r=1 时 a[1]=1 未出现过，位置 1 标 1；r=2 时 a[2]=2 未出现过，位置 2 标 1；r=3 时 a[3]=1 已在位置 1 出现，先把位置 1 撤成 0，再把位置 3 标 1，此时被标 1 的位置是 {2, 3}，正是值 2 与值 1 的"最右出现"；r=4 时 a[4]=3 未出现过，位置 4 标 1，标记集变为 {2, 3, 4}。此时回答询问 [2, 4]：区间和 = 2+3+4 处三个 1 之和 = 3，即值 2、1、3 共三种，正确。再验询问 [1, 3]：和 = 1+2+3 位置上的 0+1+1 = 2，即 {1, 2} 两种，正确——位置 1 的贡献已在 r=3 时被撤掉，避免值 1 被数两次。</p>
+<p><strong>建模与转化</strong>：朴素做法每个询问扫一遍区间判重，O(nm) 超时。转化关键：离线读入全部询问并按右端点 r 分桶；维护不变量"每个值只在其 [1, r] 内的最右出现位置贡献 1"，则任意 [l, r] 的不同数个数 = 树状数组上 [l, r] 的区间和。右端点单调右移，一次扫描覆盖所有询问。</p>
+<p><strong>关键步骤</strong>：① 读入数列与全部询问，挂到按 r 分桶的向量；② 从左到右扫 r：若 a[r] 之前出现过，先在旧位置减 1，再在 r 加 1，更新 last；③ 到达某询问右端点时，用树状数组求 [l, r] 和，存入按原编号的 ans；④ 按原编号顺序输出。</p>
+<p><strong>复杂度核算</strong>：每个位置至多两次树状数组单点修改，每个询问一次区间查询，均为 O(log n)，总计 O((n+m) log n)，对 5×10^4 与 2×10^5 轻松通过；若新版数据加强到 10^6 级别且卡离线，需改用主席树在线做法。</p>
+<p><strong>易 WA 细节</strong>：① 询问按 r 排序处理后必须按原编号输出，忘记会导致答案错位；② last 数组初始为 0，更新时先撤旧再加新，顺序颠倒会算重；③ 本题新版数据存在卡离线的情况，正式提交前确认是否需要主席树；④ 元素值域大时需离散化或开够 last 数组。</p>
+<pre><code class="language-cpp">for (int r = 1; r &lt;= n; r++) {
+    if (last[a[r]]) update(last[a[r]], -1);   // 旧最右位置撤贡献
+    update(r, 1);                             // 新位置加贡献
+    last[a[r]] = r;
+    for (auto [l, id] : q[r])                 // 按原编号存答案
+        ans[id] = query(r) - query(l - 1);
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1972 [SDOI2009] HH 的项链——区间不同数个数（本模板原题；新版数据卡离线写法时用在线做法，但离线思想仍是标准教学例）。</li>
 <li>洛谷 P2709 小 B 的询问——莫队入门。</li>
 <li>类型：静态区间第 k 小（整体二分 / 主席树）、带修改的区间统计（CDQ 分治）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>题目<strong>强制在线</strong>（询问依赖上一个答案解密）却按离线写，直接 WA——读题第一步确认。</li>
 <li>询问按右端点排序后输出顺序乱了：必须记下原编号按原顺序输出。</li>
@@ -228,7 +248,7 @@ int main() {
 <li>忘记离线时内存要同时存下所有询问，数组开小。</li>
 <li>把"离线"和"分治"混为一谈：离线是自由度，分治是手段，需明确每层递归里谁对谁产生贡献。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E8%8E%AB%E9%98%9F%E7%AE%97%E6%B3%95.html">莫队算法</a></li>
 <li><a class="wl" href="%E6%95%B4%E4%BD%93%E4%BA%8C%E5%88%86.html">整体二分</a></li>
@@ -236,15 +256,18 @@ int main() {
 <li><a class="wl" href="%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%20BIT.html">树状数组 BIT</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="2-SAT.html"><span class="pager-label">← 上一页</span><span class="pager-title">2-SAT</span></a><a class="pager-link next" href="%E6%95%B4%E4%BD%93%E4%BA%8C%E5%88%86.html"><span class="pager-label">下一页 →</span><span class="pager-title">整体二分</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

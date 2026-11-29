@@ -167,13 +167,17 @@
 <div class="tagline"><span class="tag">算法/技巧</span></div>
 <h2 id="h-1">一句话概括</h2>
 <p>当 DP 转移要对一段下标求和/取最值时，预处理前缀和、前缀最值（或配合滑动窗口），把每步转移从 O(k) 降到 O(1)。</p>
-<h2 id="h-2" class="idea">核心思想</h2>
+<h2 id="h-2" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：DP 转移写成 f[i] = Σ f[j]（j 在某个窗口内）时，每步都要把窗口里的旧状态重新加一遍，单步 O(k)、整体 O(nk)，n 与 k 同量级时就是平方级。关键观察：窗口的左、右端点随 i 增长按固定步长平移——右端点每步加一、左端点每步加一，本质是个滑动窗口；而窗口内问的又是"一段连续下标的和"。既然如此，何必每步重算？就像收银员不必每次结账都把所有小票重新加一遍，而是维护一个"流水余额"，每来一单加一笔、退款减一笔。把"前缀余额"S[i] = f[1] + … + f[i] 预先维护好，任意窗口和就变成两次前缀相减，单步 O(1)。对取最值的转移同理：来源区间若只是单调扩张，维护一个 runningMin 即可；若左右端都在动，才需要升级成单调队列。识别信号很明确：只要转移是对"连续下标段"做求和或最值，就先想前缀优化，把内层循环整个消掉。</p>
+<h2 id="h-3" class="idea">核心思想</h2>
 <ul>
 <li><strong>前缀和优化</strong>：转移形如 <code>f[i] = Σ f[j] (j ∈ [l, r])</code> 时，维护 <code>S[i] = f[1] + ... + f[i]</code>，则区间和 = <code>S[r] - S[l-1]</code>，每步 O(1)。注意"减法取模"要加 mod 防负数。</li>
 <li><strong>前缀最值优化</strong>：转移形如 <code>f[i] = min/max f[j] (j ∈ 可前缀范围)</code> 时，边算边维护当前最优值即可；若区间有界（左右都在移动），则需滑动窗口 + <a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html">单调队列</a>。</li>
 <li>常见场景：跳跃型计数 DP、完全/多重背包的 O(nV) 优化（单调队列版）、分段转移的区间求和。</li>
 </ul>
-<h2 id="h-3">模板/示意代码（C++17）</h2>
+<h2 id="h-4" class="proof">正确性证明</h2>
+<p>方法：等价变换（代数恒等式）+ 归纳不变量。命题：对任意 l ≥ 1，Σ_{j=l}^{r} f[j] = S[r] - S[l-1]，其中 S[i] = Σ_{j=1}^{i} f[j]。证明：S[r] - S[l-1] 是裂项相消，下标 1..l-1 的项成对抵消，剩下的恰是 [l, r] 内各项之和，与内层循环逐项累加的结果恒等。归纳不变量：进入第 i 步时 S[0..i-1] 均已正确（基例 S[0] = f[0] = 1；归纳步 S[i] = S[i-1] + f[i] 只依赖已成立的 S[i-1] 与刚算出的 f[i]），因此用 S 作差的转移与朴素求和转移数值完全相同，DP 的语义未被改变——前缀优化只重排了计算次序，是等价变换。前缀最值同理：best 满足不变量"best = min(f[1..i-1])"，每步用新 f[i] 更新后不变量保持。结论：两种优化都不改变答案，仅把单步 O(k) 降为 O(1)，总复杂度由 O(nk) 降为 O(n)。</p>
+<h2 id="h-5">模板/示意代码（C++17）</h2>
 <p>例：有 n 级台阶，每次可跳 1..k 步，求方案数。朴素转移 f[i] = Σ_{j=i-k}^{i-1} f[j] 是 O(nk)，用前缀和优化到 O(n)。</p>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -204,35 +208,53 @@ for (int i = 1; i &lt;= n; i++) {
     best = min(best, f[i]);
 }
 </code></pre>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选题（类型题，无具体题号）：台阶跳跃计数</strong>（对应上文经典例题第 1 条的类型：跳台阶计数 DP 的区间和优化）</p>
+<p><strong>题意</strong>：从第 0 级出发要登上第 n 级台阶，每一步可以向上跳 1 到 k 级（k ≤ n 可达 10^5 以上），求到达第 n 级的方案数，对 10^9+7 取模。</p>
+<p><strong>样例手算</strong>：取 n = 4、k = 2。朴素递推 f[i] = f[i-1] + f[i-2]（i ≥ 2）：f[0] = 1；f[1] = 1（走一步）；f[2] = 2（1+1 或 2）；f[3] = 3（111、12、21）；f[4] = 5（1111、112、121、211、22），答案 5。用前缀和验证：S[0] = 1，S[1] = 2，S[2] = 4，S[3] = 7，S[4] = 12。f[1]：来源区间 [max(0, 1-2), 0]，l = 0 直接取 S[0] = 1；f[2]：l = 0 取 S[1] = 2；f[3]：来源 [1, 2]，S[2] - S[0] = 4 - 1 = 3；f[4]：来源 [2, 3]，S[3] - S[1] = 7 - 2 = 5。两种算法逐步一致，答案 5 正确。</p>
+<p><strong>建模与转化</strong>：设 f[i] 为到达第 i 级的方案数，转移 f[i] = Σ_{j=i-k}^{i-1} f[j]。朴素实现每步做 k 次加法；观察来源窗口 [i-k, i-1] 随 i 每步整体右移一格，是求和型滑动窗口，用前缀和 S 作差替代内层循环，单步降为 O(1)。</p>
+<p><strong>关键步骤</strong>：① 边界 f[0] = 1、S[0] = 1；② 每步算 l = max(0, i-k)、r = i-1；③ l = 0 时直接 f[i] = S[r]，否则 f[i] = (S[r] - S[l-1] + MOD) % MOD；④ 随即更新 S[i] = (S[i-1] + f[i]) % MOD；⑤ 输出 f[n]。</p>
+<p><strong>复杂度核算</strong>：单步 O(1)，共 n 步，时间 O(n)、空间 O(n)；k 增大不影响复杂度，这是相对朴素 O(nk) 的本质提升。</p>
+<p><strong>易 WA 细节</strong>：① l = 0 时访问 S[l-1] 越界，必须分支处理；② 模减先加 MOD 再取模，注意括号位置，写错会得到负数或错误余数；③ k ≥ n 时来源区间覆盖全部前缀，此时 f[i] = S[i-1]，分支别漏；④ f 与 S 的下标起点要统一（本例从 0 开始），手算 n=1 验证一遍。</p>
+<pre><code class="language-cpp">for (int i = 1; i &lt;= n; i++) {
+    int l = max(0, i - k), r = i - 1;
+    long long sub = (l &gt; 0 ? S[l - 1] : 0);
+    f[i] = (S[r] - sub + MOD) % MOD;
+    S[i] = (S[i - 1] + f[i]) % MOD;
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>Luogu P2280? 不列题号；类型：跳台阶/覆盖计数 DP 的区间和优化。</li>
 <li>Luogu P1832? 类型：完全背包计数配合前缀和的分段转移。</li>
 <li>类型：多重背包单调队列优化、"把若干连续段分组使代价最小"的区间 DP 前缀和优化（如石子合并的前缀和预处理）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>区间和作差时忘记处理 <code>l = 0</code> 导致 <code>S[l-1]</code> 越界。</li>
 <li>取模减法出现负数：应为 <code>(S[r] - S[l-1] % MOD + MOD) % MOD</code>，注意括号位置——正确写法是先对被减项整体加 MOD。</li>
 <li>前缀最值优化只适用于"来源区间单调扩张"或"固定左端"；左右端都移动时必须改用单调队列。</li>
 <li>优化后下标含义与原 DP 不一致（如 S 从 0 还是 1 开始），边界示例要手算一遍。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a></li>
 <li><a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html">单调队列</a></li>
 <li><a class="wl" href="%E7%BA%BF%E6%80%A7%20DP.html">线性 DP</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E8%B4%A1%E7%8C%AE%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">贡献法</span></a><a class="pager-link next" href="%E7%8A%B6%E6%80%81%E5%8E%8B%E7%BC%A9.html"><span class="pager-label">下一页 →</span><span class="pager-title">状态压缩</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
 <li class="toc-h2"><a href="#h-1">一句话概括</a></li>
-<li class="toc-h2"><a href="#h-2">核心思想</a></li>
-<li class="toc-h2"><a href="#h-3">模板/示意代码（C++17）</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-2">思路引导</a></li>
+<li class="toc-h2"><a href="#h-3">核心思想</a></li>
+<li class="toc-h2"><a href="#h-4">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-5">模板/示意代码（C++17）</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

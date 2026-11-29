@@ -166,7 +166,9 @@
     <article class="content"><h1>DFS 深度优先搜索</h1>
 <div class="tagline"><span class="tag">算法/搜索</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>一条路走到黑，走不通就回溯换下一条路，用递归（或显式栈）系统地枚举整棵"决策树"。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>DFS 的想法来自一个朴素的问题：把"做一系列决策"展开成一棵决策树——根是初始状态，每个节点向下分叉出"下一步的每种选择"，所有方案都挂在这棵树的叶子上。要数方案、找方案，最直接的办法就是沿一条分支走到底，走不通或走完就退回上一层换下一支，这正是走迷宫时"一条路走到黑、死胡同原路返回"的策略。选深度优先而不是广度优先，看的是问题形态：如果只问"有没有方案、有多少方案、字典序最小的方案"，不要求最短路，就不必逐层扩展；而且 DFS 只用递归栈保存当前路径，空间是 O(深度)，比 BFS 存一整层省得多。两个关键设计决定成败：其一，状态与现场——每层递归做的修改（标记、选数、放子）必须能撤销，回溯后恢复原样，兄弟分支才不互相污染；其二，去重与剪枝——遍历图用 visited 防止环上死递归，枚举时用 start 保证组合不重，用可行性剪枝提前砍掉必死的分支。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>DFS（Depth-First Search）从当前状态出发，按某种顺序尝试每种可能的"下一步"，递归进入子状态；子状态处理完后回溯，恢复现场再尝试下一个分支。</p>
 <ul>
 <li><strong>两种用途</strong>：</li>
@@ -176,7 +178,14 @@
 <li><strong>回溯的关键</strong>：进入分支前做的修改（标记、选数、放子），递归返回后必须撤销，否则兄弟分支会被污染。</li>
 <li><strong>适用场景</strong>：需要枚举所有方案、求方案总数/字典序方案、数据规模小（搜索树可承受）、求路径而非最短路（最短路优先考虑 BFS/Dijkstra）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：不变量 + 归纳法。
+命题一：遍历型 DFS 中，每个与起点连通的点恰好被访问一次。
+证明：归纳维护不变量"vis[x] 为真当且仅当 x 已被进入过"。初始时只有起点，成立；每次扩展只对 vis 为假的邻居递归，且进入前立即置 vis，故任何点不会被第二次递归进入；又由连通性，任意可达点的路径上前驱必先被访问并标记它，归纳可知所有可达点最终都被访问。环不会引起死递归，因为递归前先检查 vis。
+命题二：枚举型 DFS 对所有方案不重不漏。
+证明：归纳于决策层数。每个非空方案可唯一分解为"第一个决策 + 剩余后缀"；外层按固定顺序枚举第一个决策的每种取值，组合枚举用 start 限制后缀只能取更大下标，保证同一方案只由唯一的决策序列生成；由归纳假设后缀被不重不漏枚举，故整体不重不漏。
+结论：DFS 标记出的点集恰为整个连通块；枚举得到的方案集合与真实方案集合一一对应。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -230,19 +239,43 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：遍历型 O(V + E)；枚举型取决于搜索树规模，如全排列 O(n·n!)、子集 O(n·2ⁿ)。</li>
 <li>空间：递归栈深度 O(状态深度)，加上标记数组 O(V)。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>以洛谷 P1605 迷宫为例。
+<strong>题意</strong>：N 行 M 列的网格里有 T 个障碍格，给定起点与终点，只能上下左右走，不能经过障碍，一条路径中每个格子最多走一次，求起点到终点的路径条数。
+<strong>样例手算</strong>：2 行 2 列，障碍在 (1,2)，起点 (1,1)，终点 (2,2)：</p>
+<pre><code>S #      S=起点，#=障碍
+. E      E=终点
+</code></pre>
+<p>从 (1,1) 出发按右、下、左、上扩展：向右是 (1,2)，障碍，剪掉；向下到 (2,1)，标记；从 (2,1) 向右到 (2,2)，是终点，ans 加 1 后回溯；(2,1) 剩余方向越界或已访问，回溯到 (1,1)；(1,1) 剩余方向越界。访问顺序 (1,1) → (2,1) → (2,2)，答案为 1。
+<strong>建模与转化</strong>：状态就是当前格 (x, y)；格子可走当且仅当不越界、非障碍且未访问。路径条数无法用简单递推（路径之间共享格子、互相干扰），因此用回溯把每条简单路径各枚举一遍。
+<strong>搜索的关键步骤</strong>：进入时先判是否终点，是则 ans++ 后 return；否则标记 vis[x][y]=1，四方向扩展时依次判越界、障碍、已访问；递归返回后撤销现场：</p>
+<pre><code class="language-cpp">void dfs(int x, int y) {
+    if (x == fx &amp;&amp; y == fy) { ans++; return; }
+    vis[x][y] = 1;
+    for (int d = 0; d &lt; 4; d++) {
+        int nx = x + dx[d], ny = y + dy[d];
+        if (nx &lt; 1 || nx &gt; n || ny &lt; 1 || ny &gt; m) continue;
+        if (vis[nx][ny] || g[nx][ny]) continue;
+        dfs(nx, ny);
+    }
+    vis[x][y] = 0;   // 回溯撤销
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：理论上界 O(4^(N·M))，vis 判重保证每条简单路径只被完整走一遍，本题 N,M ≤ 5，轻松通过。
+<strong>易 WA 细节</strong>：坐标是 1-based，读入与数组下标要一致；终点判定要放在标记 vis 之前，否则终点被标记且未撤销会影响同层后续分支；障碍可能恰好压在起点或终点上，读入后需特判；vis 忘记回溯撤销是本题最常见的错因。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1605 迷宫（网格计数路径，DFS 回溯）</li>
 <li>洛谷 P1219 八皇后（经典回溯 + 对角线剪枝）</li>
 <li>洛谷 P1706 全排列问题（枚举排列）</li>
 <li>连通块计数 / 岛屿数量（网格 DFS 遍历）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘记回溯撤销标记/选择，导致兄弟分支状态被污染、答案漏计。</li>
 <li>枚举组合时若不传 <code>start</code>（或用 <code>used</code> 但允许回头），会产生重复方案；求排列用 <code>used</code>，求组合用 <code>start</code>。</li>
@@ -250,7 +283,7 @@ int main() {
 <li>边界与障碍判断顺序：先判越界再访问数组，防止 RE。</li>
 <li>图是有环的，遍历型 DFS 必须判 <code>vis</code>，否则死递归。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="BFS%20%E5%B9%BF%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">BFS 广度优先搜索</a></li>
 <li><a class="wl" href="%E8%AE%B0%E5%BF%86%E5%8C%96%E6%90%9C%E7%B4%A2.html">记忆化搜索</a></li>
@@ -258,15 +291,18 @@ int main() {
 <li><a class="wl" href="%E8%BF%AD%E4%BB%A3%E5%8A%A0%E6%B7%B1%E3%80%81IDA%EF%BC%8A%E3%80%81A%EF%BC%8A.html">迭代加深、IDA＊、A＊</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%9B%9B%E8%BE%B9%E5%BD%A2%E4%B8%8D%E7%AD%89%E5%BC%8F%E4%BC%98%E5%8C%96.html"><span class="pager-label">← 上一页</span><span class="pager-title">四边形不等式优化</span></a><a class="pager-link next" href="BFS%20%E5%B9%BF%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html"><span class="pager-label">下一页 →</span><span class="pager-title">BFS 广度优先搜索</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

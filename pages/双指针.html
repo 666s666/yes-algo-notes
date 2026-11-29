@@ -165,25 +165,35 @@
     <div class="breadcrumb"><a href="../index.html">首页</a><span class="crumb-sep">›</span><span>09 竞赛常用技巧</span><span class="crumb-sep">›</span><em>双指针</em></div>
     <article class="content"><h1>双指针</h1>
 <div class="tagline"><span class="tag">算法/技巧</span></div>
-<h2 id="h-1">要点</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：在一维序列上找"满足某种条件的配对或区间"，朴素做法双层枚举 O(n^2)，n 上万就吃紧。关键观察：许多问题的条件具有单调性——排序后的两数之和，左端往右挪时所需的补数只会变小，于是右端的候选范围只会收缩不会反弹；也就是说，一个指针每前进一格，另一个指针的"最优位置"只会同向移动。既然谁都不需要回头，就没必要用两层循环反复扫描，两个指针各走一遍即可。生活类比：两人在书架两端同时找总厚度恰好达标的两本书，书按厚度排好——左边换更薄的书时，右边只需要继续向内换更厚的书，永远不用退回去。由此衍生三种形态：对撞指针（从两端向中间）、快慢指针（同速差节奏）、同向区间指针（滑动窗口），共同内核都是"单向移动 + 均摊 O(n)"。识别信号：序列有序或统计量单调，且目标是配对、定长区间或可伸缩区间。</p>
+<h2 id="h-2">要点</h2>
 <ul>
 <li>用两个下标协同扫描序列：两个指针都只单向移动，利用问题某种单调性（如前缀和单调、排序后和的单调）把 O(n²) 的枚举降到 O(n)。</li>
 <li>三类典型形态：对撞指针（有序数组两数之和、回文判断）、快慢指针（链表环、原地去重）、同向区间指针（滑动窗口，见 <a class="wl" href="%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3.html">滑动窗口</a>）。</li>
 <li>使用前提：右移右指针时，左指针的"最优/合法边界"也单调右移；不满足单调性（如元素有负数的区间和问题）时双指针失效。</li>
 <li>均摊复杂度：每个指针最多移动 n 次，总 O(n)。</li>
 </ul>
-<h2 id="h-2" class="related">相关笔记</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：均摊分析 + 不回退论证。命题：两指针各只单向移动时，总移动次数不超过 2n，算法 O(n)，且不遗漏任何候选。证明：以对撞两数之和为例，a[i] + a[j] &lt; target 时左指针右移、&gt; target 时右指针左移——排序保证左指针右移后"配对的右端上界"单调左移，任一真实解 (i<em>, j</em>) 在右指针越过 j<em> 之前必然先被左指针到达或已被检验：若左指针已在 i</em> 而右指针尚未越过 j*，此时和被正确判定并记录。均摊层面：每个指针每轮至多移动一格且从不后退，总步数 ≤ 2n，每次移动做 O(1) 判定。同向区间指针同理：右端扩张 n 次、左端收缩至多 n 次，每个元素进出窗口各一次。前提是单调性成立；若不成立（如含负数的区间和），不回退论证失效，双指针不再保证正确。结论：单调性 + 不回退 ⇒ O(n) 且无遗漏。</p>
+<h2 id="h-4" class="walkthrough">例题讲解</h2>
+<p><strong>选题（类型题，无具体题号）：有序数组两数之和</strong>（对撞指针的标准教学类型）</p>
+<p><strong>题意</strong>：给定升序数组 a[1..n] 与目标和 target，判断是否存在两个不同下标 i &lt; j 使 a[i] + a[j] = target，存在则返回这两个下标（或方案数）。n 可达 10^6 级别，要求线性做法。做法：l = 1、r = n；和偏小则 l 右移、偏大则 r 左移、相等即命中。小例：a = [1, 2, 4, 7, 11]、target = 9——l=1 与 r=5 时和 12 偏大，r 左移；a[1]+a[4] = 8 偏小，l 右移；a[2]+a[4] = 9 命中，返回 (2, 4)。易错点：数组必须已排序（否则先排序并记原下标）；多解时按题意决定继续收缩还是立即返回；两指针相遇仍未命中则不存在。</p>
+<h2 id="h-5" class="related">相关笔记</h2>
 <ul>
 <li>本篇为导航页，详细模板、例题与易错点详见 <a class="wl" href="%E5%8F%8C%E6%8C%87%E9%92%88%E7%AE%97%E6%B3%95.html">双指针算法</a>。</li>
 <li><a class="wl" href="%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3.html">滑动窗口</a></li>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html">二分查找与二分答案</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%8A%B6%E6%80%81%E5%8E%8B%E7%BC%A9.html"><span class="pager-label">← 上一页</span><span class="pager-title">状态压缩</span></a><a class="pager-link next" href="%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3.html"><span class="pager-label">下一页 →</span><span class="pager-title">滑动窗口</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">要点</a></li>
-<li class="toc-h2"><a href="#h-2">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">要点</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-5">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

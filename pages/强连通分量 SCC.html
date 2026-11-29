@@ -166,7 +166,9 @@
     <article class="content"><h1>强连通分量 SCC</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>Tarjan 算法用一次 DFS，借助 DFS 序与"返祖能力"（low 数组）把有向图划分成极大强连通分量，总复杂度 $O(n+m)$。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>什么时候想到 SCC？当题目出现"哪些点互相可达""能否从任何点走到某类点""把环缩成一团后问题变简单"这类问法时，就该先求强连通分量。暴力做法是对每个点做一次可达性检查，O(nm) 必然超时，需要一次 DFS 完成整体划分。关键观察：在 DFS 树上，一个 SCC 表现为"子树里能绕回祖先的一团点"——判断一团点是否强连通，就看它们能否集体回到某个最高祖先。于是给每个点记两个量：dfn 是被访问到的时间戳，low 是"我及我的子树最远能回溯到多早的、仍在栈中的点"。如果子树怎么绕都回不到 dfn[u] 更早的点，u 就是所在 SCC 的最高点，此刻栈里恰好压着 u 之后入栈且尚未划走的点，一次弹栈正好收走整个分量。栈的作用可以类比候车室：点进站后先不定终点，直到发现"这批人再也回不到更早的站台"才整批发车。相比 Kosaraju 需要建反图跑两遍 DFS，Tarjan 一遍即可，且分量编号天然是逆拓扑序，后续缩点 DP 可以直接使用，这也是竞赛中首选它的原因。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>强连通：有向图中两点互相可达。强连通分量（SCC）是极大的强连通点集。</p>
 <p><strong>Tarjan 的关键量</strong>：
 - <code>dfn[u]</code>：DFS 到达 $u$ 的时间戳，进入后不变。
@@ -178,7 +180,12 @@
 - 指向已弹出点的边：忽略（该点属于已确定的 SCC，不可能与 $u$ 互相到达）。</p>
 <p>正确性直觉：栈中的点恰是"还有可能与当前点构成 SCC"的点；若 $u$ 的子树无论怎么绕都回不到比 <code>dfn[u]</code> 更早的点，则 $u$ 的子树中与 $u$ 互相可达的点恰好形成独立的 SCC。</p>
 <p>Tarjan 求 SCC 无需显式反图（这点与求双连通不同）， Kosaraju（两次 DFS + 反图）和 Gabow 也是可选替代，竞赛中最常用 Tarjan。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：Tarjan 算法每次弹栈取出的点集恰是一个极大强连通分量，且每个 SCC 恰被弹出一次。</p>
+<p>证明（不变量 + 反证法）分三步。引理 1（low 值不变量）：任一时刻 low[u] 等于 dfn[u] 与"u 的子树内的点经至多一条返祖/横叉边可达、且仍在栈中的点"的最小 dfn 二者的较小者。对三类边归纳验证：树边递归后取 low[v]，正确继承子树的全部绕回信息；指向栈中点 v 的非树边把 dfn[v] 并入；指向已弹出点的边忽略是正确的——反证，若 u 与已弹出的 v 互达，则弹出 v 所在 SCC 的时刻 u 必与 v 同 SCC 而一并弹出，与 u 尚在栈中矛盾。</p>
+<p>引理 2（栈内同分量性）：弹栈时栈中位于 u 之上的点都是 u 的后代，且未被任何更早的 SCC 根提前弹走。设 w 是其中任一点：若 w 所在 SCC 的根是某个真后代 r（dfn[r] &gt; dfn[u]），则 w 会在 r 处随其 SCC 提前弹出，与 w 仍在栈中矛盾；故 w 与 u 同属一个 SCC，加上 u 可达其全部后代，弹出的点集内部两两互达。</p>
+<p>极大性：low[u] = dfn[u] 说明 u 的子树中没有任何点能回到 dfn 更小且仍在栈中的点，即栈中 u 之下的点与该集合无双向通路，集合不可能再扩大。结论：每个弹栈块恰为一个极大 SCC。证毕。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -235,18 +242,36 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(n + m)$（每个点、每条边各处理一次）  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选讲：洛谷 P2341 受欢迎的牛</strong></p>
+<p><strong>题意</strong>：n 头牛、m 条单向喜欢关系（A→B 表示 A 喜欢 B）。一头牛"受欢迎"当且仅当被其余所有牛喜欢，求受欢迎的牛的数量。</p>
+<p><strong>样例手算</strong>：以 3 头牛、边 1→2、2→1、2→3 的小图为例。Tarjan 从 1 出发：dfn[1]=1 入栈；树边到 2，dfn[2]=2 入栈；2→1 是返祖边，low[2]=1；树边到 3，dfn[3]=3 入栈，3 无出边，low[3]=dfn[3]，在 3 处弹栈得 SCC{3}。回到 2：low[2] 与 low[3] 取 min 仍为 1；2 完成，low[2]=1 不等于 dfn[2]=2，不弹。回到 1：low[1]=min(1, low[2]=1)=1=dfn[1]，弹栈得 SCC{1,2}。缩点后 DAG 为分量 A={1,2} 指向分量 B={3}。B 出度为 0 且唯一，答案 = |B| = 1，即牛 3 受欢迎（1、2 都喜欢它；而 1、2 不被 3 喜欢，故不入选）。</p>
+<p><strong>建模与转化</strong>：同 SCC 内的牛两两互达即互相喜欢，整体缩成一个点；"被所有牛喜欢"等价于"缩点 DAG 上所有分量都能到达它"。一个分量要被所有点到达，必须出度为 0；而出度 0 的分量若有两个，二者互不可达，谁也覆盖不了对方，直接无解。</p>
+<p><strong>关键步骤</strong>：Tarjan 求 SCC 并记录 sccId；重扫原图统计每个分量的出度（同分量内部边跳过）；检查出度 0 的分量个数，恰有一个则答案为其大小，否则输出 0。</p>
+<p><strong>复杂度核算</strong>：Tarjan 与统计各 O(n+m)，总复杂度 O(n+m)，题目范围轻松通过。</p>
+<p><strong>易 WA 细节</strong>：出度 0 分量多于一个时必须输出 0，不是输出最大分量的大小；统计出度时不跳过 sccId[u]==sccId[v] 的内部边，会导致任何分量都有出度、判不出候选；答案是分量内的点数而非分量个数；重边不影响正确性。核心统计片段：</p>
+<pre><code class="language-cpp">for (int u = 1; u &lt;= n; u++)
+    for (int e = head[u]; e; e = nxt[e]) {
+        int v = to[e];
+        if (sccId[u] != sccId[v]) outDeg[sccId[u]]++;
+    }
+int ans = 0, zero = 0;
+for (int c = 1; c &lt;= sccCnt; c++)
+    if (!outDeg[c]) { zero++; ans = scc[c].size(); }
+printf(&quot;%d\n&quot;, zero == 1 ? ans : 0);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 B3609 【模板】强连通分量</li>
 <li>洛谷 P2812 校园网络（SCC 缩点后统计入度/出度）</li>
 <li>洛谷 P3387 【模板】缩点（Tarjan SCC + DAG DP）</li>
 <li>洛谷 P2341 受欢迎的牛（缩点 + 出度为 0 的分量）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>横叉边判断漏写 <code>inStk[v]</code>：对已弹出的点也去更新 <code>low</code>，得到错误的 SCC 划分。</li>
 <li>图不连通，忘记对每个未访问点调用 Tarjan。</li>
@@ -254,22 +279,25 @@ int main() {
 <li>需要缩点 DAG DP 时依赖"Tarjan 的 SCC 编号天然是反拓扑序（大编号指向小编号）"这一性质，若自己重新建图编号会失去该性质。</li>
 <li>递归深度过大时可能爆栈，需开大栈或改手写栈。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%BC%A9%E7%82%B9.html">缩点</a></li>
 <li><a class="wl" href="%E6%8B%93%E6%89%91%E6%8E%92%E5%BA%8F.html">拓扑排序</a></li>
 <li><a class="wl" href="%E5%8F%8C%E8%BF%9E%E9%80%9A%E5%88%86%E9%87%8F.html">双连通分量</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%8B%93%E6%89%91%E6%8E%92%E5%BA%8F.html"><span class="pager-label">← 上一页</span><span class="pager-title">拓扑排序</span></a><a class="pager-link next" href="%E5%8F%8C%E8%BF%9E%E9%80%9A%E5%88%86%E9%87%8F.html"><span class="pager-label">下一页 →</span><span class="pager-title">双连通分量</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

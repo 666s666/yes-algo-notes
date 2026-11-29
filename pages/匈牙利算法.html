@@ -166,7 +166,9 @@
     <article class="content"><h1>匈牙利算法</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>用"增广路"思想求二分图最大匹配——为左部每个点找右部搭档，被占了的搭档就试着让它的原配换人（递归让位）。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>什么时候想到匹配建模？看到"一组对象与另一组对象配对，每个对象至多配一个，只有部分配对允许"的结构，就是二分图匹配——像相亲配对：男女嘉宾各站一边，有好感才能牵线，一人同时只能牵一只手。怎么求最多能配多少对？直接贪心会出错：先来的人抢了好位置，后来的人可能全场无座。关键观察：后来者想坐的座位被占了，可以请原主人"挪一挪"——只要原主人有别的空位，或者能继续踢下一个人挪位，这条挪动链成立，配对总数就能净增一。这条"起点终点都空着、中间匹配边与非匹配边交替出现"的链就是增广路；沿它把两类边互换角色，恰好多得一对。于是算法成型：左部每人轮流入场找座，找不到就直接坐或发动让位链；所有人都试过一遍后不再有新配对，由增广路定理知此时已是最多。实现上要注意防让位链绕圈：每轮给右部点打访问标记，一个座位在一轮里只被试探一次，整体复杂度 O(nm)，对 1e3 到 1e4 规模的二分图完全够用。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>二分图匹配：选一组没有公共端点的边。最大匹配即边数最多的选法。</p>
 <p><strong>增广路定理</strong>：匹配 $M$ 是最大匹配，当且仅当不存在关于 $M$ 的增广路（起点终点都未匹配、交替经过非匹配边与匹配边的路径）。找到一条长为 $k$ 的增广路，把路径上边取反（匹配/非匹配互换），匹配数恰好 $+1$。</p>
 <p>匈牙利算法流程（对每个左部点 $u$）：
@@ -176,7 +178,14 @@
 4. 全部失败则 $u$ 找不到搭档。每轮开始记得清 <code>vis</code>（右部点本轮是否访问过）。</p>
 <p>正确性直觉：整个过程的本质就是在为 $u$ 找一条增广路；由增广路定理，每个点做一轮、每轮至多 +1，直到无增广路即得最大匹配。</p>
 <p>时间复杂度 $O(nm)$，对 $n, m \le 10^3 \sim 10^4$ 级别的二分图够用；更快的算法是 Hopcroft-Karp（$O(\sqrt{n} m)$），以及最大流建图（超级源汇，单位容量）。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题 1：沿一条增广路取反后，匹配数恰加 1 且仍是合法匹配（构造性证明）。
+长为 2k+1 的增广路上有 k 条匹配边、k+1 条非匹配边，取反即换边集合，匹配数 +1；增广路是简单路径，每个内部点恰连两条路内边，取反后恰剩一条匹配边，两端点各得一条，路外边不动，故新集合仍无公共端点。</p>
+<p>命题 2（增广路定理）：匹配 M 是最大匹配当且仅当不存在关于 M 的增广路。
+(⇐) 反证：若存在增广路 P，由命题 1，M⊕P（对称差）是比 M 多一条边的合法匹配，M 不是最大，矛盾。
+(⇒) 反证：设存在最大匹配 M<em> 满足 |M</em>| &gt; |M|。考察对称差 M⊕M<em>：其中每个点至多与一条 M 边和一条 M</em> 边相连，故各连通块要么是偶环（两类边交替绕圈，边数相等），要么是简单路径；路径两端的两条边属于同一个集合，且路径中边数多的那侧的两端点都未被另一侧匹配——即该路径是关于 M 的增广路（起点终点未被 M 匹配、交替出现两类边）。于是 M 存在增广路，与"不存在"矛盾。</p>
+<p>结论：算法从空匹配开始，每个左部点穷举所有可让位路径（vis 标记保证不重复试探右部点、不绕环），要么找到一条增广路使匹配数 +1，要么确认不存在以自己为起点的增广路。全部轮次结束后，任何未匹配左部点都无增广路，而已匹配点为起点的增广路不存在（增广路起点必须未匹配），由命题 2 当前匹配最大。证毕。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -218,17 +227,42 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(nm)$（每个左部点做一轮增广，每轮最多扫 $m$ 条边）  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选讲：洛谷 P3386 【模板】二分图最大匹配</strong></p>
+<p><strong>题意</strong>：给定左部 n 个点、右部 m 个点与 e 条"可行配对"边，求最大匹配数（有多少对能同时配成，且无公共端点）。</p>
+<p><strong>样例手算</strong>：以左部 {1,2,3}、右部 {a,b,c}、边 1-a、1-b、2-a、3-b、3-c 为例。第 1 轮 dfs(1)：试 a，a 空闲，match[a]=1，匹配数 1。第 2 轮 dfs(2)：试 a，a 已被 1 占，递归 dfs(1)：1 的邻居 a 已 vis 跳过，试 b，b 空闲，match[b]=1 成功——这就是一条增广路 2→a（匹配边）→1→b（非匹配边），取反后 match[a]=2、match[b]=1，匹配数 2，配对 {(2,a),(1,b)}。第 3 轮 dfs(3)：试 b，b 被 1 占，递归 dfs(1)：a、b 都已 vis，失败；回到 3 试 c，c 空闲，match[c]=3，匹配数 3。三对全员配成，手算与"让位链"直觉完全一致。</p>
+<p><strong>建模与转化</strong>：题目本身就是最大匹配定义——两组对象配对、一一对应、部分组合禁止，左部点逐一入座即可；无需额外转化，难点仅在识别"哪两个集合当左右部"。</p>
+<p><strong>关键步骤</strong>：只建左→右方向的边；对每个左部点先清 vis 再 dfs；dfs 中"右点空闲直接配、被占则让原配另找"两分支；用计数器累加成功轮数。</p>
+<p><strong>复杂度核算</strong>：每轮最多扫 e 条边，共 n 轮，时间 O(n·e)、空间 O(n+e)，模板规模（数百到数千）轻松通过。</p>
+<p><strong>易 WA 细节</strong>：每轮必须 memset(vis)，否则递归死循环或漏掉可行让位；matchR 的方向是"右部下标存左部点"，让位递归时用 matchR[v] 而不是自己维护的另一个数组；重边不影响正确性；读入时先分清题目给的哪一侧是左部。核心 dfs 与主循环：</p>
+<pre><code class="language-cpp">bool dfs(int u) {
+    for (int v : g[u]) {
+        if (vis[v]) continue;          // 本轮已试过的座位不再试
+        vis[v] = true;
+        if (matchR[v] == 0 || dfs(matchR[v])) {  // 空闲直配，被占让位
+            matchR[v] = u;
+            return true;
+        }
+    }
+    return false;
+}
+// 主循环：每人轮流入场
+for (int u = 1; u &lt;= nL; u++) {
+    memset(vis, 0, sizeof vis);
+    if (dfs(u)) ans++;
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3386 【模板】二分图最大匹配</li>
 <li>洛谷 P1129 [ZJOI2007] 矩阵游戏（转化为二分图完美匹配）</li>
 <li>棋盘放车/任务分配类建模题（行列、任务与时间段等天然二分结构）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>每轮增广前忘记 <code>memset(vis)</code>，DFS 死循环或漏配。</li>
 <li><code>matchR</code> 记录方向搞反（到底是"右-&gt;左"还是"左-&gt;右"），递归让位时取错下标。</li>
@@ -236,22 +270,25 @@ int main() {
 <li>二分图判定本身就错：图不是二分图（含奇环）时结果无意义；必要时先染色判二分。</li>
 <li>需要输出具体匹配方案时只用了一个计数变量，没保存左部匹配。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E5%9B%BE%E6%9C%80%E5%A4%A7%E5%8C%B9%E9%85%8D.html">二分图最大匹配</a></li>
 <li><a class="wl" href="%E6%9C%80%E5%B0%8F%E7%82%B9%E8%A6%86%E7%9B%96%E3%80%81%E6%9C%80%E5%A4%A7%E7%8B%AC%E7%AB%8B%E9%9B%86.html">最小点覆盖、最大独立集</a></li>
 <li><a class="wl" href="Dinic%20%E7%AE%97%E6%B3%95.html">Dinic 算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%BC%A9%E7%82%B9.html"><span class="pager-label">← 上一页</span><span class="pager-title">缩点</span></a><a class="pager-link next" href="%E4%BA%8C%E5%88%86%E5%9B%BE%E6%9C%80%E5%A4%A7%E5%8C%B9%E9%85%8D.html"><span class="pager-label">下一页 →</span><span class="pager-title">二分图最大匹配</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

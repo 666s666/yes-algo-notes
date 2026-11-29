@@ -166,7 +166,9 @@
     <article class="content"><h1>01 背包</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>n 个物品，每个物品"选或不选"各一次，在容量限制下求最大价值——最基础的背包模型，其他背包都是它的变形。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>背包问题最自然的暴力是给每个物品各分配"选/不选"，枚举全部 2^n 种组合逐一验算容量，n=30 就已经不可行。瓶颈在于枚举的是"完整方案"，而很多方案在看到前几件物品时就已经注定劣于别的方案。换个角度想：你正拿着第 i 件物品站在行李箱前，此刻"接下来怎么选"只取决于两件事——箱子还剩多少空间、前 i-1 件物品已经装出的最优结果；至于前面具体装了哪几件并不重要。重复子问题由此浮现："只考虑前 i 件、剩余容量 j"这个局面会被海量方案反复面对。于是定义 f[i][j] = 只考虑前 i 个物品、占用体积不超过 j 时的最大价值：每件物品面前只有选（占 w[i]、得 v[i]）与不选两个出口，f[i][j] = max(f[i-1][j], f[i-1][j-w[i]] + v[i])。由于 f[i][<em>] 只依赖 f[i-1][</em>]，数组可压成一维——代价是内层必须倒序枚举，这是 01 背包最容易被问到的一处细节。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态定义</strong>：<code>f[i][j]</code> 表示只考虑前 i 个物品、已用体积恰好不超过 j 时的最大价值。</li>
 <li><strong>转移方程</strong>：第 i 个物品不选或选：
@@ -174,7 +176,12 @@
 <li><strong>一维优化与倒序的原因</strong>：<code>f[i][j]</code> 只依赖上一层的 <code>f[i-1][j]</code> 和 <code>f[i-1][j-w]</code>，可用一维数组滚动。但若<strong>正序</strong>枚举 j，<code>f[j-w]</code> 已经在本轮（第 i 层）被更新过，等价于第 i 个物品被选了多次（变成完全背包）；<strong>倒序</strong>枚举 j 时，计算 <code>f[j]</code> 时 <code>f[j-w]</code> 尚未更新，仍是第 i-1 层的值，保证每个物品只选一次。</li>
 <li>恰好装满的问法：初始化 <code>f[0]=0</code>，其余为 <code>-inf</code>（求最大值），最后答案合法当且仅当 <code>f[V] &gt; -inf</code>。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：归纳法证明"一维倒序写法"与"二维写法"逐项等价。
+命题：处理第 i 个物品前，一维数组 f[] 恰等于二维表第 i-1 行；处理后恰等于第 i 行。
+证明：奠基：循环开始前 f[] 为初始值，对应第 0 行。归纳：设进入第 i 轮前对所有 j 有 f[j] = f[i-1][j]。倒序枚举 j 时，计算 f[j] 要读 f[j-w[i]]，而 j-w[i] &lt; j 且尚未在本轮被改写，其值仍是 f[i-1][j-w[i]]，故 f[j] ← max(f[i-1][j], f[i-1][j-w[i]] + v[i])，与二维转移完全一致。反证若正序枚举：算 f[j] 时 f[j-w[i]] 可能已被第 i 轮写入，相当于允许第 i 个物品被再次选取，模型退化成完全背包，与"每件至多一件"矛盾。
+结论：倒序保证 f'[j] 只依赖旧值，每个物品至多贡献一次；全部物品处理后 f[j] = f[n][j]，算法正确，时间 O(nV)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 const int N = 105, V = 1005;
@@ -190,24 +197,37 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(nV)  - 空间：O(V)（一维优化后）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1048 采药（01 背包裸题）。
+<strong>题意</strong>：总时间 T，M 株草药，第 i 株采下耗时 t[i]、价值 v[i]，在总时间不超过 T 的前提下选草药使价值最大，每株至多采一次。
+<strong>样例手算</strong>：T=70，草药为 (71,100)、(69,1)、(1,2)，f 初始全 0。处理草药 1 (71,100)：内层 j 从 70 倒序到 71，j &gt;= 71 才合法，本题 T=70 故一次都不执行，f 不变。处理草药 2 (69,1)：j=70 时 f[70]=max(0, f[1]+1)=1；j=69 时 f[69]=max(0, f[0]+1)=1；j&lt;69 不合法。处理草药 3 (1,2)：j=70 时 f[70]=max(1, f[69]+2)=max(1,3)=3；j=69 时 f[69]=max(1, f[68]+2)=2；j=68 时 f[68]=max(0, f[67]+2)=2，依此更小的 j 也被刷成 2。最终 f[70]=3，即选草药 2（69 分钟）加草药 3（1 分钟）正好用满 70 分钟，价值 1+2=3；草药 1 耗时 71 超过总时间，装不下。
+<strong>建模与转化</strong>：时间为容量 V，草药为物品，标准 01 背包求不超过容量的最大价值。
+<strong>关键转移步骤</strong>：f[j] = max(f[j], f[j-t[i]] + v[i])，内层必须倒序；循环条件 j &gt;= t[i] 自动跳过了耗时超过剩余时间的物品。
+<strong>复杂度核算</strong>：状态 M×T，时间 O(M·T)，空间 O(T)。
+<strong>易 WA 细节</strong>：P1048 输入顺序是先总时间后草药数；倒序枚举漏写会错成完全背包；若要求恰好装满则 f[0]=0 其余设为 -inf。</p>
+<pre><code class="language-cpp">for (int i = 1; i &lt;= m; i++)
+    for (int j = T; j &gt;= t[i]; j--)      // 倒序：保证 j-t[i] 仍是上一层的旧值
+        f[j] = max(f[j], f[j - t[i]] + v[i]);
+printf(&quot;%d\n&quot;, f[T]);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1048 采药（01 背包裸题）</li>
 <li>洛谷 P2871 Charm Bracelet（USACO 01 背包）</li>
 <li>变形：输出具体方案（记录转移来源/倒推）、求恰好装满的方案数（把 max 换成加法）、分组内物品互斥等</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><strong>正序枚举 j 是经典错误</strong>：会把 01 背包变成完全背包，物品被重复选取。</li>
 <li>求方案数时要取模，且初始化 <code>f[0]=1</code>。</li>
 <li>"恰好装满"与"不超过容量"初始化不同：前者非 0 位置为 <code>-inf</code>，后者全 0。</li>
 <li>读清容量与物品数的输入顺序（P1048 是先时间后草药数）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%AE%8C%E5%85%A8%E8%83%8C%E5%8C%85.html">完全背包</a></li>
 <li><a class="wl" href="%E5%A4%9A%E9%87%8D%E8%83%8C%E5%8C%85%EF%BC%88%E4%BA%8C%E8%BF%9B%E5%88%B6%E6%8B%86%E5%88%86%EF%BC%89.html">多重背包（二进制拆分）</a></li>
@@ -215,15 +235,18 @@ int main() {
 <li><a class="wl" href="%E4%BA%8C%E7%BB%B4%E8%B4%B9%E7%94%A8%E8%83%8C%E5%8C%85.html">二维费用背包</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%BA%BF%E6%80%A7%20DP.html"><span class="pager-label">← 上一页</span><span class="pager-title">线性 DP</span></a><a class="pager-link next" href="%E5%A4%9A%E9%87%8D%E8%83%8C%E5%8C%85%EF%BC%88%E4%BA%8C%E8%BF%9B%E5%88%B6%E6%8B%86%E5%88%86%EF%BC%89.html"><span class="pager-label">下一页 →</span><span class="pager-title">多重背包（二进制拆分）</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

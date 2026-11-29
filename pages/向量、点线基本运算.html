@@ -166,7 +166,9 @@
     <article class="content"><h1>向量、点线基本运算</h1>
 <div class="tagline"><span class="tag">算法/计算几何</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>计算几何的地基——用结构体封装点/向量，以点积、叉积、旋转为核心完成方向判定、点到线距离、线段相交等一切基本判定。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>本篇是概念工具集，"算法从哪来"值得想清楚。初学判断"点在直线哪一侧""线段是否相交"，最容易想到的是求角度再用 atan2 比较，但角度在跨 ±π 象限与接近共线时误差会被放大，精度极不可靠。关键观察：方向的判定本质上只需要"有向面积"的符号——两个向量张成的平行四边形，逆时针张成正、顺时针张成负，这一个量就把左右、共线三态全部编码。把解析几何里的直线方程、点到直线距离逐个翻译成叉积与点积的语言：距离 = 底乘高（叉积除以底长），垂足位置 = 点积符号，相交 = 跨立实验。生活类比：判断两个人在队伍中谁在左谁在右，不需要测出确切角度，只要看两人连线转过去是正着转还是反着转。于是全部基本判定收敛到两个 O(1) 函数 dot 与 cross，配上三态比较 cmp 与"能整数就整数"的原则，构成一切计算几何题的地基。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li>把平面上的点 $(x,y)$ 直接当作从原点出发的<strong>向量</strong>处理，一套代码同时服务点和向量。</li>
 <li><strong>点积</strong> <code>dot(A,B) = A.x*B.x + A.y*B.y</code>：衡量"同向程度"，用于求投影长度、判断夹角是锐角/直角/钝角（符号：正/零/负）。</li>
@@ -179,7 +181,11 @@
 <li>判断点是否在线段上用"叉积为 0（共线）且点积/坐标范围判定在线段包围盒内"，避免开方。</li>
 <li>坐标本可以取整时（网格、整数坐标）尽量用 <code>long long</code> 整数运算，彻底规避精度问题。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一：cross(A,B) &gt; 0 当且仅当 B 位于 A 的逆时针（左侧）方向。方法：几何推导。由向量叉积定义 cross(A,B) = |A| * |B| * sin(θ)，其中 θ 是 A 转向 B 的有向角（右手系，逆时针为正）；sin(θ) &gt; 0 等价于 θ 在 (0, π) 内，即 B 偏在 A 的逆时针一侧。代数展开 cross(A,B) = A.x<em>B.y - A.y</em>B.x 恰为两向量张成平行四边形的有向面积（二倍三角形面积），右手系下逆时针方向面积取正，与几何解释一致；等于 0 即共线（面积退化）。三态划分由此完备且无歧义。</p>
+<p>命题二：跨立实验判定线段相交正确。方法：等价转换。线段 ab 与 cd 规范相交等价于"a、b 位于直线 cd 两侧且 c、d 位于直线 ab 两侧"；点相对有向直线的方位由叉积符号给出（命题一），两侧即两叉积异号，写为 cmp(d1) * cmp(d2) &lt; 0。端点恰好落在对方线段上或共线重叠属于非规范相交，由 onSeg 的"共线 + 包围盒"补齐。</p>
+<p>结论：所有方向类判定都归约为叉积符号，配合三态比较即可稳定实现。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 using db = double;
@@ -237,16 +243,22 @@ P lineIntersect(const P&amp; a, const P&amp; b, const P&amp; c, const P&amp; d) 
     return a + (b - a) * t; // 参数式：P = a + t*(b-a)
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：全部为 $O(1)$ 运算  - 空间：$O(1)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P1356（按笔记标注：点线位置关系类判定，整数坐标）——以点到线段距离、线段相交判定为代表的基础题，考察本篇工具的正确套用。</p>
+<p><strong>样例手算</strong>：取整数小数据：线段 a=(0,0) 到 b=(2,0)，点 p=(1,1)。方向叉积 cross(b-a, p-a) = cross((2,0), (1,1)) = 2<em>1 - 0</em>1 = 2 &gt; 0，p 在直线 ab 左侧（上方）。垂足位置判定：dot(b-a, p-a) = 2<em>1 + 0</em>1 = 2 &gt; 0，p 不在 a 端外侧；再算 (a-b) = (-2,0)、(p-b) = (-1,1)，dot(a-b, p-b) = (-2)<em>(-1) + 0</em>1 = 2 &gt; 0，p 也不在 b 端外侧，故垂足落在线段内部，距离 = |cross(b-a, p-a)| / dist(a,b) = 2 / 2 = 1。若把 p 换成 (3,1)，则 dot(a-b, p-b) = (-2,0)·(1,1) = -2 &lt; 0，垂足越过 b 端，距离应改取 dist(b,p) = sqrt(2)，可见"垂足在外则取端点距离"分支的必要性。</p>
+<p><strong>建模与转化</strong>：整数坐标下全部用 long long 叉积，三态比较退化为与 0 的整数比较，零精度损失。</p>
+<p><strong>复杂度核算</strong>：全部 O(1)，读入量决定耗时。</p>
+<p><strong>易 WA 细节</strong>：整数叉积先乘后减，坐标到 1e9 级时必须 long long；叉积参数顺序决定方向语义，写前先定"a 到 b"的方向；线段相交要补齐端点接触与共线重叠两类非规范情形。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1356（点线位置关系类判定，整数坐标）——同类型：求点到线段距离、线段相交判定的基础题。</li>
 <li>类型：凸包、旋转卡壳、半平面交等题目的底层工具，务必单独练熟"跨立实验"手写。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>实数坐标直接写 <code>cross(...) == 0</code> 判共线——必须走 <code>cmp()</code>。</li>
 <li>用 <code>atan2</code> 求角度再比较方向，在跨 ±π 象限或接近共线时出错——统一用叉积符号。</li>
@@ -254,22 +266,25 @@ P lineIntersect(const P&amp; a, const P&amp; b, const P&amp; c, const P&amp; d) 
 <li>整数坐标叉积可能溢出 <code>int</code>，要用 <code>long long</code>。</li>
 <li>线段相交忘记处理"共线且部分重叠""端点接触"这类非规范相交。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%87%B8%E5%8C%85.html">凸包</a></li>
 <li><a class="wl" href="%E5%8D%8A%E5%B9%B3%E9%9D%A2%E4%BA%A4.html">半平面交</a></li>
 <li><a class="wl" href="%E5%A4%9A%E8%BE%B9%E5%BD%A2%E9%9D%A2%E7%A7%AF%E3%80%81%E7%82%B9%E5%9C%A8%E5%A4%9A%E8%BE%B9%E5%BD%A2%E5%86%85.html">多边形面积、点在多边形内</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="AC%20%E8%87%AA%E5%8A%A8%E6%9C%BA.html"><span class="pager-label">← 上一页</span><span class="pager-title">AC 自动机</span></a><a class="pager-link next" href="%E5%87%B8%E5%8C%85.html"><span class="pager-label">下一页 →</span><span class="pager-title">凸包</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

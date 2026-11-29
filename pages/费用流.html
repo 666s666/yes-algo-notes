@@ -166,7 +166,9 @@
     <article class="content"><h1>费用流</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>最小费用最大流（MCMF）在最大流的基础上给每条边加单位费用，用 SSP+SPFA 思路每次沿"费用最短的增广路"推流，直到推不出增广路或达到流量上限。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>怎么想到费用流？当题目在"能流多少"之上还问"花的代价最小"时——运输方案要运费最低、任务分配要人力成本最小、直接进货便宜补货贵——每条管道就多了一个单价属性，问题升级为最小费用最大流。直观策略是每一步都走"当前最便宜"的路：把费用当边权，在残留网络里求最短路，沿它推满瓶颈流量。为什么这种贪心不会错？关键在反向边带负费用——撤销一单位流等于把那份费用退回来，如果之前走了贵路，后续增广可以"反悔改道"，任何一步的短视都会被后续修正。这也解释了为什么找路必须用 SPFA 而不是 Dijkstra：反向边费用为负，图里存在负权边（想用 Dijkstra 就得先做 Johnson 势能重标号，即"原始对偶"做法）。建模时的常见信号：供需平衡（仓库运货、餐巾计划里脏餐巾送洗与新购并存）、带成本的一一配对（人做任务的代价矩阵）、"一单位流量经过某条边收一次费"，都可以套费用流；拆点技巧能把"先用后补、两种途径价格不同"也塞进同一张网。流程记忆成三步：SPFA 找最短费用路、沿路推瓶颈、正边减反向边加并累加"流量 × 单位费用"，重复到无路可走或达到需求流量为止。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>网络流基础上每条边多一个属性：单位费用 $cost$。一条路径的费用 = 流量 × 路上费用之和。常见目标是：<strong>流量最大前提下费用最小</strong>（MCMF），或"费用不超过预算时流量最大"。</p>
 <p><strong>SSP（Successive Shortest Paths）+ SPFA</strong>：
 1. 在残留网络上以费用为边权，用 SPFA（费用可负——反向边费用为负）求 $S \to T$ 的<strong>最短费用增广路</strong>。
@@ -177,7 +179,11 @@
 - 反向边费用取负——"撤销一单位流"退回一份费用，这是负权边的来源，因此必须用 SPFA 而不是 Dijkstra（可用 Johnson 重标号的 Dijkstra 优化，即"原始对偶"做法，竞赛常直接 SPFA）。
 - 想要"最大费用"把费用取反跑最小费用再取回即可。
 - 最大流跑满后再累计费用与"边推流边累加费用"结果一致，注意别重复计算。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题（SSP 最优性）：算法运行中每次增广后的流都是"该流量下费用最小的流"（最小 k 流），因此终止时得到最小费用最大流。
+证明（归纳法 + 交换论证）：归纳假设第 i 步后的流 f_i 是最小费用 i 流，此步残留网络最短增广路费用为 d_i。先注意 d_i &gt;= 0：若存在费用为负的增广路，沿它增广可得费用更小的 i 流，与 f_i 最优矛盾。第 i+1 步沿这条最短路增广得 f'，费用增量恰为 d_i × 单位流量。任取一个流量为 i+1 的流 g，考察差流 g - f_i（g 中多出的边减去 f_i 中多出的边）：它是流量为 1 的环流与增广路方向分量的组合，其中必含至少一条关于 f_i 的增广路；把 g 相对 f_i 的净增流量拆成若干条 f_i 的增广路，每条的费用都不小于当前最短费用 d_i（否则与 d_i 的最短性矛盾）。于是 cost(g) &gt;= cost(f_i) + d_i = cost(f')，即增广后的 f' 仍是最小费用 (i+1) 流，归纳成立。</p>
+<p>结论：终止时 SPFA 找不到增广路，由增广路定理（最大流最小割）当前流为最大流；又由归纳命题它是流量等于最大流的所有流中费用最小者，即最小费用最大流。反向边负费用的作用在证明中体现为"g 相对 f_i 的差分"要求增广路费用可比，负边保证反悔路径合法参与最短路计算。证毕。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -254,17 +260,37 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(F \cdot nm)$ 级别（$F$ 为最大流量；SSP 增广次数受流量与容量结构影响，SPFA 单次 $O(m)$ 带负权常数）  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选讲：洛谷 P3381 【模板】最小费用最大流</strong></p>
+<p><strong>题意</strong>：给定 n 个点、m 条边，每条边有容量 c 与单位费用 w，求从 S 到 T 的最大流，并在流量最大的前提下使总费用最小，输出"最大流量 最小费用"。</p>
+<p><strong>样例手算</strong>：以 4 点小网手算 SSP 全过程：S=1，T=4，边 1→2（容量 3，费用 1）、1→3（2, 3）、2→3（2, 1）、2→4（2, 4）、3→4（3, 1）。第 1 轮 SPFA：最短费用路 1→2→3→4，费用 1+1+1=3，瓶颈 min(3,2,3)=2，推 2，费用累计 2×3=6；此后 2→3 满、3→4 剩 1、1→2 剩 1。第 2 轮：最短路 1→3→4，费用 3+1=4，但瓶颈受 3→4 限制只剩 1，推 1，累计 6+4=10；3→4 满、1→3 剩 1。第 3 轮：普通路只剩 1→2→4（费用 5，1→2 剩 1），推 1，累计 15；1→2 满。第 4 轮最精彩：直接看 T 只剩 2→4 有容量，而从 1 出发的正边几乎全满——SPFA 却找到了路 1→3（费用 3）→反向边 3→2（负费用 -1）→2→4（费用 4），总费用 6，正是"反悔"机制：把第 1 轮走 2→3 的一单位流撤回改走 2→4。瓶颈 1，推 1，累计 15+6=21。第 5 轮无路，输出"5 21"。逐边核对费用：1→2 流 3 × 1、1→3 流 2 × 3、2→3 流 1 × 1、2→4 流 2 × 4、3→4 流 3 × 1，合计 3+6+1+8+3=21，与枚举所有最大流方案的最小值一致。</p>
+<p><strong>建模与转化</strong>：模板题即定义本身；实战中看到"最大流量 + 最小代价"双重目标就套 MCMF，把代价折算到每条边的单位费用上。</p>
+<p><strong>关键步骤</strong>：SPFA 以费用为边权（反向边费用取负）找最短费用路并记 preE；回溯求瓶颈；第二遍回溯更新正反边容量并按"瓶颈 × 沿路原边费用"累加费用；循环到 dis[T] 不可达。</p>
+<p><strong>复杂度核算</strong>：SPFA 单次 O(m)（带负权常数），增广次数与流量结构相关，整体 O(F·nm) 级别，模板数据规模轻松通过。</p>
+<p><strong>易 WA 细节</strong>：反向边费用忘取负是最隐蔽错误——当时不出错，等反向边被推流后结果才错；费用累加别写成"总流量 × 总费用"重复计算，要逐边"瓶颈 × 该边单位费用"；需求恰好 k 流时要提前终止循环；cap、cost、答案一律 long long。核心循环：</p>
+<pre><code class="language-cpp">while (spfa()) {
+    long long f = INF;
+    for (int v = T; v != S; v = to[preE[v] ^ 1])
+        f = min(f, cap[preE[v]]);            // 回溯求瓶颈
+    for (int v = T; v != S; v = to[preE[v] ^ 1]) {
+        cap[preE[v]]     -= f;
+        cap[preE[v] ^ 1] += f;
+        fee += f * cost[preE[v]];            // 逐边累加，勿重复计费
+    }
+    flow += f;
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3381 【模板】最小费用最大流</li>
 <li>洛谷 P1251 餐巾计划问题（费用流拆点建模经典）</li>
 <li>洛谷 P4015 运输问题 / P4014 分配问题（供需建模）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>反向边费用没有取负，费用累计错（反向边容量为 0 时不会立刻出错，等它被反向推流后结果才错，极隐蔽）。</li>
 <li>费用累计写了两次（既在 <code>fee += f * cost</code> 又最后按流量乘总费用），或漏乘流量。</li>
@@ -273,22 +299,25 @@ int main() {
 <li>边编号不从 1 开始导致 <code>^1</code> 配对错乱。</li>
 <li><code>cap</code>/<code>cost</code>/答案未用 <code>long long</code> 溢出。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="Dinic%20%E7%AE%97%E6%B3%95.html">Dinic 算法</a></li>
 <li><a class="wl" href="EK%20%E7%AE%97%E6%B3%95.html">EK 算法</a></li>
 <li><a class="wl" href="SPFA.html">SPFA</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="Dinic%20%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">Dinic 算法</span></a><a class="pager-link next" href="%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97.html"><span class="pager-label">下一页 →</span><span class="pager-title">栈与队列</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

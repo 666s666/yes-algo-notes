@@ -166,7 +166,9 @@
     <article class="content"><h1>埃氏筛、线性筛</h1>
 <div class="tagline"><span class="tag">算法/数论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>埃氏筛用质数的倍数标记合数（O(n log log n)），线性筛（欧拉筛）保证每个合数只被最小质因子筛一次，做到 O(n)。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>要判断 1 到 n 里哪些是质数，逐个试除是 O(n·√n)，n 到千万级就彻底跑不动了。换个视角：与其"验证每个数是不是质数"，不如"用已知的质数把合数提前划掉"——这就是筛法思想，像过筛沙子：留下的是质数，从孔眼（质数的倍数）漏下去的是合数。埃拉托斯特尼筛从每个质数 p 出发划掉 p 的所有倍数，后来发现从 p² 起划就够用，因为更小的倍数早已被更小的质数划过。但埃氏筛仍会重复劳动：12 既被 2 划又被 3 划。欧拉进一步观察：每个合数都有唯一的最小质因子，若强制"每个合数只能被它的最小质因子划掉一次"，重复全部消失，总操作数与 n 同阶，这就是线性筛（欧拉筛）。它的额外红利是：i 与最小质因子的配对信息还能顺推欧拉函数、最小质因子表、约数个数、莫比乌斯函数等，是数论题的万能预处理。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>埃氏筛</strong>：从 2 开始，每遇到一个质数 p，就把 p², p²+p, ... 全部标记为合数。未标记的即为质数。</li>
 <li><strong>线性筛</strong>：每个合数 x 由它的<strong>最小质因子</strong> p 筛掉，即 <code>x = p * i</code>，其中 i 的最小质因子 ≥ p。</li>
@@ -174,7 +176,13 @@
 <li>线性筛还能顺带求出：欧拉函数 φ、最小质因子、约数个数、莫比乌斯函数等积性函数。</li>
 <li>直觉：埃氏筛中 12 会被 2 和 3 各筛一次造成重复；线性筛强制"只能由最小质因子筛"，消除重复。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一（埃氏筛）：结束时 vis[x] 为真当且仅当 x 是合数。
+证明（构造性）：若 x 是合数，设其最小质因子为 p，则 x = p·m 且 m ≥ p，外层枚举到质数 p 时起点 p² ≤ x，x 必被标记；若 x 是质数，任何更小质数的倍数都不等于 x，vis[x] 保持为假。从 p² 开始不漏，是因为 p·k（k &lt; p）的最小质因子小于 p，早已被划掉。
+命题二（线性筛）：每个合数 x 恰好被筛一次，且由其最小质因子 p 筛掉。
+证明（构造 + 归纳）：线性筛标记 x = i·pri[j] 时，必有 pri[j] 不超过 i 的最小质因子（否则内层早已 break），故 pri[j] 正是 x 的最小质因子，不漏；又因 i % pri[j] == 0 时立即 break，i 不会再与更大的质数相乘，而其他分解 x = i'·p'（i' &gt; i）在枚举 i' 时同样只乘到自己的最小质因子，故 x 不会被第二次标记，不重。外层每个 i 的内层循环在 break 处截止，所有内层总次数为 O(n)。
+结论：两种筛法均不漏不重；线性筛把埃氏筛的重复标记完全消除，达到严格 O(n)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 typedef long long ll;
 const int N = 1e7 + 5;
@@ -204,39 +212,59 @@ void sieve_linear(int n) {
     }
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：埃氏筛 O(n log log n)；线性筛 O(n)  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3383（【模板】线性筛素数）。
+<strong>题意</strong>：给定 n 和 q，先求出 1..n 中全部质数按从小到大排列，再回答 q 个询问：第 k 小的质数是多少。
+<strong>样例手算</strong>：n=100, q=5，询问 k=1..5。手推线性筛前几步：i=2：2 入质数表，标记 2×2=4，因 2%2==0 立即 break；i=3：3 入表，标记 3×2=6，3%2≠0 继续，标记 3×3=9 后 break；i=4：非质数，标记 4×2=8 后 break；i=5：5 入表，标记 10、15、25 后 break；i=6：标记 12 后 break……照此推进，质数表为 2,3,5,7,11,13,…。于是第 1~5 小质数依次为 2、3、5、7、11，与样例输出一致。注意 6 = 3×2 只在 i=3、j=1 时被标记一次（2 是 6 的最小质因子），轮到 i=6 时它早已被标记，不再重复。
+<strong>建模与转化</strong>：本质是"一次预处理 + O(1) 离线回答"：筛一遍把质数存进数组 pri，每个询问直接读 pri[k]，避免每个询问单独判质数。
+<strong>关键步骤</strong>：调用线性筛得到 cnt 与 pri 数组；读入每个 k，直接输出 pri[k]。
+<strong>复杂度核算</strong>：筛为 O(n)，q 个询问各 O(1)，总计 O(n + q)；空间 O(n)。n 上到 1e8 时注意内存（bool 数组约 100MB 边界，必要时换 bitset）。
+<strong>易 WA 细节</strong>：<code>i * pri[j] &lt;= n</code> 的乘积用 long long 比较，防 int 溢出；break 必须写在标记之后——若先 break，i=3 时就标不到 6；询问的 k 可能很多，务必整体读入一次性回答，不要每问重新筛一遍。</p>
+<pre><code class="language-cpp">for (int i = 2; i &lt;= n; i++) {
+    if (!vis[i]) pri[++cnt] = i;
+    for (int j = 1; j &lt;= cnt &amp;&amp; 1ll*i*pri[j] &lt;= n; j++) {
+        vis[i*pri[j]] = true;          // 先标记
+        if (i % pri[j] == 0) break;    // 后 break
+    }
+}
+// 每个询问：printf(&quot;%d\n&quot;, pri[k]);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3383（【模板】线性筛素数）</li>
 <li>洛谷 P2158（仪仗队，需配合欧拉函数）</li>
 <li>洛谷 P1217（回文质数）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>埃氏筛内层起点写 <code>i * i</code> 时乘法溢出：用 <code>1ll * i * i</code>。</li>
 <li>线性筛的 <code>break</code> 条件必须放在标记之后：先 <code>vis[i*pri[j]]=true</code> 再判断 <code>i % pri[j] == 0</code>。</li>
 <li><code>i * pri[j] &lt;= n</code> 也可能溢出 int（n 大时），用 long long 比较。</li>
 <li>区间筛（筛 [L, R] 内质数，R 很大 L-R 较小）需用 [2, √R] 的质数去筛区间，注意 R 高达 1e12 时要用数组偏移。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="GCD%E3%80%81LCM.html">GCD、LCM</a></li>
 <li><a class="wl" href="%E6%AC%A7%E6%8B%89%E5%87%BD%E6%95%B0%E3%80%81%E6%AC%A7%E6%8B%89%E5%AE%9A%E7%90%86.html">欧拉函数、欧拉定理</a></li>
 <li><a class="wl" href="%E4%B9%98%E6%B3%95%E9%80%86%E5%85%83.html">乘法逆元</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="GCD%E3%80%81LCM.html"><span class="pager-label">← 上一页</span><span class="pager-title">GCD、LCM</span></a><a class="pager-link next" href="%E5%BF%AB%E9%80%9F%E5%B9%82%E3%80%81%E9%BE%9F%E9%80%9F%E4%B9%98.html"><span class="pager-label">下一页 →</span><span class="pager-title">快速幂、龟速乘</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

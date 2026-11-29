@@ -166,14 +166,20 @@
     <article class="content"><h1>KMP 算法</h1>
 <div class="tagline"><span class="tag">算法/字符串</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>利用 next（失配）数组在线性时间内完成单模式串匹配，失配时利用模式串自身的最长相等前后缀信息回退，避免主串指针回溯。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>暴力匹配的瓶颈在于"每次失配都从零开始"：主串指针回退一位，模式串从头比较，大量已经匹配到的信息被白白扔掉。关键观察是：失配那一刻，主串中已经匹配过的部分必然是模式串的一段前缀，而"一个串自己的前缀结构"只有它自己最清楚——完全可以预处理成表。生活类比：听写时拼错一个词，我们不会把整句话从头再念，而是退回到上一个还能自然接上的位置继续念。KMP 把"退到哪"量化成 next 数组：记录模式串每个前缀的最长相等前后缀长度。失配时查表，把模式串滑到那个相等前缀重新对齐，主串指针全程不回退。更妙的是，求 next 本身不需要额外发明算法——把模式串对模式串错开一位做一次匹配即可，于是"构建失配表"与"用失配表"是同一个过程。整条思路没有跳跃式灵感，只靠"复用已匹配信息"这一条观察，就把 O(nm) 的朴素做法压到了 O(n + m)。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>KMP 要解决的问题是：在文本串 <code>s</code> 中查找模式串 <code>t</code> 的所有出现位置。</p>
 <p>朴素匹配的痛点：每次失配都把主串指针 <code>i</code> 往回挪一位重新比较，复杂度 <code>O(nm)</code>。KMP 的关键观察是——<strong>失配时，已经匹配过的部分是模式串的前缀，模式串自己最清楚它的前缀里有哪些信息可以复用</strong>。</p>
 <p><strong>next 数组的定义</strong>：<code>nxt[i]</code> 表示子串 <code>t[0..i]</code> 的<strong>最长相等真前后缀</strong>的长度（即最大的 <code>k &lt; i+1</code> 使得 <code>t[0..k-1] == t[i-k+1..i]</code>）。例如 <code>ababa</code> 的 next 值是 <code>a b a b a -&gt; 0 0 1 2 3</code>。</p>
 <p><strong>失配跳转的直觉</strong>：设当前匹配到 <code>s[i]</code> 与 <code>t[j]</code> 失配（前 <code>j</code> 个字符已匹配）。已匹配部分 <code>s[i-j..i-1] == t[0..j-1]</code>，若 <code>t[0..j-1]</code> 有长度为 <code>k</code> 的相等前后缀，则主串中 <code>s[i-k..i-1]</code> 恰好等于 <code>t[0..k-1]</code>，可以直接让 <code>j</code> 跳到 <code>k</code> 继续比较 <code>s[i]</code> 与 <code>t[k]</code>——<strong>主串指针 <code>i</code> 从不回退</strong>。</p>
 <p><strong>求 next 的过程本身就是 KMP 匹配</strong>：把模式串对模式串自己匹配（从第 2 个字符开始），因此构建 next 数组也是线性时间。</p>
 <p><strong>复杂度为何线性</strong>：主串指针 <code>i</code> 只增不减，共前进 <code>n</code> 次；<code>j</code> 每次跳转至少减少 1，而 <code>j</code> 的总增加量不超过 <code>n</code>（每次匹配成功才 +1），所以跳转总次数也是 <code>O(n)</code>。这是典型的"均摊"论证。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一：nxt[i] 等于 t[0..i] 的最长真 border（相等真前后缀）长度。方法：归纳法。构建到位置 i 时，若 t[i] == t[j]，由归纳保证 t[0..j-1] 是 t[0..i-1] 的最长真 border，再配上末位相等即得长度 j+1 的 border；若失配，则跳到 nxt[j-1] = k，它给出"次长 border"：由 border 的定义，t[0..k-1] 仍是 t[0..i-1] 的后缀。关键引理是 border 链性质——一个串的所有真 border 按长度递减排成一条链，且每个 border 的最长真 border 恰是链上的下一个元素，因此逐次跳转不会跳过任何候选长度，最终停下的 j 就是最大者。</p>
+<p>命题二：KMP 不漏解。方法：反证法。设模式串在主串位置 p 出现但未被报告。主串指针 i 单调前进，扫到 p+m-1 时若对齐长度 j 达到 m 必然报告；跳转沿 border 链从最长候选逐级降级，若某个更短对齐能延伸成功而最长候选被淘汰，则由"短候选都是已匹配段的后缀"可知最长候选也能延伸（前缀匹配是单调传递的），矛盾。故每次回退只淘汰不可能成功的候选，所有出现位置最终都被枚举。</p>
+<p>结论：KMP 输出与暴力逐位枚举完全一致；配合 j 增加总量不超过 n 的均摊分析，时间为 O(n + m)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -217,39 +223,144 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：预处理 <code>O(m)</code>，匹配 <code>O(n)</code>，总计 <code>O(n + m)</code>  - 空间：<code>O(m)</code>（next 数组）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P3375【模板】KMP 字符串匹配。给定文本串 s 与模式串 t，先按从 1 开始的编号输出 t 在 s 中的所有出现位置（重叠出现也要算），再输出 t 的 next 数组。</p>
+<p><strong>样例手算</strong>：样例输入 s = ABABABC，t = ABA。先逐位算 next：</p>
+<table>
+<thead>
+<tr>
+<th>i</th>
+<th>t[i]</th>
+<th>过程</th>
+<th>nxt[i]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>A</td>
+<td>单字符无真前后缀</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>B</td>
+<td>与 t[0]=A 失配，j=0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>A</td>
+<td>与 t[0]=A 相等，j 变 1</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>再模拟主串匹配（j 为当前已匹配长度）：</p>
+<table>
+<thead>
+<tr>
+<th>i</th>
+<th>s[i]</th>
+<th>动作</th>
+<th>j</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>A</td>
+<td>匹配 t[0]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>B</td>
+<td>匹配 t[1]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>2</td>
+<td>A</td>
+<td>匹配 t[2]，j==m，报告起点 i-3+1=0（第 1 位），j=nxt[2]=1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>B</td>
+<td>匹配 t[1]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>A</td>
+<td>匹配 t[2]，j==m，报告起点 2（第 3 位），j=1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>5</td>
+<td>B</td>
+<td>匹配 t[1]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>6</td>
+<td>C</td>
+<td>与 t[2] 失配，跳 j=nxt[1]=0，再与 t[0] 失配</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>输出 1、3 与 <code>0 0 1</code>，与样例输出一致。</p>
+<p><strong>建模与转化</strong>：单文本串 + 单模式串，直接套 KMP；next 数组本身就是额外要求输出的副产品。</p>
+<p><strong>关键步骤</strong>：先构建 next，再线性扫描 s，j 到达 m 时记录起点并回跳以支持重叠出现：</p>
+<pre><code class="language-cpp">for (int i = 0, j = 0; i &lt; (int)s.size(); i++) {
+    while (j &amp;&amp; s[i] != t[j]) j = nxt[j - 1];
+    if (s[i] == t[j]) j++;
+    if (j == (int)t.size()) {
+        cout &lt;&lt; i - (int)t.size() + 2 &lt;&lt; &quot;\n&quot;; // 1 下标
+        j = nxt[j - 1];
+    }
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：建 next O(m)，匹配 O(n)，总计 O(n + m)；本题 n、m 上限 1e6，轻松通过。</p>
+<p><strong>易 WA 细节</strong>：输出位置必须从 1 开始（记录起点后 +1）；j==m 后必须令 j = nxt[m-1]，否则在 <code>AAAAA</code> 中找 <code>AAA</code> 只会报告一次，重叠出现全丢；next 数组要逐位输出 m 个值；下标从 0 的写法跳转是 nxt[j-1]，从 1 的写法是 nxt[j]，两套约定绝不能混用。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3375【模板】KMP 字符串匹配</li>
 <li>洛谷 P4391 无线传输（利用 next 数组求最短循环节）</li>
 <li>类型：求字符串周期 / 循环节（<code>n - nxt[n-1]</code> 为最小循环节长度）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>next 数组下标从 0 开始时，跳转写 <code>j = nxt[j - 1]</code> 而不是 <code>nxt[j]</code>；有的写法（下标从 1 开始）是 <code>nxt[i+1]</code>，混用两套约定极易出错。</li>
 <li>输出位置时注意题目要求从 0 还是从 1 开始。</li>
 <li>找到一次完整匹配后要 <code>j = nxt[m - 1]</code> 才能继续找重叠的出现（如 <code>aaa</code> 中找 <code>aa</code>），漏掉会丢解。</li>
 <li>求最小循环节时：若 <code>n % (n - nxt[n-1]) == 0</code> 则最小循环节长度为 <code>n - nxt[n-1]</code>，需单独处理整除判断。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%93%88%E5%B8%8C.html">字符串哈希</a></li>
 <li><a class="wl" href="AC%20%E8%87%AA%E5%8A%A8%E6%9C%BA.html">AC 自动机</a></li>
 <li><a class="wl" href="%E5%90%8E%E7%BC%80%E6%95%B0%E7%BB%84.html">后缀数组</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%90%8E%E7%BC%80%E6%95%B0%E7%BB%84.html"><span class="pager-label">← 上一页</span><span class="pager-title">后缀数组</span></a><a class="pager-link next" href="%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%93%88%E5%B8%8C.html"><span class="pager-label">下一页 →</span><span class="pager-title">字符串哈希</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

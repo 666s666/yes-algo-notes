@@ -166,7 +166,9 @@
     <article class="content"><h1>乘法逆元</h1>
 <div class="tagline"><span class="tag">算法/数论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>逆元 x 满足 a·x ≡ 1 (mod p)，使模意义下的"除法"变成"乘逆元"；质数模用费马小定理，一般用 exgcd，批量用 O(n) 线性递推。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>模意义下的算术里，加、减、乘都好办（先算后取模即可），唯独"除法"卡壳：想算 a/b mod p，b 又大得无法直接除。类比钟表世界：数值走到 p 就归零，"除以 b"等价于"乘上某个能抵消 b 的数"——若存在 x 使 b·x ≡ 1 (mod p)，x 就是 b 在钟表世界的"倒数"，称为逆元，于是 a/b 变成 a·x。核心问题变成：这个倒数什么时候存在、怎么求？由裴蜀定理，b·x ≡ 1 (mod p) 等价于方程 b·x + p·y = 1 有整数解，而这恰好要求 gcd(b,p) = 1——"互质才有倒数"，与有理数里"0 没有倒数"遥相呼应。求法按场景选择：单点且 p 为质数，用费马小定理得 x = b^(p-2)；p 不是质数，用 exgcd 解线性同余方程；要 1..n 全部逆元（组合数预处理常如此），则用 O(n) 线性递推——它借恒等式 p = ⌊p/i⌋·i + (p mod i) 把 inv[i] 挂到更小的 inv[p mod i] 上，从小到大一路推完。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>定义</strong>：a 在模 p 下存在逆元 ⟺ gcd(a, p) = 1。</li>
 <li><strong>三种求法</strong>：</li>
@@ -178,7 +180,15 @@
 </li>
 <li>批量求 1~n 的逆元用线性递推；批量求任意数组前缀积的逆元可先求逆元数组或用"前缀积 + 单个逆元回退"技巧。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一：a 在模 p 下存在逆元 ⟺ gcd(a,p) = 1。
+证明（裴蜀定理直接应用）：a·x ≡ 1 (mod p) 等价于存在整数 y 使 a·x + p·y = 1，而由裴蜀定理该方程有解当且仅当 gcd(a,p) 整除 1，即 gcd(a,p) = 1。exgcd 求出的 x 规范化后就是逆元。
+命题二：p 为质数且 p 不整除 a 时，a^(p-2) 是 a 的逆元。
+证明：由费马小定理 a^(p-1) ≡ 1 (mod p)，而 a·a^(p-2) = a^(p-1) ≡ 1 (mod p)，按逆元定义 a^(p-2) 合法。
+命题三：p 为质数时 inv[i] = (p - p/i)·inv[p mod i] mod p 正确。
+证明（同余性质推导 + 归纳）：恒等式 p = ⌊p/i⌋·i + (p mod i) 两边取模得 ⌊p/i⌋·i + (p mod i) ≡ 0 (mod p)。同乘 i 的逆元与 inv[p mod i]（注意 0 &lt; p mod i &lt; i，其逆元由归纳假设已求出）得 ⌊p/i⌋·inv[p mod i] + i^(-1) ≡ 0 (mod p)，移项即 inv[i] ≡ -⌊p/i⌋·inv[p mod i] (mod p)，用 p - p/i 消去负号即递推式。
+结论：三种方法给出的数都满足 a·inv(a) ≡ 1 (mod p)；线性递推按"小下标推大下标"归纳成立，O(n) 建出全表。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 typedef long long ll;
 
@@ -204,17 +214,29 @@ void init_inv(int n, ll p) {
         inv[i] = (p - p / i) * inv[p % i] % p;   // 注意 p - p/i 防止出现负数
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：费马/exgcd 单点 O(log p)；线性递推 O(n)  - 空间：O(1) / O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3811（【模板】乘法逆元，线性递推）。
+<strong>题意</strong>：给定 n、p（p 为质数），输出 1..n 中每个数在模 p 意义下的乘法逆元。
+<strong>样例手算</strong>：n=10, p=13，逐项递推（关键在 p mod i 落回更小下标）：inv[1]=1；inv[2]=(13-6)·inv[1]=7；inv[3]=(13-4)·inv[1]=9；inv[4]=(13-3)·inv[1]=10；inv[5]=(13-2)·inv[13%5=3]=11·9=99≡8 (mod 13)；inv[6]=(13-2)·inv[1]=11；inv[7]=(13-1)·inv[13%7=6]=12·11=132≡2；inv[8]=(13-1)·inv[5]=12·8=96≡5；inv[9]=(13-1)·inv[4]=12·10=120≡3；inv[10]=(13-1)·inv[3]=12·9=108≡4。抽查：7×2=14≡1、9×3=27≡1、10×4=40≡1 (mod 13)，全部互为逆元，与样例输出 1,7,9,10,8,11,2,5,3,4 一致。
+<strong>建模与转化</strong>：n 达 3×10^6，若每个数单独跑快速幂是 O(n log p)，必然超时；观察 p = ⌊p/i⌋·i + (p mod i) 中 p mod i &lt; i，把大逆元挂到小逆元上，得到线性递推。
+<strong>关键步骤</strong>：inv[1]=1 初始化；i 从 2 到 n 执行递推式；逐行输出。
+<strong>复杂度核算</strong>：时间 O(n)，空间 O(n)；对比快速幂逐个求的 O(n log p)，n=3e6 时差距悬殊。
+<strong>易 WA 细节</strong>：(p - p/i) 不能写成 -p/i 取模，负数取模在 C++ 里结果为负，必须先加 p；中间乘法用 long long——两项都小于 p，乘积可达 p² 量级；不要漏掉 inv[1]=1（1 的逆元是 1，不是 0）；输出格式是每行一个数，行序即 1..n。</p>
+<pre><code class="language-cpp">inv[1] = 1;
+for (int i = 2; i &lt;= n; i++)
+    inv[i] = (p - p / i) * inv[p % i] % p;  // p mod i &lt; i，小表推大表
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3811（【模板】乘法逆元，线性递推）</li>
 <li>洛谷 P2613（有理数取余，边乘边取模求逆元）</li>
 <li>洛谷 P5491（【模板】二次剩余，需逆元配合）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>模数 p 为 1e9 级时中间乘法必须用 long long；线性递推中 <code>(p - p/i)</code> 防负数。</li>
 <li>费马小定理求逆元要求 <strong>p 是质数</strong>且 a ≠ 0 (mod p)；p 非质数时该式不成立。</li>
@@ -222,22 +244,25 @@ void init_inv(int n, ll p) {
 <li>逆元含义：a/b (mod p) = a * inv(b) (mod p)，别把 inv(b) 当成 b^(p-1)。</li>
 <li>阶乘逆元技巧：先线性求出所有阶乘，再用快速幂求 inv(fact[n])，倒推 <code>invf[i] = invf[i+1] * (i+1) % p</code>。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E8%B4%B9%E9%A9%AC%E5%B0%8F%E5%AE%9A%E7%90%86.html">费马小定理</a></li>
 <li><a class="wl" href="%E6%89%A9%E5%B1%95%E6%AC%A7%E5%87%A0%E9%87%8C%E5%BE%97%20exgcd.html">扩展欧几里得 exgcd</a></li>
 <li><a class="wl" href="%E7%BB%84%E5%90%88%E6%95%B0%E3%80%81%E9%98%B6%E4%B9%98%E9%A2%84%E5%A4%84%E7%90%86.html">组合数、阶乘预处理</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%89%A9%E5%B1%95%E6%AC%A7%E5%87%A0%E9%87%8C%E5%BE%97%20exgcd.html"><span class="pager-label">← 上一页</span><span class="pager-title">扩展欧几里得 exgcd</span></a><a class="pager-link next" href="%E6%AC%A7%E6%8B%89%E5%87%BD%E6%95%B0%E3%80%81%E6%AC%A7%E6%8B%89%E5%AE%9A%E7%90%86.html"><span class="pager-label">下一页 →</span><span class="pager-title">欧拉函数、欧拉定理</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

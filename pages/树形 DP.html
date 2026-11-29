@@ -166,7 +166,9 @@
     <article class="content"><h1>树形 DP</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>在树上做 DP，状态挂在节点上，转移通过"由子节点合并到父节点"的 DFS 完成，是无环依赖结构的天然 DP 场景。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>"没有上司的舞会"的暴力很直接：每个职员选/不选，共 2^n 种名单，逐一检查"直接上下级不得同时出席"再统计快乐值，n=30 就爆炸。瓶颈是枚举"完整名单"。观察公司组织结构：它是一棵树，职员 u 是否出席的影响是局部的——只直接约束他的直属下属，而各直属下属分别带着互不相交的子树，子树之间没有任何边相连。这像各部门先自行确定最优出席名单（分"经理出席 / 经理不出席"两种口径向总部汇报），总部只需把各部门的口径拼接起来。于是状态挂到节点上：f[u][1] = 以 u 为根的子树中 u 出席时的最大快乐值，f[u][0] = u 不出席时的最大值。转移在 DFS 回溯时逐子树合并：u 出席则每个孩子子树只能取 f[v][0]，u 不出席则每棵子树自由取 max(f[v][0], f[v][1])。树的无环性保证了"从叶子到根"的处理顺序天然合法，这正是树形 DP 比一般图上 DP 简单的根源。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态定义</strong>：<code>f[u][0/1]</code> 一类——如"以 u 为根的子树中，u 不选 / 选 时的最大价值"。</li>
 <li><strong>转移方程</strong>（经典"没有上司的舞会"）：</li>
@@ -176,7 +178,12 @@
 <li><strong>正确性直觉</strong>：子树之间互不影响，父节点的决策只通过"允许/禁止子节点取某状态"耦合各子树，因此逐子树合并即可保证最优子结构。</li>
 <li><strong>常见形态</strong>：背包型树形 DP（如选课：<code>f[u][j] = max(f[u][j], f[u][j-k] + f[v][k])</code>，合并子树时按容量倒序）、换根 DP（先算以 1 为根的答案，再二次 DFS 把根换到每个节点）、直径型（维护每个点到子树内最深叶子）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：自底向上的归纳法（最优子结构 + 无后效性）。
+命题：对每个节点 u，f[u][1] 与 f[u][0] 分别等于"u 选 / 不选"约束下，u 的子树能取得的最大快乐值。
+证明：奠基：叶节点没有下属，f[u][1] = happy[u]、f[u][0] = 0 显然正确。归纳：设 u 所有孩子的 f 值正确。u 选时，直接下属全部不能选，各孩子子树是相互独立的子问题（树中子树之间无边相连），由归纳假设每棵子树最优为 f[v][0]，求和即得；u 不选时，各子树互不影响、自由决策，每棵取 max(f[v][0], f[v][1])。反证：若某棵子树在对应约束下存在更优取值，替换后整体更优，与转移式的求和/取 max 结构矛盾。无后效性：祖先的决策只通过"u 选或不选"这一状态影响子树，子树内部不再受其他耦合约束。
+结论：max(f[root][0], f[root][1]) 即全局最优，一次后序 DFS，时间 O(n)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 const int N = 6005;
@@ -215,17 +222,34 @@ int main() {
 //     for (int k = 0; k &lt; j; k++)
 //         f[u][j] = max(f[u][j], f[u][j - k] + f[v][k]);
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：普通树形 DP O(n)；树上背包 O(n·m) 或 O(n²)（与合并方式有关）  - 空间：O(n)（树上背包另计状态维）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1352 没有上司的舞会（树形 DP 入门）。
+<strong>题意</strong>：n 个职员构成一棵上下级树，每人有快乐指数；若某职员参加舞会，其直接上司不能参加（反之不限制），求参加者快乐指数总和的最大值。
+<strong>样例手算</strong>：n=7，快乐值全为 1；关系"1 3 / 2 3 / 6 4 / 7 4 / 4 5 / 5 3"表示前者是后者的直接下属，得树：根 3，孩子 1、2、5；5 的孩子 4；4 的孩子 6、7。自底向上：叶 1,2,6,7 的 f[x][1]=1、f[x][0]=0；节点 4：f[4][1] = 1 + f[6][0] + f[7][0] = 1，f[4][0] = max(0,1) + max(0,1) = 2；节点 5：f[5][1] = 1 + f[4][0] = 3，f[5][0] = max(f[4][0], f[4][1]) = 2；根 3：f[3][1] = 1 + f[1][0] + f[2][0] + f[5][0] = 1+0+0+2 = 3，f[3][0] = max(f[1][0],f[1][1]) + max(f[2][0],f[2][1]) + max(f[5][0],f[5][1]) = 1+1+3 = 5。答案 max(3, 5) = 5，对应名单 {1, 2, 5, 6, 7}——注意 5 出席时其孙辈 6、7 仍可出席，这正是 f[u][0] 要对每个孩子取 max 的原因。
+<strong>建模与转化</strong>：按"v 的上司是 u"建有向树，标记 hasFa 找根（本题根为 3）；状态 f[u][0/1]，后序 DFS 合并。
+<strong>关键转移步骤</strong>：f[u][1] = happy[u] + Σ f[v][0]；f[u][0] = Σ max(f[v][0], f[v][1])；答案取根两状态的最大值。
+<strong>复杂度核算</strong>：每个节点、每条边各处理一次，时间 O(n)，空间 O(n)。
+<strong>易 WA 细节</strong>：必须按 hasFa 找根再 DFS，直接从节点 1 开始可能把树算残；森林题（如选课）要加虚根；多组数据记得清空邻接表与 f 数组。</p>
+<pre><code class="language-cpp">void dfs(int u) {
+    f[u][1] = happy[u]; f[u][0] = 0;
+    for (int v : ch[u]) {
+        dfs(v);
+        f[u][1] += f[v][0];                    // 选 u：直接下属必须全不选
+        f[u][0] += max(f[v][0], f[v][1]);      // 不选 u：下属自由
+    }
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1352 没有上司的舞会（树形 DP 入门）</li>
 <li>洛谷 P2015 二叉苹果树（树上背包：保留 q 条边）</li>
 <li>洛谷 P2014 选课（森林 + 树上背包，虚根技巧）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>建图后必须找到根（没有父亲的节点）再 DFS，直接从 1 开始可能错。</li>
 <li>用邻接表存边时<strong>不要</strong>用链式前向星重复建边（无向图建双向边需标记父节点防止往回走）。</li>
@@ -233,7 +257,7 @@ int main() {
 <li>递归深度：链状树可能爆栈，n 大时改手写栈或增大栈空间。</li>
 <li>换根 DP 中第二次 DFS 要把"来自父亲方向"的贡献先算好再下传，注意撤销误加的贡献。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a></li>
 <li><a class="wl" href="%E8%AE%B0%E5%BF%86%E5%8C%96%E6%90%9C%E7%B4%A2.html">记忆化搜索</a></li>
@@ -241,15 +265,18 @@ int main() {
 <li><a class="wl" href="%E7%BA%BF%E6%80%A7%20DP.html">线性 DP</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%95%B0%E4%BD%8D%20DP.html"><span class="pager-label">← 上一页</span><span class="pager-title">数位 DP</span></a><a class="pager-link next" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97%E4%BC%98%E5%8C%96%20DP.html"><span class="pager-label">下一页 →</span><span class="pager-title">单调队列优化 DP</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

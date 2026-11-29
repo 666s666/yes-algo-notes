@@ -166,7 +166,9 @@
     <article class="content"><h1>Prim 算法</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>像 Dijkstra 一样不断"向外生长"——每次选择连接树内与树外的最小边，把一个新点并入最小生成树。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>与 Kruskal"从边出发"不同，Prim 从"点出发"逐步长出一棵树。直觉来自修路问题的另一种提法：手头已经连好了一片社区 S，想继续扩张，最划算的做法当然是挑一条"从社区内部通向外部"的最便宜的路，把紧邻的新社区拉进来。这条直觉有理论背书——切割定理：任何把点集分成 S 与补集的割中，横跨割的最小边必属于某棵 MST，所以每一步贪心都安全。实现上给每个树外点 v 维护 lowcost[v] = 树内点到 v 的最小边权（注意：是"到树的最小边权"，不是"到源点的路径长"，这是与 Dijkstra 的本质区别），每轮挑 lowcost 最小的点入树，再用它的出边把邻居的 lowcost 往小压。选点扫 O(n)、更新扫 O(n)，共 n 轮，总 O(n^2)；朴素实现天然配邻接矩阵，因此在点少边极多的稠密图上比 Kruskal 更省（后者要排序全部边再跑并查集）。把 lowcost 丢进小根堆可得 O(m log m) 的堆优化版，与 Kruskal 同级，但写起来略繁琐。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>维护两个集合：已入树的点集 $S$ 和剩余点。对每个树外点 $v$ 记录 <code>lowcost[v]</code> = "$S$ 中点到 $v$ 的最小边权"。每一轮：</p>
 <ol>
 <li>取 <code>lowcost</code> 最小的树外点 $u$，加入 $S$，累加该边权。</li>
@@ -178,7 +180,16 @@
 - Prim + 堆：$O(m \log m)$，与 Kruskal 同级，实现略繁琐。
 - Kruskal 依赖并查集和排序，稀疏图首选，代码更短。</p>
 <p>Prim 还有一个好处：可以在"点数少、边多到爆数组"的题里用矩阵存图直接做。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：Prim 每一轮结束时，已选边集 S 可扩张为某棵 MST；n 轮后 S 本身就是 MST；若中途最小 lowcost 为 INF，则图不连通。</p>
+<p>证明（割性质 + 归纳法）：
+1. 基例：S 为空集时，平凡地含于任何 MST。
+2. 归纳步：设 S 可扩张为 MST T0。本轮取 lowcost 最小的树外点 v，对应横跨割 (S, V-S) 的边 e，u ∈ S。若 e ∈ T0，则 S + e 仍含于 T0，结论保持。若 e 不属于 T0：把 e 加入 T0 形成唯一环，环上 u 到 v 的树路径从 S 内部出发走到 S 外部，途中必含另一条横跨割的边 f；由归纳可证的 lowcost 语义（第 3 条），e 是当前割的最小横跨边，故 w(e) ≤ w(f)。令 T' = T0 - f + e：仍是生成树（删一条环上边再补一条），且 w(T') ≤ w(T0)；T0 是 MST 故取等，T' 也是 MST 且含 S + e。不变量保持。
+3. lowcost 语义归纳：lowcost[v] 恒等于"S 到 v 的最小横跨边权"。初始 S 为空时全为 INF 正确；此后 S 每并入一个新点 u，只有 u 的出边可能更新横跨边，代码用 g[u][v] 对 lowcost[v] 取 min，恰好维护该语义。因此"取 lowcost 最小的树外点"就是取当前割的最小横跨边，第 2 步的前提成立。
+4. 终止与不连通：n 轮后 S 含 n-1 条边且每步并入一个新点，S 是生成树；由不变量 S 含于某棵 MST，两者边数相同、权相等，故 S 是 MST。若某轮所有树外点 lowcost = INF，说明割 (S, V-S) 无横跨边，图不连通，返回 -1 正确。
+5. 与 Dijkstra 证明的对照：两者都靠"贪心归纳"推进，但不变量语义不同——Dijkstra 维护"到源点最短路径"，更新式是 dis[u]+w；Prim 维护"到树的最小横跨边"，更新式是 g[u][v]。混淆更新式会破坏 lowcost 的割语义，证明失效。</p>
+<p>结论：Prim 正确求得 MST 或正确报告不连通。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -227,16 +238,67 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：朴素 $O(n^2)$；堆优化 $O(m \log m)$  - 空间：$O(n^2)$（矩阵版）/ $O(n + m)$（堆优化配邻接表）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3366 【模板】最小生成树（换 Prim 视角重解，与 Kruskal 对照）。</p>
+<p><strong>题意</strong>：n 点 m 条无向边，求最小生成树边权总和；图不连通输出 orz。</p>
+<p><strong>样例手算（小数据演示）</strong>：沿用 Kruskal 笔记的同一张小图便于对照：n=5，边 1-2(1)、2-3(2)、1-3(3)、3-4(4)、4-5(5)、5-2(6)。从点 1 开始生长，lowcost（树外点的最小邻接边权）逐步模拟：</p>
+<table>
+<thead>
+<tr>
+<th>轮</th>
+<th>选入点（lowcost）</th>
+<th>累计</th>
+<th>本轮 lowcost 更新</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1（0，起点不计权）</td>
+<td>0</td>
+<td>2←1（边1-2），3←3（边1-3）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2（1）</td>
+<td>1</td>
+<td>3：3→2（边2-3 更优），5←6（边5-2）</td>
+</tr>
+<tr>
+<td>3</td>
+<td>3（2）</td>
+<td>3</td>
+<td>4←4（边3-4）</td>
+</tr>
+<tr>
+<td>4</td>
+<td>4（4）</td>
+<td>7</td>
+<td>5：6→5（边4-5 更优）</td>
+</tr>
+<tr>
+<td>5</td>
+<td>5（5）</td>
+<td>12</td>
+<td>完成</td>
+</tr>
+</tbody>
+</table>
+<p>总权 12，与 Kruskal 结果一致——同一割性质的两副面孔：Kruskal 按边全局排序，Prim 只盯当前割的最小横跨边。</p>
+<p><strong>建模与转化</strong>：从"点生长"角度理解 MST；lowcost 是"到树的最小边权"，切勿写成"到源点路径长"。</p>
+<p><strong>关键步骤</strong>：邻接矩阵存图 → n 轮循环：扫 lowcost 选最小树外点 → 等于 INF 判不连通 → 入树并累加 → 沿 g[u][v] 更新其余 lowcost。</p>
+<p><strong>复杂度核算</strong>：朴素版 O(n^2) 时间、O(n^2) 空间；本题 n ≤ 5000，约 2500 万次基本运算可过，且避开了 2e5 条边的排序，稠密图场景下不劣于 Kruskal。</p>
+<p><strong>易 WA 细节</strong>：更新式误写成 lowcost[u] + g[u][v]（Dijkstra 的写法）会算错；不连通时 lowcost 为 INF 仍继续累加得荒谬值；重边没取 min；起点 lowcost 忘置 0 导致权值重复计入；边权和溢出 int。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3366 【模板】最小生成树（两种算法都可过）</li>
 <li>点数小、边数极大的稠密图 MST 题（朴素 Prim 的主场）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>朴素 Prim 每轮选点时漏判 <code>!vis[v]</code>，或初始把 <code>lowcost[s]</code> 没置 0 导致重复计权。</li>
 <li>图不连通时没有返回 -1，继续累加 <code>INF</code> 得到荒谬答案。</li>
@@ -244,22 +306,25 @@ int main() {
 <li>与 Dijkstra 混淆：Prim 的 <code>lowcost</code> 是"到树的最小边权"而非"到源点的路径长"，二者更新式不同（<code>g[u][v]</code> vs <code>dis[u]+w</code>）。</li>
 <li>边权和溢出 <code>int</code>。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="Kruskal%20%E7%AE%97%E6%B3%95.html">Kruskal 算法</a></li>
 <li><a class="wl" href="Dijkstra%20%E7%AE%97%E6%B3%95%EF%BC%88%E5%A0%86%E4%BC%98%E5%8C%96%EF%BC%89.html">Dijkstra 算法（堆优化）</a></li>
 <li><a class="wl" href="%E9%82%BB%E6%8E%A5%E7%9F%A9%E9%98%B5.html">邻接矩阵</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="Kruskal%20%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">Kruskal 算法</span></a><a class="pager-link next" href="%E6%8B%93%E6%89%91%E6%8E%92%E5%BA%8F.html"><span class="pager-label">下一页 →</span><span class="pager-title">拓扑排序</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

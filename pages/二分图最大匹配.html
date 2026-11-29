@@ -166,7 +166,9 @@
     <article class="content"><h1>二分图最大匹配</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>在二分图中选出最多的"无公共端点的边"，主流解法是匈牙利算法或拆成网络流跑 Dinic（Hopcroft-Karp 介于两者之间）。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>什么时候想到二分图最大匹配？看到"两组对象之间建立一一配对、要求两两不冲突"就基本命中——车与车位、任务与机器、学生与课程都是这个形状。第一步是识别二分结构：能否把点分成左右两半、所有边都跨在两半之间？用染色法验证一遍（相邻点异色）即可，图中有奇环就说明不是二分图，模型要先推翻重来。第二步是选解法：小数据用匈牙利算法（增广路让位机制，代码最短、最好写）；数据量大或题目本身能被表述成"每条线最多流一个单位"时用网络流：超级源点向左部每点连容量 1 的边，原边容量 1，右部每点向超级汇连容量 1——"每个对象至多配一次"的约束恰好变成容量约束，最大流就等于最大匹配。这套流建模还自动衔接 König 定理的桥：最大匹配 = 最小点覆盖，进而最大独立集 = n - 最大匹配，于是"选最少的关键点盖住所有关系""求最大的互不干扰集合"都能一条龙解决。做题顺序建议：先问冲突是否发生在两个集合的元素之间、配对是否天然互斥，两个都是，就往匹配建模上靠，再按数据规模挑算法。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>设二分图左部 $L$、右部 $R$，匹配是两两不共享端点的边集，最大匹配即最大化边数。</p>
 <p>三种主流做法与选择：</p>
 <ol>
@@ -179,7 +181,12 @@
 - 最大匹配 = 点总数 - 最大独立集。
 - 最大匹配 = 点总数 - 最小边覆盖（非孤立点图）。
 - 完美匹配：匹配数 = $\min(|L|, |R|)$ 且每点都被覆盖。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题（König 定理）：二分图中最大匹配数等于最小点覆盖数。
+证明分两段。第一段（下界）：任取一个匹配 M 与一个点覆盖 C，M 中各边两两无公共端点，而一个点至多"盖住"一条匹配边，故 |C| &gt;= |M|；特别地，最小点覆盖 &gt;= 最大匹配。</p>
+<p>第二段（构造性达到）：取最大匹配 M，从每个未匹配的左部点出发做交替路搜索（左→右走非匹配边、右→左走匹配边并沿途标记）。令 U = 左部未被标记的点 ∪ 右部被标记的点。先证 U 是点覆盖：任取边 (l, r)，若 l 未被标记则 l 属于 U；若 l 被标记，则搜索已经从 l 沿边走到了 r，r 被标记，r 属于 U。再证 |U| = |M|：被标记的右部点若不匹配，则搜索到达它即得到一条增广路（起点未匹配、交替到未匹配右点），与 M 最大矛盾，故被标记右部点都是匹配点；左部未标记点也必是匹配点（未匹配左部点是搜索起点，必被标记）。于是 U 中每个点都通过自己的匹配边与 U 中另一点两两成对，不同匹配边不共点，恰有 |M| 对，即 |U| = |M|。</p>
+<p>两段合起来：最小点覆盖 = 最大匹配。推论：取 V 减去任一点覆盖得补集，"点集是独立集"与"补集是点覆盖"互为充要，故最大独立集 = n - 最小点覆盖 = n - 最大匹配。证毕。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// 网络流解法：把二分图最大匹配建模为最大流（S = 0, T = nL+nR+1）
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -255,17 +262,39 @@ int main() {
 }
 </code></pre>
 <p>若数据范围小（约 $n \le 10^3, m \le 10^5$ 以内），直接用 <a class="wl" href="%E5%8C%88%E7%89%99%E5%88%A9%E7%AE%97%E6%B3%95.html">匈牙利算法</a> 的模板更短更快写。</p>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：匈牙利 $O(nm)$；网络流/Dinic 建模约 $O(\sqrt{V} E)$；Hopcroft-Karp $O(\sqrt{n} m)$  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选讲：洛谷 P2764 最小路径覆盖问题</strong></p>
+<p><strong>题意</strong>：给定 n 个点、m 条边的有向无环图，用最少条数的"点不相交简单路径"覆盖全部顶点（每个点恰好属于一条路径，单点也算路径），输出路径条数与每条路径。</p>
+<p><strong>样例手算</strong>：以 4 点 DAG（边 1→2、1→3、2→4）为例。拆点：点 i 拆为左部"出点 i"和右部"入点 i'"，每条边 u→v 连 u—v'。二分图边为 1—2'、1—3'、2—4'。跑匈牙利：第 1 轮 dfs(1) 配 2'；第 2 轮 dfs(2) 配 4'；第 3 轮 dfs(3) 无出边失败；第 4 轮 dfs(4) 无出边失败。最大匹配 = 2。最小路径覆盖 = n - 匹配 = 4 - 2 = 2。对照原图：匹配边 1—2' 表示"2 接在 1 后面"，2—4' 表示"4 接在 2 后面"，从未被匹配的入点 3'（与 1'）出发倒推，得到路径 1→2→4 与 3——恰好两条，每个点不重不漏，手算吻合。</p>
+<p><strong>建模与转化</strong>：路径覆盖中每个点的"入"至多被一条路径占用、"出"也至多一次，正是"左右各限一次"的匹配约束；一条匹配边对应路径上的一次"接续"，接续每多一次，路径条数就少一条，所以答案 = n - 最大匹配。前提是图为 DAG（有环时"简单路径"覆盖的定义本身就不良）。</p>
+<p><strong>关键步骤</strong>：拆点建二分图（编号注意偏移 n）；跑匈牙利或 Dinic 求最大匹配；答案取 n 减匹配数；输出方案时，右部点 j 未被匹配意味着 j 是某条路径的起点，沿 pre[j] = matchR[j] 的"前驱指针"一路回溯或正向打印。</p>
+<p><strong>复杂度核算</strong>：匈牙利 O(n·m)，或 Dinic 在单位容量图上约 O(sqrt(n)·m)，题目规模（数百点）都能过。</p>
+<p><strong>易 WA 细节</strong>：拆点编号偏移算错导致左右自配；匹配边方向是"左部出点→右部入点"，别建反；方案输出必须从"右部未匹配点"出发，而不是左部；重边不影响匹配数但可能打印重复路径，按需处理。核心片段：</p>
+<pre><code class="language-cpp">// 点 i 拆为：左部出点 i，右部入点 n+i
+for (int i = 1; i &lt;= m; i++) {
+    int u, v; scanf(&quot;%d%d&quot;, &amp;u, &amp;v);
+    addEdge(u, n + v, 1);            // u -&gt; v'
+}
+int matchCnt = dinic.maxflow();
+printf(&quot;%d\n&quot;, n - matchCnt);        // 最小路径覆盖 = n - 最大匹配
+// 方案：右部未匹配的点是路径起点
+for (int s = 1; s &lt;= n; s++)
+    if (!matchR[s]) {
+        for (int x = s; x; x = pre[x]) printf(&quot;%d &quot;, x);
+        puts(&quot;&quot;);
+    }
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3386 【模板】二分图最大匹配（匈牙利或网络流均可过）</li>
 <li>洛谷 P1129 [ZJOI2007] 矩阵游戏（01 矩阵对角线，转化完美匹配）</li>
 <li>洛谷 P2764 最小路径覆盖问题（DAG 最小路径覆盖 = n - 最大匹配，拆点二分图）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>建图时左、右部点编号混淆（右部点记得加偏移 <code>nL + v</code>）。</li>
 <li>网络流版忘记源汇容量都是 1，导致一个点匹配多条边。</li>
@@ -273,22 +302,25 @@ int main() {
 <li>建模判断错误：题目模型并非二分图（需先染色验证两侧无内部连边）。</li>
 <li>混淆最大匹配与完美匹配/最大权匹配（KM 算法是另一个模板）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%8C%88%E7%89%99%E5%88%A9%E7%AE%97%E6%B3%95.html">匈牙利算法</a></li>
 <li><a class="wl" href="Dinic%20%E7%AE%97%E6%B3%95.html">Dinic 算法</a></li>
 <li><a class="wl" href="%E6%9C%80%E5%B0%8F%E7%82%B9%E8%A6%86%E7%9B%96%E3%80%81%E6%9C%80%E5%A4%A7%E7%8B%AC%E7%AB%8B%E9%9B%86.html">最小点覆盖、最大独立集</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%8C%88%E7%89%99%E5%88%A9%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">匈牙利算法</span></a><a class="pager-link next" href="%E6%9C%80%E5%B0%8F%E7%82%B9%E8%A6%86%E7%9B%96%E3%80%81%E6%9C%80%E5%A4%A7%E7%8B%AC%E7%AB%8B%E9%9B%86.html"><span class="pager-label">下一页 →</span><span class="pager-title">最小点覆盖、最大独立集</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

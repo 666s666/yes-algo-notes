@@ -166,7 +166,14 @@
     <article class="content"><h1>双指针算法</h1>
 <div class="tagline"><span class="tag">算法/基础技能</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>用两个下标同向（或相向）扫描，利用单调性把 O(n²) 的枚举压成 O(n)——本质是"每个指针各走一遍，永不回头"。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<ul>
+<li><strong>从浪费的枚举想起</strong>：找"和为 x 的两个数"最直接是二重循环 O(n²)。手算几个小例子会发现：数组有序时，一旦确定左端 l，满足条件的右端 r 是唯一的，而且 l 变大时这个 r 只会变小——大量 (l, r) 组合根本不可能成立，却都被枚举了一遍。</li>
+<li><strong>把"唯一最优 r"利用起来</strong>：既然 r 随 l 单调移动，就让两个指针各走各的单向旅程：l 从左往右，r 要么不动要么往回收，永不回头。两指针合计最多走 2n 步，O(n²) 就变成了 O(n)——省掉的正是那些"注定不成立"的组合。</li>
+<li><strong>两种运动形态</strong>：像拉一根绳子，两端向中间挤是对撞指针（有序两数之和、回文判断）；像两个人前后检查队伍、前面的人只前进不后退是同向指针（无重复子串、最短子段）。</li>
+<li><strong>动手前先验证单调性</strong>：双指针能不能用，判据是"固定一端，另一端的最优位置是否单调"。数组一旦有负数（区间和不再随扩窗单调增大），这条性质就断了，模板随之失效——所以先拿小数据手算确认，再套模板。</li>
+</ul>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>两大类</strong>：</li>
 <li><strong>对撞指针</strong>：一左一右向中间靠（有序数组两数之和、回文判断、盛水容器）。</li>
@@ -175,7 +182,15 @@
 <li><strong>与滑动窗口的关系</strong>：滑动窗口是同向双指针的特例，通常还要求"窗口内信息可 O(1) 或均摊 O(1) 维护"（计数器、单调队列等）。</li>
 <li><strong>判断能否用双指针</strong>：把暴力枚举的 (i, j) 二元组中，固定 i 时最优 j 是否随 i 单调移动；是则可用。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<ul>
+<li><strong>命题</strong>：正数数组上求"和 ≥ S 的最短连续子段"的算法（minLenGE）返回值正确。</li>
+<li><strong>引理（单调性）</strong>：设 opt(r) 是"以 r 结尾的合法子段的最左起点"，则 opt(r) 随 r 不减。理由：数组全为正数，r 右移一格后同一左端点的子段和严格变大，原本合法的左端只会更合法，"合法起点集合"的左边界只会右移。</li>
+<li><strong>证明（循环不变量）</strong>：不变量 I：处理完 r 后 l = opt(r)。扩窗后若 sum ≥ S，先记录 [l, r] 的长度——由引理，以 r 结尾的合法子段起点都在 l 右侧或就是 l，故记录的恰是最短的一个；随后收缩至 sum &lt; S 停止，l 恰停在 opt(r+1)。每个 r 的最优候选恰被记录一次，无遗漏无重复。</li>
+<li><strong>复杂度</strong>：l、r 各自单调前进不超过 n 步，总移动 ≤ 2n，故 O(n)；"永不回头"省掉的正是引理保证不成立的那些组合。</li>
+<li><strong>结论</strong>：双指针正确性 = 单调性引理（指针不回头不丢解）+ 循环不变量（每个 r 的候选都被考察）。数组含负数时引理失效，整套论证与模板随之失效——这就是适用边界。</li>
+</ul>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -229,18 +244,41 @@ vector&lt;int&gt; mergeTwo(const vector&lt;int&gt;&amp; a, const vector&lt;int&g
     return c;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n)——l、r 两个指针各自单调前进，总移动次数不超过 2n。</li>
 <li>空间：O(1)（计数器等辅助信息视问题而定，通常 O(字符集) 或 O(k)）。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选做：数组元素的目标和（AcWing 800 类型）—— 两个有序数组的对撞指针</strong></p>
+<ul>
+<li><strong>题意</strong>：两个升序数组 a（长 n）、b（长 m）与目标和 x，找一对下标 (i, j) 使 a[i] + b[j] = x，题目保证解存在且唯一，输出下标。</li>
+<li><strong>样例手算</strong>：a = {1, 2, 4, 7}，b = {1, 3, 4, 6, 9}，x = 8。i 从 a 最左（0）出发，j 从 b 最右（4）出发：</li>
+<li>i=0, j=4：1 + 9 = 10 &gt; 8 → 和太大，j 左移。</li>
+<li>i=0, j=3：1 + 6 = 7 &lt; 8 → 和太小，i 右移。</li>
+<li>i=1, j=3：2 + 6 = 8，命中，输出 (2, 4)（1 起下标）。</li>
+<li>全程比较 3 次；二重枚举要试 4 × 5 = 20 次。</li>
+<li><strong>建模与转化</strong>：把 (i, j) 想成网格上的点：i 右移和变大、j 左移和变小。从右上角出发，每次比较沿唯一方向挪一步，路径永不回头，撞上目标即停——这是对撞指针在二维上的形状。</li>
+<li><strong>套用本笔记算法的关键步骤</strong>：s &gt; x 时 j--：b[j] 已是能与当前 a[i] 配对的最大值，这个组合之后的 (i, j 以后) 全部安全丢弃；s &lt; x 时 i++：当前 a[i] 与任何更小的 b[j] 都凑不够，整列丢弃；s = x 直接返回。</li>
+</ul>
+<pre><code class="language-cpp">int i = 0, j = m - 1;                // 从右上角出发
+while (i &lt; n &amp;&amp; j &gt;= 0) {
+    long long s = (long long)a[i] + b[j];
+    if (s == x) { printf(&quot;%d %d\n&quot;, i + 1, j + 1); return 0; }
+    if (s &gt; x) j--; else i++;        // 只走单向，永不回头
+}
+</code></pre>
+<ul>
+<li><strong>复杂度核算</strong>：i 只增、j 只减，总移动不超过 n + m，时间 O(n + m)；对比暴力 O(nm)（n、m 各 10^5 时是 10^10 与 2×10^5 的差距）。</li>
+<li><strong>易 WA 细节</strong>：求和用 long long（两元素都近 10^9 时相加溢出）；移动方向判反（s &lt; x 应 i++，写成 j++ 会来回震荡）；下标输出 0 起还是 1 起按题目要求；解不唯一或无解时的行为先看题面。</li>
+</ul>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>最长连续不重复子序列（洛谷 P2404 类型，经典模板：AcWing 799 同款"最长不重复子串"）。</li>
 <li>数组元素的目标和（AcWing 800 类型：两个有序数组找 a[i]+b[j]=x，双指针 O(n+m)）。</li>
 <li>判断子序列（洛谷 P5825 类型 / AcWing 双指针入门）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>条件不单调也硬套双指针：如数组含负数时"区间和"不再随扩窗单调，模板失效。</li>
 <li>while 收缩循环写错条件，导致窗口收缩过度或不足；每次更新答案的位置（收缩前/后）要与定义一致。</li>
@@ -249,7 +287,7 @@ vector&lt;int&gt; mergeTwo(const vector&lt;int&gt;&amp; a, const vector&lt;int&g
 <li>求和未开 <code>long long</code>。</li>
 <li>边界：空数组、n=1、无解时的返回值（如返回 0 还是 -1 要看题意）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3.html">滑动窗口</a></li>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html">二分查找与二分答案</a></li>
@@ -257,15 +295,18 @@ vector&lt;int&gt; mergeTwo(const vector&lt;int&gt;&amp; a, const vector&lt;int&g
 <li><a class="wl" href="%E8%B4%AA%E5%BF%83%E7%AE%97%E6%B3%95.html">贪心算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">前缀和与差分</span></a><a class="pager-link next" href="%E4%BD%8D%E8%BF%90%E7%AE%97.html"><span class="pager-label">下一页 →</span><span class="pager-title">位运算</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

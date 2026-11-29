@@ -166,7 +166,9 @@
     <article class="content"><h1>后缀数组</h1>
 <div class="tagline"><span class="tag">算法/字符串</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把字符串的所有后缀排序得到 sa 数组，配合 rank 与 height 数组，可将大量子串问题（LCP、不同子串数、子串排名等）转化为排名相邻后缀上的简单计算。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>把 n 个后缀当独立字符串排序，单次比较 O(n)，总代价 O(n^2 log n)，n 上万就撑不住——瓶颈在于每次比较都从头逐字符进行，完全没有复用信息。关键观察来自排序本身的层次性：字典序是"先比首字符、再比第二个字符"逐位决定的。既然长度为 2 的子串排序可以由单字符排序拼出来，那么长度 4 的能否由长度 2 的拼出来？答案是肯定的：长 2^(k+1) 的子串恰好切成前后两个长 2^k 的子串，字典序由"前半段的排名 + 后半段的排名"这个二元组唯一决定，而这两段上一轮已经排好了。生活类比：整理一堆按书名排序的卡片，先按第一个字分堆，堆内再按第二个字排，排过的信息逐层继承。于是每轮只需对 n 个二元组做一次排序（基数排序可做到 O(n)），总共 log n 轮，就得到 O(n log n) 的后缀排序。配出的 height 数组同样体现"复用"精神：相邻排名的后缀 LCP 有 h[i] &gt;= h[i-1] - 1 的递推，避免重复逐位比较。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p><strong>基本定义</strong>（下标从 1 开始，<code>s[n]</code> 为结尾哨兵）：</p>
 <ul>
 <li><code>sa[i]</code>：排名为 <code>i</code> 的后缀的起始位置，即所有后缀 <code>s[k..n]</code> 中第 <code>i</code> 小的是 <code>s[sa[i]..n]</code>。</li>
@@ -181,7 +183,10 @@
 <li>本质不同子串数：每个后缀贡献 <code>n - sa[i] + 1 - height[i]</code> 个新前缀，总和即答案。</li>
 <li>出现次数 / 子串排名：在 sa 上二分。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一（倍增不变量）：第 k 轮结束时，rk[i] 恰等于子串 s[i..i+2^k-1] 的字典序秩（相同子串同秩）。方法：归纳法。k=0 时按单字符排序成立。设 2^k 轮成立，则长 2^(k+1) 的子串由前半 (rk_k[i],) 与后半 (rk_k[i+2^k],) 拼接而成：等长前缀的字典序比较中，若前半秩不同则序由前半决定，否则由后半决定，故子串的序与二元组 (rk_k[i], rk_k[i+2^k]) 的序完全一致（越界视为最小哨兵），对二元组排序即得新秩。当 2^k &gt;= n 时每个后缀都含哨兵，两两不同，m == n 终止。结论：算法输出正确的后缀数组 sa。</p>
+<p>命题二（height 递推引理）：h[i] &gt;= h[i-1] - 1，其中 h[i] = height[rank[i]] 是后缀 i 与其排名前驱的 LCP。方法：直接推导。设后缀 i-1 的排名前驱为 j，h[i-1] = lcp(i-1, j)。若 h[i-1] = 0 结论平凡；否则两串首字符相等，去掉首字符得 lcp(i, j+1) = h[i-1] - 1。又因 s[i] = s[i-1] 的首字符且排名更小，后缀 i 的排名在 j+1 的排名之前或相等方向上（i 相对 i-1 排名更靠前，j+1 是 j 的后一位），由 LCP 定理"区间 min 随区间缩短不减"，i 与更近前驱的 LCP 不会小于它与较远者 j+1 的 LCP，故 h[i] &gt;= h[i-1] - 1。结论：height 计算时可从 k = h[i-1] - 1 直接续比，每步失配即停，均摊 O(n)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -247,17 +252,121 @@ int main() {
 }
 </code></pre>
 <p>height 与 LCP 的关系再强调一遍：<strong>排名区间内 height 的最小值 = 任意两后缀的 LCP</strong>（<code>lcp(sa[i], sa[j]) = min(height[i+1..j])</code>，<code>i&lt;j</code>），配合 ST 表即可 <code>O(1)</code> 回答任意两后缀的 LCP 查询。</p>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：倍增 + 计数排序 <code>O(n log n)</code>（<code>std::sort</code> 写法为 <code>O(n log^2 n)</code>）；height <code>O(n)</code>  - 空间：<code>O(n)</code></li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P3809【模板】后缀排序：读入一个字符串，将其所有后缀按字典序从小到大排序，按顺序输出 sa 数组（排名为 i 的后缀的起始位置）。</p>
+<p><strong>样例手算</strong>：以经典小数据 s = banana（下标 1..6）为例。初始按单字符定秩：a=1、b=2、n=3，即 rk = [2,1,3,1,3,1]。</p>
+<p>第一轮 w=1，每个起点 i 的二元组 (rk[i], rk[i+1])（越界记 0）：</p>
+<table>
+<thead>
+<tr>
+<th>i</th>
+<th>二元组</th>
+<th>排序后名次</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>(2,1) 即 ba</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>(1,3) 即 an</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>(3,1) 即 na</td>
+<td>4</td>
+</tr>
+<tr>
+<td>4</td>
+<td>(1,3) 即 an</td>
+<td>2</td>
+</tr>
+<tr>
+<td>5</td>
+<td>(3,1) 即 na</td>
+<td>4</td>
+</tr>
+<tr>
+<td>6</td>
+<td>(1,0) 即 a$</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>新秩 rk = [3,2,4,2,4,1]，m=4 &lt; 6。</p>
+<p>第二轮 w=2，二元组 (rk[i], rk[i+2])：</p>
+<table>
+<thead>
+<tr>
+<th>i</th>
+<th>二元组</th>
+<th>名次</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>(3,4)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>(2,2)</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>(4,4)</td>
+<td>6</td>
+</tr>
+<tr>
+<td>4</td>
+<td>(2,1)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>5</td>
+<td>(4,0)</td>
+<td>5</td>
+</tr>
+<tr>
+<td>6</td>
+<td>(1,0)</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>六个秩两两不同，m=6=n，算法终止，sa = 6 4 2 1 5 3，对应后缀 a、ana、anana、banana、na、nana，与手排结果一致。</p>
+<p><strong>建模与转化</strong>：本题就是后缀数组的最裸应用——排序全部后缀并输出 sa，无需任何转化。</p>
+<p><strong>关键步骤</strong>：单字符初始化秩 → 每轮以 (rk[i], rk[i+w]) 为二元组排序（sort 版即可演示逻辑）→ 同秩合并，m==n 停止：</p>
+<pre><code class="language-cpp">for (int w = 1; ; w &lt;&lt;= 1) {
+    auto cmp = [&amp;](int a, int b) {
+        if (rk[a] != rk[b]) return rk[a] &lt; rk[b];
+        int ra = (a + w &lt;= n) ? rk[a + w] : 0;
+        int rb = (b + w &lt;= n) ? rk[b + w] : 0;
+        return ra &lt; rb;
+    };
+    sort(sa + 1, sa + n + 1, cmp);
+    // 依排序结果重算 rk，去重得到 m；m == n 则 break
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：倍增 log n 轮，每轮排序 O(n log n)（std::sort 写法 O(n log^2 n)）；本题 n 可达 1e6，需用模板中的基数排序版才能稳定通过。</p>
+<p><strong>易 WA 细节</strong>：全程 1-based，rk 与 sa 互为反函数，±1 约定不可混用；越界位置的第二关键字必须按最小哨兵处理；计数排序的值域是当前排名种数 m 而非 128；输出时各位置间以空格分隔，注意行尾格式。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3809【模板】后缀排序</li>
 <li>洛谷 P2408 不同子串个数（本质不同子串计数）</li>
 <li>类型：任意两后缀 LCP 查询、出现次数统计（sa 上二分）、最长公共子串（拼接串 + 相邻 height）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>下标约定：本模板全程 1-based，<code>height[rk[i]]</code>、<code>sa[rk[i]-1]</code> 的 ±1 极易写错，建议固定一套约定并在草稿上画一遍。</li>
 <li>计数排序的值域 <code>m</code> 是<strong>当前排名种数</strong>（初始为字符集大小，每轮更新），用错会数组越界或排序错误。</li>
@@ -265,22 +374,25 @@ int main() {
 <li>height 的 <code>h[i] &gt;= h[i-1] - 1</code> 递推必须"先 k-- 再扩展"，直接暴力两两比较是 <code>O(n^2)</code>，大数据会 TLE。</li>
 <li>不同子串数、LCP 最值等应用要开 <code>long long</code>；拼接多个串求公共子串时中间要插入互不相同且小于所有字母的分隔符。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%90%8E%E7%BC%80%E8%87%AA%E5%8A%A8%E6%9C%BA.html">后缀自动机</a></li>
 <li><a class="wl" href="%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%93%88%E5%B8%8C.html">字符串哈希</a></li>
 <li><a class="wl" href="KMP%20%E7%AE%97%E6%B3%95.html">KMP 算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%8D%9A%E5%BC%88%E8%AE%BA%20SG%20%E5%87%BD%E6%95%B0.html"><span class="pager-label">← 上一页</span><span class="pager-title">博弈论 SG 函数</span></a><a class="pager-link next" href="KMP%20%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">KMP 算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

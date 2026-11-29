@@ -166,7 +166,9 @@
     <article class="content"><h1>Manacher 回文算法</h1>
 <div class="tagline"><span class="tag">算法/字符串</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>在线性时间内求出以每个位置为中心的最长回文半径，核心技巧是插入分隔符统一奇偶回文，并利用回文的对称性加速。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>暴力求回文是枚举每个中心再向两侧逐位扩展，O(n^2)，瓶颈在于：即便两段上下文高度相似，比较也要从头做。第一步观察：奇回文中心是一个字符、偶回文中心在两字符之间，分开处理容易写错——在每个字符两侧统一插入分隔符 #，任何回文的中心就都落在具体格点上，一举统一奇偶。第二步观察才是算法的灵魂：回文内部自带对称信息。已经找到的最右大回文就像一张已经摊开的对称图案，图案内部任意一点的镜像必然同样对称，于是位于大回文内部的 i 可以直接把镜像位置 j 的半径"抄"过来作为起点，只有抄到大回文边界处才需要重新逐位验证。生活类比：铺对称花纹地砖时，左半边量过的尺寸右半边直接用，只有越过已铺区域才重新量。把这两步合起来——统一中心、镜像抄半径、边界外暴力扩展、维护最右回文——就得到线性时间的 Manacher，其均摊分析与 KMP 同型。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p><strong>问题</strong>：求字符串 <code>s</code> 的所有回文子串信息（最经典的是最长回文子串长度）。</p>
 <p><strong>第一步：统一奇偶</strong>。奇数长度回文有"字符中心"，偶数长度回文中心在两个字符之间，分开讨论很麻烦。解决：在每个字符之间及首尾插入一个原串中不会出现的分隔符（常用 <code>#</code>），如 <code>abba -&gt; #a#b#b#a#</code>。这样<strong>任何回文在新串中的中心都落在某个具体位置上</strong>，且新串中以位置 <code>i</code> 为中心的回文半径（不含中心的长度）恰好等于<strong>原串中对应回文的长度</strong>。</p>
 <p><strong>第二步：对称加速</strong>。设 <code>p[i]</code> 为新串中以 <code>i</code> 为中心的最大回文半径（<code>p[i]</code> 定义为回文串半径，使总长为 <code>2*p[i]-1</code> 的写法，或定义半径含中心，两套约定都可，代码里保持一致即可）。维护当前"右边界最远"的回文 <code>[l, r]</code> 及其中心 <code>c</code>：</p>
@@ -177,7 +179,11 @@
 </ul>
 <p>每次成功扩展都使 <code>r</code> 增大，<code>r</code> 最多前进 <code>2n</code>，因此总扩展次数是线性的（与 KMP 同型的均摊论证）。</p>
 <p><strong>答案</strong>：新串中 <code>max(p[i]) - 1</code> 即原串最长回文子串长度。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：维护最右回文 (c, mr) 的过程中，初值 p[i] = min(p[2c-i], mr-i)（i &lt; mr 时）是合法下界，扩展结束后 p[i] 为真正的最大半径。方法：不变量 + 分类讨论。</p>
+<p>证明：扫描全程保持不变量"以 c 为中心、右端 mr-1 的区间整体是回文"。情形 A：p[2c-i] &lt; mr-i，即镜像回文完全落在大回文内部。反证：若以 i 为中心的半径能超过 p[2c-i]，把这段区间沿中心 c 翻折映射到 j 侧，即得 j 的半径也超过 p[2c-i]，与其最大性矛盾；反向同理可证 i 恰能达到 p[2c-i]，故初值即终值。情形 B：p[2c-i] &gt;= mr-i，镜像回文触及或越过左边界，只有 mr-i 以内的部分处于大回文内部、享有对称保证；越界部分两侧字符的关系在大回文之外，无任何已知信息，因此初值只承诺下界，超出部分必须 while 逐位验证。情形 C：i &gt;= mr，无对称信息可用，初值 1 为平凡下界。</p>
+<p>结论：初值在任何情形都不会虚高，while 扩展负责补足未知部分，故每个 p[i] 最终正确；又每次成功扩展都使 mr 严格增大，mr 至多前进 2n，总扩展次数均摊线性。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -217,17 +223,106 @@ int main() {
 }
 </code></pre>
 <p>代码约定说明：这里 <code>p[i]</code> 表示"半径含中心"的回文臂长（回文总长为 <code>2*p[i]-1</code>，中心在 <code>#</code> 上时对应原串偶回文）。若 <code>p[i]</code> 中心是 <code>#</code>，原串回文区间为 <code>[(i - p[i]) / 2, (i + p[i]) / 2 - 1]</code>（0-based）。</p>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：<code>O(n)</code>（<code>mr</code> 单调不减，均摊）  - 空间：<code>O(n)</code></li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P3805【模板】Manacher 算法：给定一个仅含小写字母的字符串，输出其最长回文子串的长度。</p>
+<p><strong>样例手算</strong>：以自造小数据 s = abba 为例。新串为 $#a#b#b#a#（下标 0..9，末尾另有结束符），逐位计算 p（mr 为当前最右边界）：</p>
+<table>
+<thead>
+<tr>
+<th>i</th>
+<th>s[i]</th>
+<th>初值</th>
+<th>扩展过程</th>
+<th>p[i]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>#</td>
+<td>1</td>
+<td>$ 与 a 不同，停</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>a</td>
+<td>1</td>
+<td>#=# 成立</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>#</td>
+<td>min(p[1], mr-i)=1</td>
+<td>a 与 b 不同</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>b</td>
+<td>1</td>
+<td>#=# 成立</td>
+<td>2</td>
+</tr>
+<tr>
+<td>5</td>
+<td>#</td>
+<td>1</td>
+<td>#=#、#=#、a=a、#=# 依次成立，$ 停</td>
+<td>5</td>
+</tr>
+<tr>
+<td>6</td>
+<td>b</td>
+<td>min(p[4], mr-i)=2</td>
+<td>b 与 a 不同</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>#</td>
+<td>1</td>
+<td>b 与 a 不同</td>
+<td>1</td>
+</tr>
+<tr>
+<td>8</td>
+<td>a</td>
+<td>min(p[2], mr-i)=2</td>
+<td>b 与结束符不同</td>
+<td>2</td>
+</tr>
+<tr>
+<td>9</td>
+<td>#</td>
+<td>1</td>
+<td>a 与结束符不同</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>最大值 p[5]=5，答案 5-1=4，正是 abba 本身；i=6 处镜像抄到 p[4]=2 后立即失败，可见"取 min 后扩展"的加速效果。</p>
+<p><strong>建模与转化</strong>：最长回文子串 = 新串上以每个位置为中心的最大半径的最大值，Manacher 一遍扫描同时得到全部中心的信息。</p>
+<p><strong>关键步骤</strong>：插入分隔符、维护 c 与 mr、镜像取 min 起步、while 扩展、更新最右回文：</p>
+<pre><code class="language-cpp">p[i] = (i &lt; mr) ? min(p[2*c-i], mr-i) : 1;
+while (s[i-p[i]] == s[i+p[i]]) p[i]++;
+if (i + p[i] &gt; mr) { c = i; mr = i + p[i]; }
+ans = max(ans, p[i] - 1);
+</code></pre>
+<p><strong>复杂度核算</strong>：时间 O(n)。本题 n 达 1.1e7，新串约 2.2e7，s、t、p 三个数组都要按 2.2e7+5 开，空间也需留意。</p>
+<p><strong>易 WA 细节</strong>：新串数组必须开到原串 2 倍以上，开小直接 RE；p 的定义要与答案换算一致（本模板含中心，答案为 p[i]-1）；首哨兵 $ 与末尾结束符都要区别于 #，否则 while 越界；偶回文中心落在 # 上，输出具体区间时对 # 中心与字符中心分别推导换算公式。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3805【模板】Manacher 算法（最长回文子串）</li>
 <li>洛谷 P4555 最长双回文串（枚举分割点，结合从左/从右的最长回文）</li>
 <li>类型：回文子串计数（<code>sum of p[i]</code> 相关变形）、回文切割</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>新串数组要开到原串的 <strong>2 倍以上</strong>，<code>N = 2.2e7</code> 这类规模常因开小而 RE。</li>
 <li><code>p[i]</code> 的定义（半径是否含中心、是否减一）各版本模板不同，答案换算（<code>p[i]-1</code> 或 <code>p[i]</code>）必须与自己的定义一致，这是 Manacher 最常见的 WA 原因。</li>
@@ -235,22 +330,25 @@ int main() {
 <li>求具体回文区间时，中心在 <code>#</code>（偶回文）与在字符上（奇回文）的换算公式不同，分开推导再写。</li>
 <li>二分/双回文拼接类题要先分别预处理正反两个方向的 <code>p</code> 数组。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="KMP%20%E7%AE%97%E6%B3%95.html">KMP 算法</a></li>
 <li><a class="wl" href="%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%93%88%E5%B8%8C.html">字符串哈希</a></li>
 <li><a class="wl" href="%E5%90%8E%E7%BC%80%E6%95%B0%E7%BB%84.html">后缀数组</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%93%88%E5%B8%8C.html"><span class="pager-label">← 上一页</span><span class="pager-title">字符串哈希</span></a><a class="pager-link next" href="Trie%20%E5%AD%97%E5%85%B8%E6%A0%91.html"><span class="pager-label">下一页 →</span><span class="pager-title">Trie 字典树</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

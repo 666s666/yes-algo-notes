@@ -166,7 +166,9 @@
     <article class="content"><h1>高斯消元</h1>
 <div class="tagline"><span class="tag">算法/数论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>高斯消元通过初等行变换把线性方程组的系数矩阵化成上三角（行阶梯），逐元回代求解，O(n³)；也用于异或方程组、判解的存在性。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>问题：解 n 元线性方程组，人工做法是"消元代入"，高斯把这套手工直觉形式化成机械流程。类比：每行方程是一架天平的平衡条件，两个等式相减、整体乘倍数、两行互换，都不会改变"哪些取值让所有天平同时平衡"——这三类操作就是初等行变换。策略是各个击破：按列推进，每列先挑当前行以下绝对值最大的行当主元（像挑最稳的支点，防止用小数作除数放大浮点误差），换到当前行，再用它把这一列在其他行的系数全部归零；n 列消完，矩阵成为上三角或简化阶梯形，从未知数最少的最后一行开始自下而上回代，一层层剥出解。若某列在剩余行中全为 0，说明该变量"自由"——解不唯一；若消出 0 = 非零的行，直接判无解。同一骨架换掉运算域就是变体：模质数下除法换乘逆元，开关问题里加减换异或。高斯消元把"解方程"这件看似智能的活变成确定性的 O(n³) 次操作。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>流程</strong>：</li>
 <li>对每一列 c，选当前行及以下该列绝对值（或 1 的个数）最大的行作为主元行（列主元消元，提高精度/正确性）。</li>
@@ -177,7 +179,13 @@
 <li><strong>实数版</strong>：比较用 eps（如 1e-9），除法直接除；<strong>模质数版</strong>：除法换成乘逆元；<strong>异或方程组</strong>（如开关问题）：一行一个 bitset，消元即异或，复杂度 O(n³/w)。</li>
 <li>浮点实现建议用 long double；行列式也可在消元过程中顺带求出（主元乘积 × 交换次数符号）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一：初等行变换不改变方程组的解集。
+证明（可逆性 / 双向推理）：三类行变换——交换两行、某行乘非零常数、某行加上另一行的倍数——都存在逆变换（交换的逆是交换；乘 c 的逆是乘 1/c；加倍的逆是减倍）。若 x 满足原方程组，对它逐步施行变换序列，每一步都保持 x 仍是解，故 x 满足变换后的方程组；反向对变换后的方程组施行逆变换序列回到原组。双向包含，解集相同。
+命题二：消元与回代过程完备，解的三种情况判定正确。
+证明（构造性 + 反证）：每一步"用主元行消去其他行第 c 列"恰是一次初等行变换，由命题一解集不变；选主元只要求主元非零，从而它可作除数（实数版）或在模质数下可逆（乘法逆元存在）。消完后矩阵为行阶梯形，解集可直接读出：若每列都有主元，回代公式 x[i] = (b[i] - Σ a[i][j]·x[j]) / a[i][i] 自最后一行起逐行成立，每步只解出一个未知数，得唯一解；若出现 0 = 非零的行，则该行方程对任何 x 都不成立，与解集非空矛盾，故无解；若某列无主元，该变量可自由取值、其余变量由它参数化，即无穷多解。
+结论：高斯消元是一条"保解集"的可逆变换链，唯一解、无解、无穷解三种情形的判定与求解均完备。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 typedef long long ll;
 const double EPS = 1e-9;
@@ -235,17 +243,40 @@ ll gaussMod(std::vector&lt;std::vector&lt;ll&gt;&gt; a, std::vector&lt;ll&gt; &a
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n³)（实数/取模）；异或方程组用 bitset 为 O(n³/w)  - 空间：O(n²)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3389（【模板】高斯消元法）。
+<strong>题意</strong>：n 元线性方程组（n ≤ 100，系数绝对值 ≤ 10^4），n 个方程 n 个未知数；有唯一解则每行输出对应未知数、保留两位小数，无解或解不唯一输出 No Solution。
+<strong>样例手算</strong>：n=3，增广矩阵 [1 3 4 | 5; 1 4 7 | 3; 9 3 2 | 2]。第 1 列主元选绝对值最大的 9（第 3 行），交换后为 [9 3 2 | 2; 1 4 7 | 3; 1 3 4 | 5]；R2 -= R1/9 得 [0 3.6667 6.7778 | 2.7778]，R3 -= R1/9 得 [0 2.6667 3.7778 | 4.7778]。第 2 列主元 3.6667：R3 -= (2.6667/3.6667)·R2 得 [0 0 -1.1515 | 2.7576]。回代：x3 = 2.7576/(-1.1515) ≈ -2.3947 → -2.39；x2 = (2.7778 - 6.7778×(-2.3947))/3.6667 ≈ 5.1842 → 5.18；x1 = (2 - 3×5.1842 - 2×(-2.3947))/9 ≈ -0.9737 → -0.97。与样例输出 -0.97、5.18、-2.39 一致。
+<strong>建模与转化</strong>：方程组即增广矩阵，消元就是对其做初等行变换；本题虽常保证有解，代码仍要实现 No Solution 分支（实数版用 eps 判 0 行）。
+<strong>关键步骤</strong>：逐列选列主元 → 交换整行（含右端项）→ 消去其他行该列系数 → 判解 → 回代输出。本模板采用高斯-约旦式（同时消上方），消完即对角化，回代一步完成。
+<strong>复杂度核算</strong>：三重循环 O(n³)，n=100 约 10^6 次运算，远限时限；空间 O(n²)。
+<strong>易 WA 细节</strong>：不选列主元直接除小数会放大浮点误差，差 0.01 就是 WA；行交换必须连右端项一起换；浮点判零用 EPS（1e-9 量级），不能 ==0；用 double 即可、精度敏感时换 long double；输出的 -0.00 与 0.00 判题等效，不必强行洗成 0.00；每行按题面格式输出。</p>
+<pre><code class="language-cpp">for (int c = 0, r = 0; c &lt; n; c++) {
+    int mx = r;
+    for (int i = r; i &lt; n; i++)
+        if (fabs(a[i][c]) &gt; fabs(a[mx][c])) mx = i;
+    if (fabs(a[mx][c]) &lt; EPS) continue;      // 该列全零：自由变量
+    swap(a[mx], a[r]);
+    for (int i = 0; i &lt; n; i++) {
+        if (i == r) continue;
+        double t = a[i][c] / a[r][c];
+        for (int j = c; j &lt;= n; j++) a[i][j] -= t * a[r][j];
+    }
+    r++;
+}
+// 回代：ans[i] = a[i][n] / a[i][i];
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3389（【模板】高斯消元法）</li>
 <li>洛谷 P2455（线性方程组，需判无解/无穷解）</li>
 <li>洛谷 P2962（开关类异或方程组，USACO）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘记选主元直接消元：浮点误差爆炸甚至除以接近 0 的数；必须列主元消元。</li>
 <li>实数比较要用 eps，不能直接 <code>== 0</code>；eps 取 1e-6 ~ 1e-9 视题目精度。</li>
@@ -254,22 +285,25 @@ ll gaussMod(std::vector&lt;std::vector&lt;ll&gt;&gt; a, std::vector&lt;ll&gt; &a
 <li>交换行时整行（含右端项）一起换；回代时注意自由变量列。</li>
 <li>精度敏感题考虑 long double 或改用取模/异或建模。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%9F%A9%E9%98%B5%E5%BF%AB%E9%80%9F%E5%B9%82.html">矩阵快速幂</a></li>
 <li><a class="wl" href="%E6%89%A9%E5%B1%95%E6%AC%A7%E5%87%A0%E9%87%8C%E5%BE%97%20exgcd.html">扩展欧几里得 exgcd</a></li>
 <li><a class="wl" href="%E4%B9%98%E6%B3%95%E9%80%86%E5%85%83.html">乘法逆元</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="Lucas%20%E5%AE%9A%E7%90%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">Lucas 定理</span></a><a class="pager-link next" href="%E5%8D%9A%E5%BC%88%E8%AE%BA%20SG%20%E5%87%BD%E6%95%B0.html"><span class="pager-label">下一页 →</span><span class="pager-title">博弈论 SG 函数</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

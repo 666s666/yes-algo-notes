@@ -166,7 +166,9 @@
     <article class="content"><h1>2-SAT</h1>
 <div class="tagline"><span class="tag">算法/高阶</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>有 $n$ 个布尔变量与若干"二元约束"，求一组满足所有约束的赋值——把每个变量拆成两个点建蕴含图，Tarjan 缩点后按拓扑序取反即得方案。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：n 个布尔变量有 2^n 种赋值，暴力枚举在 n 到几十时就爆炸，必须利用"每条约束只涉及两个变量"的特殊结构。关键观察一：任何二元约束"至少一个成立"都能写成两条蕴含，例如 x1 或 x2 必有一真，等价于"x1 假则 x2 必真"加上"x2 假则 x1 必真"——约束从"否定"变成了"推论"。关键观察二：一旦把所有约束都翻译成蕴含边，"找一组合法赋值"就变成了多米诺骨牌游戏：选定某个变量的真值后，沿蕴含边推倒的所有骨牌都必须跟着成立，只要推倒过程中从不出现"同一个变量既真又假"，就有解。用图论语言，互相推倒的点集就是强连通分量，于是判定和构造都落在 SCC 上：真状态点与假状态点是否同属一分量用于判定，分量间的先后顺序用于构造。生活类比：约束像合同里的"如果你违约，我方必须怎样"条款，签下任何选择就自动触发一串连带义务，只需保证连带义务永不自相矛盾。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>拆点建图</strong>：变量 $x_i$ 拆成 $i$（取真）与 $i + n$（取假）两个状态点。每条约束 $a \vee b$（至少一个真）等价于两条<strong>蕴含边</strong>：
 $$\lnot a \Rightarrow b, \quad \lnot b \Rightarrow a$$
@@ -175,7 +177,9 @@ $$\lnot a \Rightarrow b, \quad \lnot b \Rightarrow a$$
 <li><strong>构造方案</strong>：对蕴含图 Tarjan 缩点（Tarjan 得到的 SCC 编号恰好是<strong>反拓扑序</strong>）。取 $col[i] = scc[i] &lt; scc[i+n] ? 1 : 0$。正确性：反拓扑序中"更靠后"的 SCC 蕴含链更长；取拓扑序中<strong>更靠后</strong>（即编号更小）的状态可保证不会被迫推出矛盾——其蕴含的所有状态也已被选中或在同一分量。</li>
 <li><strong>复杂度</strong>：$O(n + m)$，远优于暴力的 $2^n$。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：等价变换 + 对称性论证。命题一：有解当且仅当不存在 i 使 i 与 i+n 同 SCC。若同分量，则蕴含链给出"i 真 ⇒ i 假"且"i 假 ⇒ i 真"，任何赋值下取真即被推出假，矛盾，无解。命题二：不同分量时，取 col[i] = (scc[i] &lt; scc[i+n]) 的方案满足所有约束。关键前提：建边时蕴含边成对添加，u 到 v 的边必有逆否边"非 v 到 非 u"，故在分量图中 scc[v] ≤ scc[u] 且 scc[非u] ≤ scc[非v]（Tarjan 编号小者拓扑序靠后）。反证：设边 u→v 的起点 u 被选而终点 v 未被选。u 被选即 scc[u] &lt; scc[非u]；v 未被选即 scc[v] &gt; scc[非v]。由两条边的序关系串联得 scc[v] ≤ scc[u] &lt; scc[非u] ≤ scc[非v] &lt; scc[v]，自相矛盾。故每条被选状态出发的蕴含边终点也被选，赋值在分量图中自洽闭合，即"x 假 ⇔ x' 真"的选择在所有约束下无矛盾，方案合法。结论：判定与构造都在 O(n+m) 内正确完成。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// 2-SAT：Tarjan 缩点判定 + 输出方案。P4782 模板
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -228,16 +232,30 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(n + m)$（建图 + Tarjan）  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选题：洛谷 P4782 【模板】2-SAT 问题</strong>（对应上文经典例题第 1 条）</p>
+<p><strong>题意</strong>：n 个布尔变量 x1..xn，m 个约束，每个约束形如"a 取 va 或 b 取 vb"（两个条件至少一个成立），判定是否有解，有解则输出 n 个 0/1。n、m 均可达 10^6。</p>
+<p><strong>样例手算</strong>：取 n=2，两条约束：(1 取真 或 2 取真)、(1 取假 或 2 取假)。拆点：点 1 表示 x1 真，点 3 表示 x1 假（3 = 1+2），点 2 表示 x2 真，点 4 表示 x2 假。建边：约束一给 3→2（x1 假则 x2 真）与 4→1（x2 假则 x1 真）；约束二给 1→4（x1 真则 x2 假）与 2→3（x2 真则 x1 假）。跑 Tarjan：从点 1 深搜，1→4→1 形成环，点 1、4 先弹出，得分量编号 1；再从点 2 深搜，2→3→2 形成环，得分量编号 2。于是 scc[1]=1、scc[3]=2、scc[2]=2、scc[4]=1。判定：scc[1] 与 scc[3] 不同、scc[2] 与 scc[4] 不同，输出 POSSIBLE。构造：x1 = (scc[1] &lt; scc[3]) = (1 &lt; 2) = 1；x2 = (scc[2] &lt; scc[4]) = (2 &lt; 1) = 0。验证：x1=1、x2=0 时约束一成立（x1 真），约束二成立（x2 假即其否定真），方案正确。</p>
+<p><strong>建模与转化</strong>：每条约束 (a 取 va 或 b 取 vb) 化为两条蕴含边：(a 取非 va 的状态) → (b 取 vb 的状态)，以及 (b 取非 vb 的状态) → (a 取 va 的状态)。注意方向——"至少一个成立"的反面才是起点。每个变量拆成真假两个状态点，共 2n 个点，每个状态点自成图上节点。</p>
+<p><strong>关键步骤</strong>：① 按 2n 个点建图；② 对所有点跑 Tarjan 求 SCC；③ 逐变量检查 scc[i] 与 scc[i+n] 是否相同，相同输出 IMPOSSIBLE；④ 否则按 scc[i] &lt; scc[i+n] 输出 1 或 0。</p>
+<p><strong>复杂度核算</strong>：建图 O(m)，Tarjan O(2n + 2m)，总计 O(n+m)。n、m = 10^6 时约 2×10^6 级别的遍历，配合 scanf 或快读可在时限内通过。</p>
+<p><strong>易 WA 细节</strong>：① 点数组必须开到 2n 以上，只开 n 是最常见 RE；② 蕴含边方向写反（应是"否定的一方"指向"肯定的一方"）；③ 取值比较方向记反：Tarjan 编号是反拓扑序，编号小者拓扑序靠后，应取 scc[i] &lt; scc[i+n] 为真；④ 深搜递归深度可达 2×10^6，洛谷部分环境可能爆栈，稳妥写法是手写栈的迭代版 Tarjan；⑤ 输出变量间以空格分隔且最后换行，格式错误会判 WA。</p>
+<pre><code class="language-cpp">// 约束 (a 取 va 或 b 取 vb) 化为两条蕴含边
+void addClause(int a, bool va, int b, bool vb) {
+    g[va ? F(a) : T(a)].push_back(vb ? T(b) : F(b));
+    g[vb ? F(b) : T(b)].push_back(va ? T(a) : F(a));
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P4782 【模板】2-SAT 问题——判定 + 输出方案，本模板原题。</li>
 <li>类型：「播种机/婚礼」类——每对物品二选一且存在互斥约束；「和平委员会」——代表二选一且某些组合不能同时选。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>建图时蕴含边方向写反：$\lnot a \Rightarrow b$，不是 $a \Rightarrow b$。</li>
 <li>点数组只开 $n$ 没开 $2n$，或拆点下标偏移用错（真为 $i$ 假为 $i+n$，两个方向必须对称）。</li>
@@ -245,22 +263,25 @@ int main() {
 <li>忘记图是<strong>有向</strong>图，边加了双向。</li>
 <li>约束类型化归出错（如 $x_a \ne x_b$ 写成 $x_a \to x_b$），应手推真值表再建边。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%BC%BA%E8%BF%9E%E9%80%9A%E5%88%86%E9%87%8F%20SCC.html">强连通分量 SCC</a></li>
 <li><a class="wl" href="%E7%9F%A9%E9%98%B5%E5%BF%AB%E9%80%9F%E5%B9%82.html">矩阵快速幂</a></li>
 <li><a class="wl" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%9F%A9%E9%98%B5%E5%BF%AB%E9%80%9F%E5%B9%82.html"><span class="pager-label">← 上一页</span><span class="pager-title">矩阵快速幂</span></a><a class="pager-link next" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">离线算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>SPFA</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>Bellman-Ford 的队列优化——只有"距离被更新的点"才可能松弛别人，把它们放进队列反复处理，直到收敛。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>Bellman-Ford 每轮都要把 m 条边全扫一遍，但仔细看：一轮里真正发生松弛的边，其起点必然是"距离刚被改小过的点"。如果 dis[u] 这一轮没有变化，用 u 松弛邻居必然是无用功。关键观察：只有 dis 被更新的点才可能改进它的邻居。于是把"固定轮数全表扫描"改成事件驱动——一个点 dis 变小就进队列，出队时用它松弛出边邻居，邻居被更新且不在队中再入队；队列空了说明没有任何点还有新消息，全部收敛。这就是 SPFA（队列优化的 Bellman-Ford），本质是按"距离刚被改进的先后顺序"做松弛。类比：BF 像广播站每个整点向全网群发通知，SPFA 像传话游戏，只有收到新消息的人才往下传。负环检测顺带获得：无负环时每点距离的改进次数有限，若某点入队次数达到 n，说明它的距离在无限次变小，必是绕着负环转圈。性能上 SPFA 平均很快，但可被网格、链形等特构数据卡满 O(nm)，所以正权大图应老实写堆优化 Dijkstra，SPFA 的不可替代场景是负权边、判负环与差分约束。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>观察 Bellman-Ford：一轮中若 <code>dis[u]</code> 没变，那么用 <code>u</code> 松弛邻居必然失败。SPFA 因此维护一个队列：</p>
 <ol>
 <li><code>dis[s] = 0</code>，$s$ 入队，标记在队中。</li>
@@ -176,7 +178,16 @@
 <p>正确性与 Bellman-Ford 相同（本质是按"距离刚被改进的顺序"松弛）。</p>
 <p><strong>判负环</strong>：记录每个点入队次数，若某点入队次数 $\ge n$，则存在负环；也可记录最短路边数，若超过 $n-1$ 则有负环（后者常数更小）。</p>
 <p><strong>性能提醒</strong>：SPFA 均摊较快（最坏 $O(nm)$），但可被特构的网格/链形数据卡满。<strong>正权图请老老实实写 Dijkstra</strong>；SPFA 的不可替代场景是负权边、判负环、以及某些费用流/差分约束中处理负权的增广。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一（收敛性）：无负环时 SPFA 必终止，且终止时所有 dis 等于真实最短距离。命题二（负环检测）：存在源点可达负环当且仅当某点入队次数达到 n。</p>
+<p>证明（不变量 + 归纳）：
+1. 不变量：队列中恰是"dis 曾被更新且尚未用其出边松弛过别人"的点；inq 标记保证同一点在队中至多一份。
+2. 收敛与终止：每次松弛使某个 dis 严格减小；无负环时 dis[v] 始终是 s 到 v 某条真实路径的长度（不变量），且 ≥ 真实最短距离。把"清空当前整批队列"视为 Bellman-Ford 的一轮，归纳可证：第 k 批清空后，所有边数 ≤ k 的最短路已被正确反映——因为出队顺序只影响批内先后，不影响批间传播。真实最短路至多 n-1 条边，故至多 n-1 批后不再有新更新，队列变空，算法终止。
+3. 终止时正确：队列空意味着对每条边都有 dis[v] ≤ dis[u] + w（不动点条件）。对最短路按边数做归纳：dis[s] = 0 ≤ 前缀 0；若 dis[u] ≤ 前缀长，则由不动点条件 dis[v] ≤ dis[u] + w ≤ 全长。故 dis[v] ≤ 真实最短距离，结合下界不变量取等，输出正确。
+4. 负环判定：可达负环存在时，沿环每绕一圈 dis 减小一圈权和，环上点的距离可无限减小，松弛永不收敛，由计数器统计某点入队达 n 次即触发；反之无负环时，由第 2 步每点入队对应一次 dis 减小且批数 ≤ n-1，任何点入队次数 &lt; n，不会误报。
+5. 最坏退化：特构数据（链 + 回边）可使每点的 dis 被重复更新 O(n) 次，每次又触发整层重新松弛，总松弛次数 O(nm)，即最坏 O(nm)；"平均 O(km)"是经验估计，无理论保证。</p>
+<p>结论：SPFA 在无负环时输出正确最短路，在负环存在时可被检出，最坏复杂度退化为 Bellman-Ford 同阶。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -231,17 +242,62 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：平均 $O(km)$（$k$ 为小常数），最坏 $O(nm)$  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3371 【模板】单源最短路径（弱化版）。</p>
+<p><strong>题意</strong>：n 与 m 至多 1e4 / 5e5 的有向带权图，源点 s，输出 s 到每个点的最短距离；不可达的点输出 2147483647。本题数据弱，SPFA 可过（标准版 P4779 则会卡 SPFA）。</p>
+<p><strong>样例手算</strong>：n=4, m=6, s=1，边 1→2(2)、2→3(2)、2→4(1)、1→3(5)、3→4(3)、1→4(4)。队列与 dist 逐步模拟：</p>
+<table>
+<thead>
+<tr>
+<th>事件</th>
+<th>队列变化</th>
+<th>dis 更新</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初始</td>
+<td>[1]</td>
+<td>dis = {0, INF, INF, INF}</td>
+</tr>
+<tr>
+<td>出队 1</td>
+<td>2、3、4 依次入队</td>
+<td>dis[2]=2、dis[3]=5、dis[4]=4</td>
+</tr>
+<tr>
+<td>出队 2</td>
+<td>3、4 已在队，inq 挡住不重复入队</td>
+<td>dis[3]=2+2=4、dis[4]=2+1=3</td>
+</tr>
+<tr>
+<td>出队 3</td>
+<td>无更新（3→4 权 3，4+3=7 ≥ 3）</td>
+<td>无</td>
+</tr>
+<tr>
+<td>出队 4</td>
+<td>队空，结束</td>
+<td>无</td>
+</tr>
+</tbody>
+</table>
+<p>最终逐行输出 0、2、4、3，与样例一致。出队 2 那一步最能体现 SPFA 的特点：更新发生了，但因为目标点还在队里，无需重复入队。</p>
+<p><strong>建模与转化</strong>：单源最短路裸题；n 小 m 大，边表存储（链式前向星）加队列松弛即可。</p>
+<p><strong>关键步骤</strong>：建图 → 源点入队并标记 → 循环出队、沿链松弛、被更新且不在队的点入队 → 队空后按题意输出。</p>
+<p><strong>复杂度核算</strong>：平均 O(km)，本题稳过；空间 O(n + m)。</p>
+<p><strong>易 WA 细节</strong>：inq 出队后必须清零、入队前置位，漏掉会重复入队或漏松弛；不可达输出是 2147483647 不是 -1；5e5 条边建议快读；dis 与 INF 用 long long 防 INF + w 溢出。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3371 【模板】单源最短路径（弱化版）</li>
 <li>洛谷 P3385 【模板】负环</li>
 <li>差分约束系统题（负权边必须用 SPFA / Bellman-Ford 求解）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>在正权大图上用 SPFA 求最短路，被构造数据卡成 $O(nm)$ 超时——正权图一律用 Dijkstra。</li>
 <li>判负环时 <code>inCnt</code> 的比较阈值写错：应为 <code>&gt;= n</code>（或用边数法 <code>&gt;= n</code>）。</li>
@@ -249,7 +305,7 @@ int main() {
 <li>忘记 <code>inq</code> 标记，同一节点重复入队，效率骤降。</li>
 <li><code>dis</code> 数组类型不够大导致 <code>INF + w</code> 溢出或路径权值溢出。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="Bellman-Ford.html">Bellman-Ford</a></li>
 <li><a class="wl" href="Dijkstra%20%E7%AE%97%E6%B3%95%EF%BC%88%E5%A0%86%E4%BC%98%E5%8C%96%EF%BC%89.html">Dijkstra 算法（堆优化）</a></li>
@@ -257,15 +313,18 @@ int main() {
 <li><a class="wl" href="%E8%B4%B9%E7%94%A8%E6%B5%81.html">费用流</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="Bellman-Ford.html"><span class="pager-label">← 上一页</span><span class="pager-title">Bellman-Ford</span></a><a class="pager-link next" href="Floyd-Warshall.html"><span class="pager-label">下一页 →</span><span class="pager-title">Floyd-Warshall</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>Floyd-Warshall</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>动态规划求全源最短路，以每个点为中转逐层放宽，$O(n^3)$ 一把梭出任意两点间最短路。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>问题升级为全源：想知道每一对点之间的最短路。对每个源点各跑一遍 Dijkstra 是 O(n·m log n)，点数稍大就吃不消。换一个思考方向：全源题里点数往往不大（几百），能不能设计一个以"点"为主角的动态规划？关键观察：任何路径无非由若干中转点拼接而成。给中转点加上编号限制——"只允许经过编号不超过 k 的点作中转"——就把"任意路径"这个无界状态切成了 n 个递增阶段：k = 0 时只能走直达边；每放开一个新中转点 k，i 到 j 的新最优路径要么不经过 k（继承旧答案），要么恰好经过一次 k，由两段旧的小问题拼成：g[i][k] + g[k][j]。这就像逐座开通中转站：每开一站，就重新审视所有城市对之间的路线能否借它变短。三重循环于是呼之欲出。再观察一个实现细节：第 k 层的转移只会读取第 k-1 层的值，而第 k 行、第 k 列在同层内恰好不会变（经由自身中转不改变距离），所以 k 这一维可以滚动省掉，代码压成三行。代价是 O(n^3)，只适合小图，但换来的是任何"中转点逐个放开"类问题的统一框架。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>定义 $dp[k][i][j]$ 表示"只允许经过编号 $\le k$ 的点作中转"时 $i$ 到 $j$ 的最短路。转移：</p>
 <p>$$dp[k][i][j] = \min(dp[k-1][i][j],\ dp[k-1][i][k] + dp[k-1][k][j])$$</p>
 <p>直觉：要么不经过 $k$，要么 $i \to k$ 和 $k \to j$ 两段都只经过编号 $\le k-1$ 的点拼接。因为 $dp[0]$ 由初始边权给出，层层递推，$n$ 层后 $dp[n][i][j]$ 即全源最短路。</p>
@@ -178,7 +180,15 @@
 </code></pre>
 <p><strong>$k$ 必须在最外层</strong>，写错位置会算错。</p>
 <p>适用场景：$n \le 500$ 左右的小图求全源；判断两点连通性（传递闭包）；配合"点权随时间变化"的离线加点技巧（如 P1119 灾后重建）。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题（DP 不变量）：对任意 k、i、j，dp[k][i][j] 等于"只允许经过编号 ≤ k 的点作中转"时 i 到 j 的最短路长；k = n 时即全源最短路。且省略 k 维的滚动写法与三维定义完全等价。</p>
+<p>证明（归纳法）：
+1. 基例：k = 0 时 dp[0][i][j] 取初始边权（无边为 INF，i = j 为 0）。不允许任何中转时路径只能是直达边，故 dp[0] 正确。
+2. 归纳步：设 dp[k-1] 全部正确。设 P 为只经 ≤ k 号中转、从 i 到 j 的最短路。情形一：P 不以 k 为中转，则 P 也是"≤ k-1 中转"的路径，dp[k-1][i][j] = len(P)。情形二：P 经过 k。图中无负环（无负权回路）时，可取 P 使 k 恰出现一次——否则去掉绕 k 的环不会更长，仍是最短路。于是 P 在 k 处裂成两段：i 到 k 与 k 到 j，两段都只经过编号 ≤ k-1 的中转点，由归纳假设其长度分别是 dp[k-1][i][k] 与 dp[k-1][k][j]。转移的 min 恰好覆盖两种情形；又转移右侧每一项都对应某条合法路径，故更新值不会小于真实最短。两侧夹逼，dp[k] 正确。
+3. 滚动数组等价：第 k 层内，g[k][j] 的更新为 g[k][j] = min(g[k][j], g[k][k] + g[k][j])，而 g[k][k] = 0，右式不小于原值，故第 k 行同层内不变；同理第 k 列不变。于是同层读取 g[i][k]、g[k][j] 读到的就是第 k-1 层的值，滚动后与三维递推逐项一致。
+4. k 必须最外层：DP 的阶段是中转点编号上界，若 k 混入内层，同一批更新会读写"已放开更多中转"的值，破坏阶段语义，导致结果错误——这不是实现技巧而是正确性条件。</p>
+<p>结论：无负环条件下，三重循环结束时 g[i][j] 即 i 到 j 的全源最短路。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -220,17 +230,69 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(n^3)$  - 空间：$O(n^2)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P1119 灾后重建。</p>
+<p><strong>题意</strong>：n 个点的无向图，点 i 在时刻 t[i] 修复；多组询问"时刻 time 时 x 到 y 的最短路"，只能经过已修复的点，不可达输出 -1。</p>
+<p><strong>样例手算（小数据演示）</strong>：设 t = {0, 2, 5, 9}，边 1-2(3)、2-3(4)、1-3(10)、3-4(1)。初始矩阵只有这些直达边，其余为 INF，对角线为 0。按修复时间依次放开中转点：</p>
+<table>
+<thead>
+<tr>
+<th>放开 k</th>
+<th>松弛效果</th>
+<th>矩阵变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>k=1（时刻 0）</td>
+<td>行列无边可拼</td>
+<td>不变</td>
+</tr>
+<tr>
+<td>k=2（时刻 2）</td>
+<td>借 2 中转</td>
+<td>g[1][3]：10 → 3+4=7</td>
+</tr>
+<tr>
+<td>k=3（时刻 5）</td>
+<td>借 3 中转</td>
+<td>g[1][4]：INF → 7+1=8；g[2][4]：INF → 4+1=5</td>
+</tr>
+<tr>
+<td>k=4（时刻 9）</td>
+<td>无更优拼接</td>
+<td>不变</td>
+</tr>
+</tbody>
+</table>
+<p>于是：询问"时刻 10，1 到 4"答案为 8；询问"时刻 6，1 到 4"时点 4 未修复，输出 -1；询问"时刻 4，1 到 3"时 1、2、3 已修复，答案为 7。</p>
+<p><strong>建模与转化</strong>：修复使可通行点集随时间单调扩大，恰与 Floyd"按顺序放开中转点"同构：把点按 t 排成解锁序列，询问离线按 time 排序，每解锁一个点就做一轮以它为中转的松弛，回答的询问在时间轴上被增量覆盖。</p>
+<p><strong>关键步骤</strong>：</p>
+<pre><code class="language-cpp">int now = 0;                          // 已解锁的点数
+sort(ask, ask + Q, byTime);           // 询问按 time 升序
+for (auto &amp;[x, y, time] : ask) {
+    while (now &lt; n &amp;&amp; t[ord[now]] &lt;= time) {
+        int k = ord[now++];
+        for (int i = 1; i &lt;= n; i++)
+            for (int j = 1; j &lt;= n; j++)
+                g[i][j] = min(g[i][j], g[i][k] + g[k][j]);
+    }
+    ans[x] = (t[x] &lt;= time &amp;&amp; t[y] &lt;= time) ? g[x][y] : -1;
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：所有解锁合计恰好做一遍完整 Floyd，O(n^3)（n ≤ 200 量级）；询问排序 O(Q log Q)。无需每个询问重跑，这是本题的精髓。</p>
+<p><strong>易 WA 细节</strong>：询问不按 time 排序会用到"未来"的中转点；解锁条件应为 t[k] ≤ time 而非 &lt;；x 或 y 自身未修复也要输出 -1；INF 参与加法要保证不溢出。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1119 灾后重建（Floyd 的离线加点经典应用）</li>
 <li>洛谷 B3647 【模板】Floyd 算法</li>
 <li>传递闭包 / 判断任意两点连通性的小图题</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>中转点 <code>k</code> 写进内层循环——结果错误，<code>k</code> 必须最外层。</li>
 <li>初始化：<code>g[i][i]</code> 是否置 0 影响自环/零环的处理，<code>INF</code> 若参与加法要用足够大且不溢出的值。</li>
@@ -238,22 +300,25 @@ int main() {
 <li>$n \ge 1000$ 时 $O(n^3)$ 超时，应换 Dijkstra 跑 $n$ 次。</li>
 <li>用邻接矩阵存图却忘了处理重边（取 <code>min</code>）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E9%82%BB%E6%8E%A5%E7%9F%A9%E9%98%B5.html">邻接矩阵</a></li>
 <li><a class="wl" href="Dijkstra%20%E7%AE%97%E6%B3%95%EF%BC%88%E5%A0%86%E4%BC%98%E5%8C%96%EF%BC%89.html">Dijkstra 算法（堆优化）</a></li>
 <li><a class="wl" href="Bellman-Ford.html">Bellman-Ford</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="SPFA.html"><span class="pager-label">← 上一页</span><span class="pager-title">SPFA</span></a><a class="pager-link next" href="Kruskal%20%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">Kruskal 算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

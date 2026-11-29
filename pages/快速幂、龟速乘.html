@@ -166,13 +166,20 @@
     <article class="content"><h1>快速幂、龟速乘</h1>
 <div class="tagline"><span class="tag">算法/数论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>快速幂把幂次按二进制拆分，O(log n) 计算 a^n mod p；龟速乘用同样的思想把乘法变成加法，避免两个大数相乘溢出。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>问题：计算 a^b mod p，指数 b 高达 10^18，老实乘 b-1 次既超时又必须频繁取模。关键观察来自乘方的"平方可叠加"性质：a^(2k) = (a^k)²。把指数按二进制拆开 b = Σ 2^k，a^b 就等于若干个 a^(2^k) 的连乘，而平方塔 a、a²、a⁴、a⁸、… 每平方一次就能得到下一项，总共只有 log b 项。这就像折纸：对折一次厚度翻倍，折 30 次就超过 10 亿层——想"叠 n 层"不必叠 n 次，只要按 b 的二进制决定折哪几折，位为 1 就把当前折痕值乘进答案。龟速乘是同一思想的"对偶版"：当 p 接近 long long 上限时连 a·b 都会溢出，于是把乘法降级成加法——b 个 a 相加，按二进制分组，组内用"自己加自己"得到 2a、4a、8a，同样 log b 步完成。两者合称"倍增取模"，是 Miller-Rabin、费马小定理求逆元、矩阵快速幂的公共内核。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>快速幂</strong>：将指数 n 二进制分解，n = Σ 2^k，则 a^n = Π a^(2^k)。从低位到高位扫描 n 的每一位，底数不断平方，该位为 1 时把当前底数乘进答案。</li>
 <li><strong>龟速乘（慢速乘）</strong>：计算 a*b mod p，把 b 二进制拆分，用加法代替乘法：每一步 <code>res = (res + cur) % p</code>，<code>cur = (cur + cur) % p</code>。因为加法结果不超过 2p，long long 下不会溢出（p &lt; 2^62 时依然安全）。</li>
 <li>应用场景：模数接近 long long 上限（如 p ≈ 10^18）时乘法会溢出，用龟速乘；普通 1e9 级别模数直接 <code>a * b % p</code> 配 long long 即可。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：qpow(a,b,p) 返回 a^b mod p；qmul(a,b,p) 返回 a·b mod p。
+证明（归纳法 / 循环不变式）：记 b 的第 t 个二进制位为 b_t。快速幂的循环不变式为：第 t 轮开始时 a_cur ≡ a^(2^t) (mod p)，且 res·(a_cur)^(b&gt;&gt;t) ≡ a^b (mod p)。初始 t=0：res=1、a_cur=a，显然成立。每轮若最低位为 1，则把当前 a^(2^t) 乘入 res（吸收该位的指数贡献），随后 a_cur 平方、b 右移一位，两步操作后代入验证不变式仍然保持。循环结束时 b&gt;&gt;t = 0，故 res ≡ a^b (mod p)。每步立即取模，中间量不超过 p，单次乘积不超过 p²，p 在 3×10^9 以内时 long long 可承受。
+龟速乘证明（同构迁移）：把不变式中的乘换成加，即 res + (a_cur)·(b&gt;&gt;t) ≡ a·b (mod p)，归纳论证完全平行：位为 1 时 res 加上当前倍增值，倍增值自加翻倍。每步只做加法，中间量不超过 2p，只要 p &lt; 2^62 就不会溢出，最终同样得到 a·b mod p。
+结论：两者均在 O(log b) 步内正确完成模幂与模乘，并各自给出了溢出安全边界：普通模数用快速幂，巨型模数用龟速乘。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">typedef long long ll;
 
 // ---------- 快速幂：a^b mod p ----------
@@ -199,17 +206,79 @@ ll qmul(ll a, ll b, ll p) {
     return res;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：均为 O(log b)（龟速乘 O(log b) 次加法）  - 空间：O(1)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P1226（【模板】快速幂）。
+<strong>题意</strong>：输入三个正整数 b、p、k，求 b^p mod k，并按格式输出。
+<strong>样例手算</strong>：输入 2 10 9，即求 2^10 mod 9。10 的二进制是 1010，从低位扫描：</p>
+<table>
+<thead>
+<tr>
+<th>轮次</th>
+<th>处理位</th>
+<th>res（mod 9）</th>
+<th>a 平方后（mod 9）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初始</td>
+<td>-</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>第1轮</td>
+<td>0</td>
+<td>1（不乘）</td>
+<td>2²=4</td>
+</tr>
+<tr>
+<td>第2轮</td>
+<td>1</td>
+<td>1×4=4</td>
+<td>4²=16≡7</td>
+</tr>
+<tr>
+<td>第3轮</td>
+<td>0</td>
+<td>4（不乘）</td>
+<td>7²=49≡4</td>
+</tr>
+<tr>
+<td>第4轮</td>
+<td>1</td>
+<td>4×4=16≡7</td>
+<td>4²=16≡7</td>
+</tr>
+</tbody>
+</table>
+<p>输出 7。验证：2^10 = 1024 = 9×113 + 7，一致。
+<strong>建模与转化</strong>：小数据暴力乘 10 次也能过，但指数到 10^18 时必须 O(log p)；核心转化是"指数的二进制拆分 + 每乘一次立刻取模"，让中间量始终有界。
+<strong>关键步骤</strong>：res 初值取 1 % k（兼容 k=1）；循环内先判最低位乘入 res，再对 a 平方，两处都要取模；b 不断右移直至为 0。
+<strong>复杂度核算</strong>：O(log p) 次乘法与取模，本题指数 10 的二进制 4 位，恰好 4 轮；空间 O(1)。
+<strong>易 WA 细节</strong>：指数为 0 时答案是 1 % k，k=1 时应输出 0，不要直接返回 1；底数先 a %= k；res 与 a 都已取模，乘积最大约 (k-1)²，k 到 1e9 时是 1e18 级别，必须 long long，用 int 必溢出；输出必须原样带上 "b^p mod k=" 前缀，格式错也算 WA。</p>
+<pre><code class="language-cpp">ll qpow(ll a, ll b, ll k) {
+    ll res = 1 % k;              // k=1 时直接得 0
+    a %= k;
+    while (b) {
+        if (b &amp; 1) res = res * a % k;
+        a = a * a % k;
+        b &gt;&gt;= 1;
+    }
+    return res;
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1226（【模板】快速幂）</li>
 <li>洛谷 P5657（格雷码类按位题，思想相近）</li>
 <li>通用类型：模意义下求幂、Miller-Rabin 判素数中作为子程序、逆元（费马小定理法）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><code>res * a % p</code> 中间乘积最大约 p²，p 达到 1e9 时 int 会溢出——必须 <code>long long</code>；p 达到 1e18 时 long long 也会溢出，必须换龟速乘或 <code>__int128</code>。</li>
 <li>指数为 0 时应返回 <code>1 % p</code>（p 可能为 1，此时答案是 0），<code>qpow</code> 中先 <code>a %= p</code> 且 res 初始为 1 时若 p=1 需注意：末尾返回 <code>res % p</code> 更稳妥。</li>
@@ -217,7 +286,7 @@ ll qmul(ll a, ll b, ll p) {
 <li>快速幂递归版在指数很大时深度仅 log 级，不会爆栈，但迭代写法更常用。</li>
 <li>负指数不适用（若需要，先求逆元）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%9F%A9%E9%98%B5%E5%BF%AB%E9%80%9F%E5%B9%82.html">矩阵快速幂</a></li>
 <li><a class="wl" href="%E4%B9%98%E6%B3%95%E9%80%86%E5%85%83.html">乘法逆元</a></li>
@@ -225,15 +294,18 @@ ll qmul(ll a, ll b, ll p) {
 <li><a class="wl" href="%E9%AB%98%E6%96%AF%E6%B6%88%E5%85%83.html">高斯消元</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%9F%83%E6%B0%8F%E7%AD%9B%E3%80%81%E7%BA%BF%E6%80%A7%E7%AD%9B.html"><span class="pager-label">← 上一页</span><span class="pager-title">埃氏筛、线性筛</span></a><a class="pager-link next" href="%E6%89%A9%E5%B1%95%E6%AC%A7%E5%87%A0%E9%87%8C%E5%BE%97%20exgcd.html"><span class="pager-label">下一页 →</span><span class="pager-title">扩展欧几里得 exgcd</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

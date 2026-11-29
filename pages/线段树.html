@@ -166,7 +166,9 @@
     <article class="content"><h1>线段树</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把区间二分成树形结构，每个结点维护一段区间的聚合信息，配合懒标记实现区间修改与区间查询，均为 O(log n)。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>区间修改与区间查询的朴素实现都会退化为 O(n)：改一个区间要逐点更新，查一个区间要逐点累加。分块能折中到 O(sqrt)，但要快就要换思路。关键观察一：任何一段区间都能被"二分树"上的至多 log 个结点精确表示——从根开始，查询区间若完全包含当前结点区间就整块收下，否则只向有交集的一侧递归，两侧至多产生 O(log) 个"边界分裂"。关键观察二：区间修改如果逐叶子更新，一棵子树全都要改同样多的值，这部分工作其实可以"记账延后"：在子树根上挂一个牌子（懒标记），写明"我的子孙都还没加 k"，本结点的聚合值当场结算正确，等将来某次操作真的需要进入儿子时，才把牌子兑现给儿子并销毁。这就像班长给全班统一加作业：不必挨个通知每个学生，先在班级日志上记一笔；等要找某个具体学生时，才把作业补发下去。递归两侧各只走一条边界路径，每层至多分裂出常数个结点，因此修改与查询都只接触 O(log n) 个结点。二分带来的"可精确定位"加懒标记带来的"批量延后结算"，共同构成线段树 O(log n) 的全部设计逻辑。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li>结点 p 管辖 [l, r]，左儿子管 [l, mid]、右儿子管 [mid+1, r]。叶子是单点。信息在 <code>pushup</code> 时由儿子合并（求和、最值、GCD 等满足结合律的运算）。</li>
 <li><strong>区间修改的懒标记</strong>：修改完全覆盖某结点区间时，只更新该结点信息并打 tag，不下传。下次访问其儿子前用 <code>pushdown</code> 把 tag 下传一层。正确性在于"覆盖整个子树的修改可以等访问时再统一结算"，保证复杂度仍为 O(log n)。</li>
@@ -175,7 +177,12 @@
 <li>扩展方向：区间乘+加双标记（注意先乘后加的合并顺序）、扫描线、动态开点、可持久化（<a class="wl" href="%E4%B8%BB%E5%B8%AD%E6%A0%91%EF%BC%88%E5%8F%AF%E6%8C%81%E4%B9%85%E5%8C%96%E7%BA%BF%E6%AE%B5%E6%A0%91%EF%BC%89.html">主席树（可持久化线段树）</a>）、权值线段树上二分等。</li>
 <li>与 <a class="wl" href="%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%20BIT.html">树状数组 BIT</a> 的取舍：线段树功能全（任意满足结合律的运算、区间改区间查 max 等），常数较大；树状数组短小快。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：归纳 + 不变量。
+<strong>命题一（区间分解不重不漏）</strong>：update/query 到达的结点集合把 [ql, qr] 恰好划分为若干不相交子区间。<strong>证明</strong>：对树高归纳。根层：[ql,qr] 要么含于 [1,n] 被整收（单结点，成立），要么进入左右儿子——儿子区间 [1,mid] 与 [mid+1,n] 不交且并恰为父区间，递归后由归纳假设各侧不重不漏，两则拼接仍不重不漏。每次"整收"返回的结点区间含于查询区间，故覆盖精确。深度上，递归仅在"查询边界与 mid 交叠"时继续，每层至多产生 2 条边界路径，总结点数 O(log n)。
+<strong>命题二（懒标记结算等价）</strong>：任意时刻，"按 fa 链上未下传标记逐步结算后的聚合值"等于真实值。<strong>证明</strong>：不变量——对结点 p，sum[p] 已包含 p 自身 tag 的效果（覆盖式返回时 sum[p] += k<em>(len) 后打 tag），未下传部分只影响子孙。pushdown 把 tag[p] 加到两个儿子的 sum（按区间长度结算）并累加到儿子 tag，随后清零 tag[p]，此时 sum[son] 包含了该层效果，不变量在儿子处成立而 p 处已无悬账。归纳可得任意深度的真实值正确。
+</em><em>结论</em>*：区间修改与查询均严格 O(log n)（每层常数个分裂 + pushdown 常数工作），build O(n)，空间 4n。乘加双标记需保序"先乘后加"才能使 (mul, add) 的合成满足结合性，否则下传顺序不同结果不同。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P3372 【模板】线段树 1：区间加、区间求和
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -246,17 +253,25 @@ int main() {
 // 双标记版本（区间乘 + 区间加，P3373）注意合并顺序：
 // 设标记 (mul, add)，先乘后加：tag[p].mul *= m1; tag[p].add = tag[p].add * m1 + a1;
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：build O(n)，单次区间修改 / 查询 O(log n)  - 空间：O(4n)（动态开点则 O(m log n)）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P3372 【模板】线段树 1（选自本文"经典例题"）。
+<strong>题意</strong>：n (n &lt;= 1e5) 个数，m 次操作：1 x y k 表示区间 [x,y] 每个数加 k；2 x y 表示求 [x,y] 的和。注意答案可能超出 int。
+<strong>样例手算</strong>：n=5, a=[1,5,4,2,3]。操作 1 2 4 3（[2,4] 加 3）：从根 [1,5] 下行，部分覆盖，pushdown 后 [2,3] 覆盖结点 [2,3]（整收：sum += 3<em>2=6，tag=3）与 [4,4]（整收：sum += 3</em>1=3，tag=3）；根 sum 由 pushup 变 15+12=27。操作 2 3 5：根部分覆盖，先 pushdown：tag 下传，sum[2,3] += 3<em>2（已是 9+6=15），tag[2,3]=3；sum[4,5] += 3</em>2，tag[4,5]=3。下行 [3,5]：部分覆盖，pushdown [4,5]：tag 下传，sum[4,4]+=3、sum[5,5]+=3，tag 清零。右子结点 [5,5] 完全覆盖（5&lt;=5），返回 sum=3+3=6；左子 [3,3] 完全覆盖，返回 4+3=7。合计 13 = (4+3)+(2+3)+(3+3)，正确。
+<strong>建模与转化</strong>：区间加建模为"整收打标 + 边界下递"，查询建模为"整收直读 + 下传拼接"。
+<strong>关键步骤</strong>：见模板：build 递归建、update 覆盖判断 + pushdown + pushup、query 同构。
+<strong>复杂度核算</strong>：每次 O(log n)，总计 O(m log n) ≈ 1e5<em>17，轻松通过。
+</em><em>易 WA 细节</em>*：sum 数组开 4n；pushdown 必须在递归前调用且覆盖分支不 pushdown；答案用 long long；区间判断 ql &lt;= mid 与 qr &gt; mid 方向别写反；叶子结点 tag 残留虽不影响，build 时清零更稳。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3372 【模板】线段树 1（区间加、区间和）</li>
 <li>洛谷 P3373 【模板】线段树 2（区间乘加双标记）</li>
 <li>洛谷 P3865 可用 ST 表替代；区间最值 / 区间 GCD / 扫描线面积并等均可用线段树</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>数组开 <code>4n</code>（<code>N &lt;&lt; 2</code>），开小会 RE；叶子多的题（如权值线段树）按值域开。</li>
 <li><code>pushdown</code> 必须在任何访问儿子（递归 update/query）之前调用，且覆盖式返回的分支不 pushdown。</li>
@@ -265,22 +280,25 @@ int main() {
 <li>用 <code>int</code> 存区间和而忘记取模或溢出。</li>
 <li>叶子结点的 <code>tag</code> 残留不影响答案但保险起见 build 时清零。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%20BIT.html">树状数组 BIT</a></li>
 <li><a class="wl" href="ST%20%E8%A1%A8%20RMQ.html">ST 表 RMQ</a></li>
 <li><a class="wl" href="%E4%B8%BB%E5%B8%AD%E6%A0%91%EF%BC%88%E5%8F%AF%E6%8C%81%E4%B9%85%E5%8C%96%E7%BA%BF%E6%AE%B5%E6%A0%91%EF%BC%89.html">主席树（可持久化线段树）</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%20BIT.html"><span class="pager-label">← 上一页</span><span class="pager-title">树状数组 BIT</span></a><a class="pager-link next" href="ST%20%E8%A1%A8%20RMQ.html"><span class="pager-label">下一页 →</span><span class="pager-title">ST 表 RMQ</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>中国剩余定理 CRT</h1>
 <div class="tagline"><span class="tag">算法/数论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>CRT 求模数两两互质的同余方程组 x ≡ ai (mod mi) 的唯一解（模 M=Πmi）；模数不互质时用 exCRT 逐条合并同余方程。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>古典问题：《孙子算经》里的"物不知数"——某数除以 3 余 2、除以 5 余 3、除以 7 余 2，问这个数是多少？挨个枚举当然能做，但模数一多一大就撑不住。关键观察是可以"分而治之"：为每个方程单独造一个"探针数"——它在自己负责的模下恰好贡献所需的余数，在其他所有模下都贡献 0。把所有探针相加，别人家的模上它静音、自家的模上它发声，互不串扰。探针怎么造？M/mi 天然含有其他所有模因子，在任何 m_j (j≠i) 下都是 0；它在自己模下还差一个系数，用逆元补齐——设 ti 是 M/mi 在模 mi 下的逆元，则 ai·Mi·ti 就是标准探针。解即 x = Σ ai·Mi·ti (mod M)。这像乐队调音：每个声部只在自己负责的音高上出声，混音时互不干扰。模数不互质时探针造不出来（逆元不存在），改用 exCRT 两条两条合并方程。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>CRT（模数互质）</strong>：设 Mi = M / mi，Mi 在模 mi 下的逆元为 ti，则解为
   <code>x = Σ ai · Mi · ti (mod M)</code>。</li>
@@ -178,7 +180,13 @@
 <li>这同时给出了通用的"合并同余方程"方法，CRT 只是它的特例。</li>
 <li>解在模 lcm(M) 意义下唯一（有解时）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：模数 m1,…,mn 两两互质时，方程组 x ≡ ai (mod mi) 在模 M = Πmi 下存在唯一解，且 x = Σ ai·Mi·ti (mod M)，其中 Mi = M/mi，Mi·ti ≡ 1 (mod mi)。
+证明（构造性验证 + 差值论证）：
+存在性：对每个 k 考察第 k 项 ck = ak·Mk·tk。当 j ≠ k 时，Mk 含因子 mj，故 ck ≡ 0 (mod mj)；当 j = k 时，Mk·tk ≡ 1 (mod mk)，故 ck ≡ ak (mod mk)。把各项求和后逐条代入，每个方程都成立。
+唯一性（反证 / 差值论证）：设 x、x' 都是解，则对每个 i 有 mi | x - x'；模数两两互质，故 M = Πmi 整除 x - x'，即 x ≡ x' (mod M)，模 M 意义下解唯一。
+结论：CRT 构造公式正确且解在模 M 下唯一。模数不互质时探针失效（gcd(Mi, mi) ≠ 1，逆元不存在），必须改用 exCRT 逐条合并：合并 x ≡ a1 (mod m1) 与 x ≡ a2 (mod m2) 等价于解 m1·k ≡ a2 - a1 (mod m2)，由裴蜀定理当且仅当 gcd(m1,m2) | a2-a1 时有解，合并后的模数变为 lcm(m1,m2)，解的存在性随之确定。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 typedef long long ll;
 // 模数可能达 1e18 级别，乘法用 __int128 防溢出
@@ -222,17 +230,33 @@ ll crt(int n, ll m[], ll r[]) {
     return (x % M + M) % M;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n log M)  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P1495（【模板】中国剩余定理，曹冲养猪）。
+<strong>题意</strong>：n 条条件"某数除以 mi 余 ai"，模数两两互质，求最小非负整数 x。
+<strong>样例手算</strong>：样例 3 条：x ≡ 1 (mod 3)、x ≡ 1 (mod 5)、x ≡ 2 (mod 7)。先算 M = 3×5×7 = 105。逐条造探针：① m=3：M1 = 35，35 mod 3 = 2，2 的模 3 逆元是 t1 = 2（2×2=4≡1），c1 = 1×35×2 = 70；② m=5：M2 = 21，21 mod 5 = 1，t2 = 1，c2 = 21；③ m=7：M3 = 15，15 mod 7 = 1，t3 = 1，c3 = 2×15 = 30。求和 x = (70+21+30) mod 105 = 121 mod 105 = 16。抽查探针的"静音性"：70 mod 5 = 70 mod 7 = 0，21 mod 3 = 21 mod 7 = 0，30 mod 3 = 30 mod 5 = 0，互不串扰。逐条验证：16 mod 3 = 1、16 mod 5 = 1、16 mod 7 = 2，与样例输出 16 一致。
+<strong>建模与转化</strong>：模板题直接套 CRT：求 M、每个 Mi 与逆元 ti，加权求和再取模。逆元用 exgcd 求，不依赖模数是质数。
+<strong>关键步骤</strong>：读入 ai、mi；连乘得 M；每条方程求 Mi = M/mi 与其在模 mi 下的逆元；累加 ai·Mi·ti 并对 M 取模。
+<strong>复杂度核算</strong>：n 条方程，每条一次 exgcd O(log M)，总 O(n log M)。
+<strong>易 WA 细节</strong>：M 是各模数连乘，本题可达 10^18 量级，累加与乘法用 __int128 防溢出；逆元必须 exgcd，别想当然用费马小定理（模数不保证是质数）；输出前 (x % M + M) % M 规范化为最小非负；若题面要"最小正整数"且算得 0，应输出 M。</p>
+<pre><code class="language-cpp">ll x = 0;
+for (int i = 0; i &lt; n; i++) {
+    ll Mi = M / m[i], t, y;
+    exgcd(Mi, m[i], t, y);          // t 是 Mi 模 mi 的逆元
+    x = ((__int128)a[i] * Mi % M * t % M + x) % M;
+}
+printf(&quot;%lld\n&quot;, (x % M + M) % M);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1495（【模板】中国剩余定理，曹冲养猪）</li>
 <li>洛谷 P4777（【模板】扩展中国剩余定理 exCRT）</li>
 <li>洛谷 P2480（古代猪文，CRT 与 Lucas 等综合）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>模数不互质时 CRT 公式直接失效，必须用 exCRT 合并。</li>
 <li>合并时 <code>lcm = M / g * m[i]</code> 顺序不能颠倒，否则先乘后除溢出；模数极大时用 <code>__int128</code>。</li>
@@ -241,22 +265,25 @@ ll crt(int n, ll m[], ll r[]) {
 <li>x 规范化为最小非负解：<code>(x % M + M) % M</code>。</li>
 <li>题目若要求"最小正整数解"且答案可能为 0，需输出 M（或按题意调整）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%89%A9%E5%B1%95%E6%AC%A7%E5%87%A0%E9%87%8C%E5%BE%97%20exgcd.html">扩展欧几里得 exgcd</a></li>
 <li><a class="wl" href="%E4%B9%98%E6%B3%95%E9%80%86%E5%85%83.html">乘法逆元</a></li>
 <li><a class="wl" href="Lucas%20%E5%AE%9A%E7%90%86.html">Lucas 定理</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E8%B4%B9%E9%A9%AC%E5%B0%8F%E5%AE%9A%E7%90%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">费马小定理</span></a><a class="pager-link next" href="%E7%BB%84%E5%90%88%E6%95%B0%E3%80%81%E9%98%B6%E4%B9%98%E9%A2%84%E5%A4%84%E7%90%86.html"><span class="pager-label">下一页 →</span><span class="pager-title">组合数、阶乘预处理</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

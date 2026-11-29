@@ -166,7 +166,9 @@
     <article class="content"><h1>整体二分</h1>
 <div class="tagline"><span class="tag">算法/高阶</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>当"所有询问"都需要二分答案时，把询问与修改整体放进同一个二分递归——每次按 mid 划分：能被左半部分满足的询问去左，其余带着已知贡献去右，从而省去每个询问独立的 $O(\log)$ 大枚举。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：m 个询问各自独立二分答案值域，每个询问都要把整段数据扫 O(log V) 遍，总代价里重复劳动极多。关键观察一：所有询问二分的是同一个值域、判断的是同一类谓词——"区间内值不超过 mid 的个数够不够 k"，这是可以共享的。关键观察二：单个询问二分的每一步只需要一个信息：给定 mid，区间内值 ≤ mid 的计数 c。把所有询问的判定步骤排成同一棵递归树：树的第一层大家都用同一个 mid 来"测试"，能被左半满足的进左子树，其余减去左半贡献进右子树——就像一场统一考试，所有人做同一份"mid 难度"的卷子，按成绩分流，而不是每人单独约考官补考。这样每个修改、每个询问在每层递归只被处理一次，m 次 O(log V) 的独立二分被合并成一棵全体共享的递归树。生活类比：图书馆按书号中位数分书架，所有读者找书时先在同一层做一次"往左还是往右"的判断，而不是每人在全馆独立搜索。于是框架成型：solve(值域, 操作序列)，每层划分、统计、递归、撤销。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>以最经典问题 <strong>静态区间第 k 小</strong>（洛谷 P3834 类）的离线解法为例说明：</p>
 <ul>
 <li><strong>问题</strong>：给数组 $a$ 和 $q$ 个询问 $(l, r, k)$，求区间内第 $k$ 小。</li>
@@ -183,7 +185,9 @@
 <li><strong>适用条件</strong>：询问的答案<strong>单调可二分</strong>；"修改对询问的贡献<strong>与询问无关</strong>"（贡献可加）；离线。典型：区间第 k 小、动态第 k 小、Meteors 类"每个点何时被覆盖满"。</li>
 <li><strong>与 CDQ 分治的区别</strong>：CDQ 按时间分（左半修改影响右半询问），整体二分按答案值域分。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：归纳法维护不变量。命题：进入 solve(lo, hi, S) 时，S 中每个询问携带的 k 恰等于"区间内第 k 小落在 [lo, hi] 中的相对名次"（区间内值小于 lo 的元素已全部计入并扣除），S 中修改按值域将被完整划分、不重不漏。证明：归纳基础，初始时值域为全体、k 未扣除任何贡献，成立。归纳步骤：取 mid 后用树状数组准确统计 c = 询问区间内值 ≤ mid 的个数。情形一 k ≤ c：区间内恰有 c 个元素 ≤ mid，第 k 小 ≤ mid 等价于 k ≤ c，故答案在 [lo, mid]；进入左递归不携带新扣除，相对名次不变，不变量保持。情形二 k &gt; c：区间内 ≤ mid 的 c 个元素全部小于答案，在名次中扣除后，答案是 [mid+1, hi] 内第 k-c 小，右递归携带扣除后的 k，不变量保持。修改方面：值 ≤ mid 的修改只会影响左半值域内的询问判定，值 &gt; mid 的只影响右半，划分不重不漏；每层插入树状数组的修改在递归前全部撤销，保证下层统计只含本层插入，不互相污染。结论：值域缩至单点 v 时不变量给出精确答案，询问按贡献分两侧不丢失信息。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// 整体二分求静态区间第 k 小（洛谷 P3834 的离线做法）
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -240,17 +244,37 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O((n + m)\log n \log V)$（每个操作在每一层做一次树状数组操作，共 $\log V$ 层）  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选题：洛谷 P3834 【模板】可持久化线段树 1（静态区间第 k 小）</strong>（对应上文经典例题第 1 条）</p>
+<p><strong>题意</strong>：给定长度 n ≤ 10^5 的数列（元素绝对值可达 10^9，需离散化），m ≤ 10^5 个询问 (l, r, k)，求 a[l..r] 中第 k 小的数。</p>
+<p><strong>样例手算</strong>：取离散化后的数列 a = [3, 1, 2, 4]，询问 (l=2, r=4, k=2)，即 [1, 2, 4] 中第 2 小，应为 2。操作序列含 4 个修改（位置 1 值 3、位置 2 值 1、位置 3 值 2、位置 4 值 4）与 1 个询问。第一层 solve(1, 4)，mid = 2：值 ≤ 2 的修改是位置 2（值 1）与位置 3（值 2），插入树状数组；其余去右。询问统计区间 [2, 4] 内标记数：query(4) - query(1) = 2，即 c = 2；k = 2 ≤ c，询问带着 k = 2 进入左递归。第二层 solve(1, 2)，mid = 1：值 ≤ 1 的修改只有位置 2（值 1）插入；位置 3（值 2）去右。询问统计：c = query(4) - query(1) = 1；k = 2 &gt; 1，扣除后 k = 1 进入右递归。第三层右支 solve(2, 2)：值域缩为单点 2，此时剩余询问答案 = 2，与手算一致。</p>
+<p><strong>建模与转化</strong>：把 n 个初始值看成 n 个"单点赋值"修改操作，与 m 个询问合排成一个操作序列；离线后所有询问共享一棵按值域划分的递归树，每层用树状数组充当"值 ≤ mid 的位置集合"。</p>
+<p><strong>关键步骤</strong>：① 读入并离散化，构造修改与询问混合的操作序列；② solve 每层取 mid，把值 ≤ mid 的修改插入树状数组；③ 每个询问查询区间内标记数 c，按 k ≤ c 与否分流，右行先 k -= c；④ 递归前撤销本层全部插入；⑤ 值域缩到单点时对所有剩余询问写答案。</p>
+<p><strong>复杂度核算</strong>：每个操作在每层做 O(log n) 的树状数组操作，共 log V 层，总计 O((n+m) log n log V)，n、m = 10^5 时约 10^5 × 17 × 17 ≈ 3×10^7，可通过。</p>
+<p><strong>易 WA 细节</strong>：① 右行前忘记 k -= c，答案系统性偏大；② 递归前忘记撤销树状数组插入，污染兄弟分支；③ 值域上界须覆盖离散化后的全部值（含修改新值）；④ 修改与询问的 type 判断写反；⑤ k 超过区间长度时按题意特判（模板题保证合法可不处理）。</p>
+<pre><code class="language-cpp">int mid = (lo + hi) &gt;&gt; 1;
+for (int i = 0; i &lt; len; i++) {
+    if (ops[i].type) {                                  // 修改
+        if (ops[i].y &lt;= mid) { update(ops[i].x, 1); L[cl++] = ops[i]; }
+        else R[cr++] = ops[i];
+    } else {                                            // 询问
+        int c = query(ops[i].y) - query(ops[i].x - 1);
+        if (ops[i].k &lt;= c) L[cl++] = ops[i];
+        else { ops[i].k -= c; R[cr++] = ops[i]; }       // 扣除左半贡献
+    }
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3834 【模板】可持久化线段树 1（静态区间第 k 小）——整体二分是它的经典离线解法。</li>
 <li>洛谷 P2617 Dynamic Rankings——带修改区间第 k 小，整体二分直接处理修改。</li>
 <li>洛谷 P3521 [POI2011] MET-Meteors——整体二分经典应用（每国何时收集够陨石）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>进入右递归前忘记 <code>k -= c</code>（减去左半已贡献的计数），答案系统性偏大。</li>
 <li>递归返回前忘记撤销本层树状数组插入，污染其他分支。</li>
@@ -258,22 +282,25 @@ int main() {
 <li>把"修改"也当成询问去二分（type 判断写反），或修改插入条件漏掉 <code>y &lt;= mid</code>。</li>
 <li>询问答案可能不存在（$k$ 超过区间长度）未按题意特判。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="CDQ%20%E5%88%86%E6%B2%BB.html">CDQ 分治</a></li>
 <li><a class="wl" href="%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%20BIT.html">树状数组 BIT</a></li>
 <li><a class="wl" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">离线算法</span></a><a class="pager-link next" href="CDQ%20%E5%88%86%E6%B2%BB.html"><span class="pager-label">下一页 →</span><span class="pager-title">CDQ 分治</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

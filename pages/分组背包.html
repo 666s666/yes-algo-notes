@@ -166,7 +166,9 @@
     <article class="content"><h1>分组背包</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>物品被分成若干组，每组至多选一件，在容量限制下求最大价值——在每组的决策上套一层枚举即可。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>分组背包把"物品"升级成"组"：每组内部像货架上的同款商品，至多挑一件。暴力做法是为每组各选一个选项（或不选），再把所有组合放到容量约束下比较——组合数是各组选项数的乘积，指数级爆炸。瓶颈再次出在"完整组合"上：想象推着购物车依次经过每个货架，走到第 i 个货架时，接下来怎么买只取决于购物车还剩多少空间、以及前 i-1 个货架已经买出的最优结果；至于之前在哪个货架拿了哪件，无关紧要。于是定义 f[j] 为处理完前 i 组、容量 j 时的最大价值，对第 i 组的决策只有两类：什么都不拿（继承旧值 f_old[j]），或从组内挑一件 k（f_old[j-w[k]] + v[k]）——本质是一道"多选一"的选择题。把每组看成一件"大物品"、内部提供若干型号，就和 01 背包接上了；一维实现时容量倒序枚举，保证读到的都是上一组的旧状态。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态定义</strong>：<code>f[j]</code> 表示处理完前 i 组、容量为 j 时的最大价值。</li>
 <li><strong>转移方程</strong>：对第 i 组，要么一件都不选，要么从组内选一件 k：
@@ -174,7 +176,13 @@
 <li><strong>关键点</strong>：转移必须从"上一组"的状态出发（组内互斥）。用一维数组时<strong>容量 j 要倒序枚举</strong>——原理与 <a class="wl" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a> 相同：保证 <code>f[j-w]</code> 还是处理第 i 组之前的值，避免同组选多件。组内物品循环放在 j 的内层。</li>
 <li>直觉：每组是一次"多选一"的决定，把组看成大物品，内部有若干"型号"。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：归纳法证明一维倒序写法等价于二维转移 f[i][j] = max(f[i-1][j], max_k ( f[i-1][j-w[k]] + v[k] ))。
+命题：进入第 i 组前 f[] 等于第 i-1 组处理完的状态；第 i 组处理完后等于第 i 层。
+证明：奠基显然。归纳：设进入第 i 组前对所有 j 有 f[j] = f[i-1][j]。倒序枚举 j 时，本轮只会按从大到小的顺序写位置 j、j-1、…，因此计算 f[j] 读到的 f[j-w[k]]（j-w[k] &lt; j）尚未被本轮触碰，仍是第 i-1 层的值，每个转移都是"上一组状态 + 组内恰好一件"，组内各件互不叠加；不选则直接继承 f[j]，覆盖"该组一件都不选"的情形。
+反证：若把组内循环放到容量外层，或容量改成正序，同一组内后处理的物品会读到已含本组前几件的状态，等价于组内选多件，违背"每组至多一件"。
+结论：组外层、容量倒序中层、组内内层的写法与二维定义逐项等价，最终 f[m] 即全局最优。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 const int N = 1005;      // 组数、容量上限
@@ -199,23 +207,36 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(m · Σ|组内物品数|)  - 空间：O(m + 物品总数)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1757 通天之分组背包（分组背包裸题）。
+<strong>题意</strong>：容量 m，n 个组，每组若干件物品（各有体积 w、价值 v），每组至多选一件，求不超过容量的最大总价值。
+<strong>样例手算</strong>：用一组小数据演示（m=10；组 1：(2,3)、(5,6)；组 2：(3,4)、(4,5)；组 3：(4,5)、(6,8)）。初始 f 全 0。处理组 1 后：f[5..10]=6（选 (5,6)），f[2..4]=3（选 (2,3)）。处理组 2（倒序读旧值）：j=10 时 max(f[7]+4=10, f[6]+5=11)=11；j=9 时 max(f[6]+4=10, f[5]+5=11)=11；j=8 时 max(f[5]+4=10, f[4]+5=8)=10；j=7 时 max(f[4]+4=7, f[3]+5=8)=8；得 f[10]=11、f[6]=8。处理组 3：j=10 时 max(f[6]+5=13, f[4]+8=13)=13；j=9 时 max(f[5]+5=12, f[3]+8=12)=12；j=8 时 max(f[4]+5=10, f[2]+8=11)=11。最终 f[10]=13，对应组 1 选 (2,3)、组 2 选 (4,5)、组 3 选 (4,5)：体积 2+4+4=10 恰好装满，价值 3+5+5=13。注意 j=10 的两个候选都从组 2 之前的旧值出发，这正是"每组只贡献一件"的体现。
+<strong>建模与转化</strong>：每组视为一件"大物品"，组内提供多个型号供选择，直接套分组背包三重循环。
+<strong>关键转移步骤</strong>：组在最外层、容量倒序在中间层、组内"多选一"在最内层；转移 f[j] = max(f[j], f[j-w[k]] + v[k])。
+<strong>复杂度核算</strong>：时间 O(m·Σ|组内件数|)，空间 O(m + 物品总数)。
+<strong>易 WA 细节</strong>：组内循环误放在容量外层、或容量改成正序，都会让同组物品叠加选取；"每组必须选一件"的变体需把继承项处理成 -inf 起步。</p>
+<pre><code class="language-cpp">for (int i = 1; i &lt;= n; i++)          // 组
+    for (int j = m; j &gt;= 0; j--)      // 容量倒序：读到的都是上一组的旧状态
+        for (auto [w, v] : g[i])      // 组内“多选一”
+            if (j &gt;= w) f[j] = max(f[j], f[j - w] + v);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1757 通天之分组背包（分组背包裸题）</li>
 <li>变形：每组至少选一件（初始化 -inf 并强制组内必选）、依赖背包（主件附件可转化为分组思想，如 P1064 金明的预算方案把附件与主件打包成组）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><strong>组内循环不能放在容量循环外层</strong>：先枚举组内物品再枚举容量会破坏"每组至多一件"（会叠加多件）。</li>
 <li>容量必须倒序，否则同组内前面的物品会被重复计入。</li>
 <li>"每组至多一件"允许不选，转移默认继承 <code>f[j]</code>；若题意"每组必须选一件"，初始化和转移都要改。</li>
 <li>依赖背包（附件依赖主件）常用分组背包思想化归：每个主件与其附件子集构成一组方案。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a></li>
 <li><a class="wl" href="%E5%AE%8C%E5%85%A8%E8%83%8C%E5%8C%85.html">完全背包</a></li>
@@ -223,15 +244,18 @@ int main() {
 <li><a class="wl" href="%E5%A4%9A%E9%87%8D%E8%83%8C%E5%8C%85%EF%BC%88%E4%BA%8C%E8%BF%9B%E5%88%B6%E6%8B%86%E5%88%86%EF%BC%89.html">多重背包（二进制拆分）</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%A4%9A%E9%87%8D%E8%83%8C%E5%8C%85%EF%BC%88%E4%BA%8C%E8%BF%9B%E5%88%B6%E6%8B%86%E5%88%86%EF%BC%89.html"><span class="pager-label">← 上一页</span><span class="pager-title">多重背包（二进制拆分）</span></a><a class="pager-link next" href="%E4%BA%8C%E7%BB%B4%E8%B4%B9%E7%94%A8%E8%83%8C%E5%8C%85.html"><span class="pager-label">下一页 →</span><span class="pager-title">二维费用背包</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>树状数组 BIT</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>利用下标 lowbit 的树形前缀结构，O(log n) 支持单点加与前缀和查询（以及差分后的区间加/单点查），代码极短。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>前缀和维护的朴素困境：单点改 O(1) 但前缀查 O(n)（扫一遍数组），或者改成前缀数组后前缀查 O(1) 但单点改 O(n)（要更新后面所有前缀）。两种方案各占一个极端，因为信息粒度没有分工。关键观察：任何正整数 x 的二进制表示都可以拆成若干个 2 的幂之和，如 13 = 8+4+1。若把前缀 [1,x] 恰好按这个分解切成几段，每段存一个"段和"，那么前缀查只需取段——段数等于 x 的二进制中 1 的个数，至多 log 个；而单点加只需更新"管辖包含该点的段"，同理至多 log 个。如何让"段的划分"与"管辖关系"用同一个简单规则自动生成？答案是 lowbit(x) = x &amp; (-x)：它提取 x 二进制最低位的 1，规定结点 t[x] 管辖 (x - lowbit(x), x] 这一段——段长正是 lowbit。这样一来，"向上找管辖者"就是 x += lowbit(x)，"向下拼前缀"就是 x -= lowbit(x)，两条路径互为镜像，结构由下标二进制结构天然生成，连建树都只是逐个插入。可以说树状数组是把"二进制计数器"的空间结构直接当作数据结构使用，这也是它代码极短、常数极小的根源。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><code>lowbit(x) = x &amp; (-x)</code> 是 x 二进制最低位的 1。树状数组把前缀和拆成若干个长度为 2 的幂的段：<code>sum(x) = t[x] + t[x - lowbit(x)] + ...</code>，每段 <code>t[x]</code> 管辖 <code>(x - lowbit(x), x]</code>。</li>
 <li><strong>单点加</strong>：所有管辖 x 的结点下标为 x, x+lowbit(x), ... 一路向上，每个都加上增量。</li>
@@ -176,7 +178,11 @@
 <li><strong>区间加、区间和</strong>：维护 d[i] 与 i*d[i] 两棵 BIT，前缀和公式 <code>S(x) = (x+1)*Σd - Σi*d</code>。</li>
 <li>与 <a class="wl" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a> 相比：常数小、好写，但只支持"可逆/可加"的信息，不能任意合并（如区间 max 的单点改也可做，但区间改 max 做不了）；配合 <a class="wl" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a>（按操作顺序）十分灵活。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：二进制分解 + 不重不漏覆盖论证。
+<strong>命题一（前缀分解不重不漏）</strong>：ask(x) 中对 x 依次减 lowbit，所经过的结点管辖区间 (x-lowbit(x), x]、(x'-lowbit(x'), x']、……恰好无缝拼出 [1, x]。<strong>证明</strong>：设当前剩余为 R（初始 R = x，要求覆盖 [1, R]）。减去 lowbit 后剩余 R' = R - lowbit(R)。由 lowbit(R) 是 R 二进制最低位的 1，R' 的二进制是把 R 的该位清零，故 R' &lt; lowbit(R)，即下一结点的管辖区间右端 &lt; 当前区间左端，不重叠；又 R' 恰为 R 去掉最低 1 位，分解直到 R' = 0，所有段长 2^k 首尾相接，总长为 x，无缝隙。<strong>结论一</strong>：ask 精确返回 [1,x] 之和，循环次数等于 x 二进制中 1 的个数，O(log n)。
+<strong>命题二（add 覆盖完整）</strong>：单点加 c 后，所有管辖含 c 的段恰为 x, x+lowbit(x), x+lowbit(x)+lowbit(...)，…直到超出 n。<strong>证明</strong>：段 t[p] 管辖 c 当且仅当 p - lowbit(p) &lt; c &lt;= p。从 p = c 出发，下一个含 c 的结点必须 p &gt; c 且 p 的最低 1 位比 c 更高，迭代 p += lowbit(p) 正好枚举所有这样的 p，每次跳过的是不可能管辖 c 的下标段。<strong>结论二</strong>：add 与 ask 互为逆操作，前缀和语义在任意操作序列下保持。复杂度两条路径均为 O(log n)，空间 O(n)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 typedef long long ll;
@@ -220,17 +226,25 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：单点加 / 前缀和 / 区间加 / 区间和均 O(log n)，建树 O(n log n)（可 O(n) 线性建）  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P3374 【模板】树状数组 1（选自本文"经典例题"）。
+<strong>题意</strong>：n (n &lt;= 5e5) 个数，m (m &lt;= 5e5) 次操作：1 x k 表示 a[x] += k；2 x y 表示求 sum(a[x..y])。
+<strong>样例手算</strong>：n=5, a=[1,5,4,2,3]。操作 2 2 4：ask(4)：x=4（二进制 100），lowbit=4，t4 覆盖 [1,4]，s += t4；x=0 停，得 12（=1+5+4+2）。ask(1)：x=1，lowbit=1，t1 覆盖 [1,1]，s=1。区间和 = 12-1 = 11（=5+4+2），正确。操作 1 3 6：a[3] 变 10。向上更新：x=3（二进制 011），t3 覆盖 [3,3] +=6；x=3+1=4，t4 覆盖 [1,4] +=6；x=4+4=8 &gt; 5 停。操作 2 3 3：ask(3)：x=3，t3 覆盖 [3,3]，s=16；x=3-1=2（二进制 10），t2 覆盖 [2,2]，s=16+5=21；x=0。ask(2)：t2=5。区间和 = 21-5 = 16 = a[3]，正确。
+<strong>建模与转化</strong>：区间和 = 两个前缀和之差；单点加转化为对管辖链上至多 log 个结点的增量维护。
+<strong>关键步骤</strong>：见模板 add（x += lowbit 向上）与 ask（x -= lowbit 向下），输入逐个 add 建树。
+<strong>复杂度核算</strong>：每次操作 O(log n)，总计 O((n+m) log n)，约 5e5<em>20 = 1e7，轻松通过；注意前缀和要用 long long。
+</em><em>易 WA 细节</em>*：下标从 1 开始（lowbit(0) 死循环）；add 与 ask 循环方向相反易写反；多测初始化；区间查询 [l,r] 用 ask(r)-ask(l-1)，别把 l-1 写成 l。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3374 【模板】树状数组 1（单点加、区间和）</li>
 <li>洛谷 P3368 【模板】树状数组 2（区间加、单点查）</li>
 <li>逆序对计数（离散化 + 从右往左 add）、<a class="wl" href="Kruskal%20%E7%AE%97%E6%B3%95.html">Kruskal 算法</a> 配套等</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><code>lowbit(0)</code> 死循环：下标必须从 1 开始。</li>
 <li>区间加/区间和版公式里 <code>(x+1)</code> 与 <code>i*d[i]</code> 的推导要背熟，写错一处答案全错。</li>
@@ -239,21 +253,24 @@ int main() {
 <li><code>add</code> 与 <code>ask</code> 的循环方向相反：加是 <code>+= lowbit</code> 向上，查是 <code>-= lowbit</code> 向下，写反只得到 0 或错值。</li>
 <li>累加和用 <code>long long</code>，单点值小但前缀和可能爆 int。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a></li>
 <li><a class="wl" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%89%A9%E5%B1%95%E5%9F%9F%E5%B9%B6%E6%9F%A5%E9%9B%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">扩展域并查集</span></a><a class="pager-link next" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html"><span class="pager-label">下一页 →</span><span class="pager-title">线段树</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>Dinic 算法</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>先用 BFS 把残留网络按到源点距离分层，再用 DFS 在层次图上多路增广（配合当前弧优化），一次可以推完多条路，复杂度 $O(n^2 m)$，是竞赛最大流标配。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>从 EK 的瓶颈出发想 Dinic：EK 一次 BFS 只锁定一条最短增广路、推一次流，大量时间花在重复分层上。关键观察：一次 BFS 分层其实标记了整个"最短路径网络"——所有 level 严格递增的边拼成的层次图，其中每条从源到汇的路都是最短增广路。既然如此，为什么不一次 DFS 把这张网推干？于是流程升级为"一次分层、多路增广"：DFS 从源点出发，在每个点把所有能走的分支推到饱和再收工，返回实际推上的流量供上层继续分配——像水管分叉处一次把所有支管灌满，而不是一条条试。还要解决重复扫废边的问题：某条边被推满后在本轮不再有用，用当前弧 cur 记住"下次从这条继续"，跳过已废前缀——这是 Dinic 在稠密图上不掉链子的命门，漏写会退化到难以接受。再想轮数为何有限：增广只会堵死层次图里的边，下一轮残留网络的 S 到 T 最短路一定严格更长，而最短路最长不超过点数减一，所以至多 n 轮。在二分图单位容量建模上还能再省：层数一旦超过 sqrt 量级就必然无路，复杂度降到与 Hopcroft-Karp 同级。把 EK 的"一次一条路"升级为"一次一张图"，就是 Dinic 的全部思想。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>在 EK 基础上做两个优化：</p>
 <ol>
 <li><strong>分层图（BFS）</strong>：计算每个点在残留网络中到 $S$ 的最短边数 <code>level[u]</code>。只允许沿 <code>level</code> 严格 +1 的方向推流，保证路径最短、方向单调，杜绝绕路。</li>
@@ -175,7 +177,12 @@
 </ol>
 <p>正确性同 EK/Ford-Fulkerson：残留网络无 $S \to T$ 路径时流量即最大流；分层保证每次 BFS 后至少堵死一层，BFS 次数 $O(n)$。</p>
 <p>特殊效率：二分图单位容量建模中 Dinic 达到 $O(\sqrt{E} E)$（等价 Hopcroft-Karp），故二分图大数据匹配也用它。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题 1（轮数上界）：每次 BFS 重建层次图后，S 到 T 的最短增广路长度严格增加，故 BFS 至多 n-1 次。
+证明（单调性论证，对点到 S 的距离归纳）：设第 k 轮层次为 d_k。本轮所有增广只沿 d_k(u)+1 = d_k(v) 的边推流，且阶段结束时层次图上每条 S→T 路径都被堵死（存在饱和边或断点）。下轮中，被饱和的边 (u,v) 若想再用只能走其反向边 (v,u)，而该反向边在层次意义上从更深层指回更浅层，任何使用它的路径长度至少比原通道加 2；归纳可证每个点的最短距离单调不减，且 T 的距离若不增，就能拼出一条本轮阶段尚未堵死的层次路径——与"阶段内增广完毕"矛盾。故 T 的距离每轮至少加 1，总轮数 O(n)。</p>
+<p>命题 2（当前弧不漏增广，不变量法）：本阶段内正边容量只减不增——反向边被推时其方向在层次上不满足 level[v] = level[u]+1，不会反向补回本阶段的层次正边。于是 cur[u] 跳过的边要么容量为 0，要么其下游分支已确认推不出流量，两者在本阶段都不会重新变为可用，跳过不漏任何增广机会。</p>
+<p>命题 3（终止正确性）：层次图上多路增广结束时，DFS 已穷尽该阶段全部可行流量（返回值累计即本轮总增广）；当 BFS 失败（level[T] 不可达）时，残留网络无 S→T 路径，取 S 可达集为割可证流值 = 割容量，由最大流最小割定理即为最大流。证毕。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -253,18 +260,38 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(n^2 m)$（一般图）；二分图单位容量约 $O(\sqrt{E}\cdot E)$  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选讲：洛谷 P2762 太空飞行计划问题（最大权闭合子图）</strong></p>
+<p><strong>题意</strong>：m 个实验（各有收益）、n 台仪器（各有启用费用），做某个实验必须启用其依赖的全部仪器。选一组实验与其依赖仪器，使"收益总和 - 费用总和"最大，输出净收益与方案。</p>
+<p><strong>样例手算</strong>：以 2 实验 2 仪器的小例手算：E1 收益 2、依赖仪器 A（费用 1）；E2 收益 4、依赖仪器 B（费用 10）。建图：S→E1 容量 2、S→E2 容量 4，E1→A、E2→B 容量 INF，A→T 容量 1、B→T 容量 10。第一轮 BFS 分层：S 层 0，E1、E2 层 1，A、B 层 2，T 层 3。多路增广：DFS 从 S 先走 E1 分支，瓶颈 min(2, INF, 1)=1，A→T 饱和；回 S 再走 E2 分支推 4。一次 BFS 完成 S→E1→A→T 与 S→E2→B→T 两条增广路，总流 5。第二次 BFS：S 的出边 S→E2 已满、S→E1 剩 1 但 A→T 已饱和，T 不可达，终止。最大流 = 最小割 = 5。验证割：取源侧 {S, E1, A}，割边为 S→E2（4）与 A→T（1），和恰为 5。净收益 = 总收益 - 最小割 = (2+4) - 5 = 1，对应方案"只做 E1、启用 A"（2 - 1 = 1），比全做（6 - 11 = -5）优，手算吻合。</p>
+<p><strong>建模与转化</strong>："选了实验就必须带上依赖仪器"是闭合子图结构，套最大权闭合子图模板：正权点（实验）连 S，负权点（仪器）连 T，依赖关系连 INF 边防止被割断；最小割中割掉 S→实验 表示放弃该实验、割掉 仪器→T 表示启用该仪器，净收益 = 总收益 - 最小割。</p>
+<p><strong>关键步骤</strong>：按上述三段建图跑 Dinic；求完后在残留网络从 S 再做一次 BFS，可达的实验即"做"、可达的仪器即"启用"（INF 边保证选了实验其仪器一定同侧）。</p>
+<p><strong>复杂度核算</strong>：Dinic 一般图 O(n^2·m)，本题规模小，轻松通过。</p>
+<p><strong>易 WA 细节</strong>：依赖边容量必须取 INF（或总和上界），否则闭合性被破坏、割到依赖边；INF 要超过所有收益费用之和，用 long long；方案判定是"残留网络 S 可达"，不是看割边本身；输出格式按题目要求（先收益后两行方案）。核心建图片段：</p>
+<pre><code class="language-cpp">// 编号：实验 1..m，仪器 m+1..m+n
+for (int i = 1; i &lt;= m; i++) addEdge(S, i, p[i]);        // 实验收益
+for (int j = 1; j &lt;= n; j++) addEdge(m + j, T, c[j]);    // 仪器费用
+for (/* 实验 i 依赖 仪器 j */)
+    addEdge(i, m + j, INF);                              // INF 不可割
+long long ans = sumP - dinic.maxflow();                  // 净收益
+dinic.bfs();                                             // 残留网络分层
+for (int i = 1; i &lt;= m; i++)
+    if (dinic.level[i] != -1) doExp[i] = true;           // 可达 =&gt; 做
+for (int j = 1; j &lt;= n; j++)
+    if (dinic.level[m + j] != -1) useInst[j] = true;     // 可达 =&gt; 启用
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3376 【模板】网络最大流</li>
 <li>洛谷 P2762 太空飞行计划问题（最大权闭合子图）</li>
 <li>洛谷 P2764 最小路径覆盖问题（拆点二分图匹配）</li>
 <li>洛谷 P3386 【模板】二分图最大匹配（单位容量 Dinic）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><strong>当前弧优化</strong>：<code>memcpy(cur, head, ...)</code> 只在每轮 BFS 后做一次；DFS 里必须用 <code>int &amp;e = cur[u]</code> 引用遍历，写成 <code>for (int e = cur[u]; ...)</code> 就没有优化效果。</li>
 <li>DFS 返回后忘记用返回值累加/剪枝，或 <code>used == f</code> 判断遗漏导致超时。</li>
@@ -273,22 +300,25 @@ int main() {
 <li><code>dfs</code> 递归层次过深可能爆栈（链状图），必要时改迭代或开大栈。</li>
 <li>容量/流量类型用 <code>int</code> 溢出，统一 <code>long long</code>。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="EK%20%E7%AE%97%E6%B3%95.html">EK 算法</a></li>
 <li><a class="wl" href="%E8%B4%B9%E7%94%A8%E6%B5%81.html">费用流</a></li>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E5%9B%BE%E6%9C%80%E5%A4%A7%E5%8C%B9%E9%85%8D.html">二分图最大匹配</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%9C%80%E5%B0%8F%E7%82%B9%E8%A6%86%E7%9B%96%E3%80%81%E6%9C%80%E5%A4%A7%E7%8B%AC%E7%AB%8B%E9%9B%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">最小点覆盖、最大独立集</span></a><a class="pager-link next" href="%E8%B4%B9%E7%94%A8%E6%B5%81.html"><span class="pager-label">下一页 →</span><span class="pager-title">费用流</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

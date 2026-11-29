@@ -166,7 +166,9 @@
     <article class="content"><h1>CDQ 分治</h1>
 <div class="tagline"><span class="tag">算法/高阶</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>按时间分治——把操作序列折半，先递归处理两半内部，再用左半的"修改"统计右半"询问"的贡献；配合归并排序，把三维偏序等问题降到 $O(n \log^2 n)$。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：三维偏序要对每个元素数出"三个维度都被支配"的其他元素个数，朴素 O(n^2)，直接套二维数点又少了一维可消除。关键观察一：第一维可以直接用排序消掉——按 a 排序后，"排在前面"自动蕴含 a_j ≤ a_i，问题降为二维。关键观察二：剩下的二维偏序对 (j, i) 在排序序列上有位置先后，而分治恰好按位置折半：同半区的对交给递归，唯一要新算的是"跨中线"的对——j 在左半、i 在右半。此时 a_j ≤ a_i 已经免费成立，只需再判 b 与 c：把左半按 b 归并有序，双指针把 b_j ≤ b_i 的左半元素插入树状数组（按 c），右半询问查 c_j ≤ c_i 的个数。生活类比：公司按入职日期排好名册，统计"前辈中资历两项都更高"的人——只需在名册中点处切一刀，前半的前辈对后半员工的影响单独算一次，各自团队内部的再交给组长递归处理。普通分治要求两半独立，CDQ 的创新正在于允许"左影响右"，这使得它还能替代带修改的离线数据结构。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>分治结构</strong>：<code>cdq(l, r)</code>：</li>
 <li>递归 <code>cdq(l, mid)</code>、<code>cdq(mid+1, r)</code> 解决各自内部贡献；</li>
@@ -180,7 +182,9 @@
 <li><strong>注意去重</strong>：相等元素排序后 $j=i$ 自身也可能被计入（$a,b,c$ 全相等且排在前），需按题意处理（常给相等元素按进入顺序赋次序并特殊判断）。</li>
 <li><strong>适用</strong>：三维偏序、偏序计数（如动态逆序对）、"带修改的静态问题"离线化；强制在线或需高维（$\ge4$）时改用 CDQ 套 CDQ 或 KD-Tree。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：分划不重不漏论证 + 撤销不变量。命题：任一满足偏序的元素对 (j, i)（j 按 a 排序在前，b_j ≤ b_i、c_j ≤ c_i）恰被统计一次。证明：考察分治递归树上同时包含 j 与 i 的最高层（二者首次被分到不同半区的那层）。更高层中二者同半区，其偏序贡献留待该层处理；在本层，j 落在左半、i 落在右半，由全局按 a 预排序知 a_j ≤ a_i 自动成立。跨中线步骤中，左半已按 b 归并有序，双指针把所有 b_j ≤ s[j].b 的左半元素插入树状数组，再对右半询问查 c ≤ c_i 的计数——由于插入与询问按 b 有序推进，恰好覆盖全部满足条件的跨中线对。二者始终同半区到底的对不存在（叶层单点），故每对恰在其分离层被统计一次，不重不漏。再证跨层不污染：每层跨中线统计结束后，把本层插入树状数组的全部元素撤销，树状数组在每次进入统计前为空，各层计数彼此独立。归纳可知每个元素的 res 等于所有支配它的元素总权值，结论成立。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// 三维偏序完整代码（洛谷 P3810 【模板】三维偏序（陌上花开））
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -238,17 +242,34 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(n \log n \log k)$（每层双指针 $O(n)$ + 树状数组 $\log k$，共 $\log n$ 层；归并可换预排序省常数）  - 空间：$O(n + k)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选题：洛谷 P3810 【模板】三维偏序（陌上花开）</strong>（对应上文经典例题第 1 条）</p>
+<p><strong>题意</strong>：n ≤ 10^5 朵花，每朵有三维属性 (a, b, c)，值域 k ≤ 2×10^5；对每朵花求"三维均不超过它且非自身"的花数 f，最后对 d = 0..n-1 输出恰好有 d 朵花支配的花的数目。</p>
+<p><strong>样例手算</strong>：取 5 朵花 (1,1,1)、(1,2,3)、(2,1,3)、(2,2,2)、(3,3,3)。按定义算期望：F1 被 0 朵支配；F2、F3、F4 各只被 F1 支配，f 均为 1；F5 被其余 4 朵支配，f = 4。用 CDQ 验证：按 a 预排序后 cdq(0,4)，中线把 {F1,F2,F3} 分左、{F4,F5} 分右。最内层 cdq(0,1) 统计 F1 对 F2 的贡献（b=1≤2、c=1≤3），F2.res = 1。跨中线：左半按 b 归并后为 F1(b=1)、F3(b=1)、F2(b=2)，双指针将三者依次插入树状数组（c 值 1、3、3）；扫右半时 F4(c=2) 查得 query(2) = 1，F4.res = 1；F5(c=3) 查得 query(3) = 3，加上右半内部 cdq(3,4) 已算出的 F4 对 F5 的 1，F5.res = 4。汇总 F1=0、F2=1、F3=1、F4=1、F5=4，与期望一致，输出 d=0:1、d=1:3、d=4:1。</p>
+<p><strong>建模与转化</strong>：三维偏序 = 第一维排序消维 + 二维偏序离线统计。三维全等的元素先合并成一组记 cnt，否则互等元素会互相计入导致错乱；询问树状数组用的是"≤ c 的插入总权值"，与 cnt 天然配合。</p>
+<p><strong>关键步骤</strong>：① 按 (a, b, c) 排序并去重合并；② cdq 每层先递归两半，再双指针 + 树状数组算跨中线贡献后撤销；③ 每层末尾用 inplace_merge 按 (b, c) 归并，保证子层跨中线时左半 b 有序；④ 结束后把每组 res 按 cnt 折算展开到 cnt1 数组输出。</p>
+<p><strong>复杂度核算</strong>：每层跨中线双指针 O(n)，树状数组操作 O(log k)，归并 O(n)，共 log n 层，总计 O(n log n log k)，n = 10^5、k = 2×10^5 时约 10^5 × 17 × 18 ≈ 3×10^7，可通过。</p>
+<p><strong>易 WA 细节</strong>：① 树状数组撤销遗漏是最高频错误，会污染兄弟分支；② 递归内归并键必须是 (b, c) 而不能回到 a；③ 全等元素未合并去重会算重；④ 双指针条件用 ≤ 还是 &lt; 要按题意取等；⑤ 树状数组按 c 的值域 k 开大小，开成 n 会越界；⑥ 输出的是"恰好 d 个"的元素个数，不是前缀和。</p>
+<pre><code class="language-cpp">int i = l, j = mid + 1;
+for (; j &lt;= r; j++) {                          // 扫右半
+    while (i &lt;= mid &amp;&amp; s[i].b &lt;= s[j].b) {     // 左半 b 满足的插入
+        update(s[i].c, s[i].cnt); i++;
+    }
+    s[j].res += query(s[j].c);                 // 查 c &lt;= s[j].c 的个数
+}
+for (int p = l; p &lt; i; p++) update(s[p].c, -s[p].cnt);   // 撤销
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3810 【模板】三维偏序（陌上花开）——本模板原题。</li>
 <li>洛谷 P3157 [CQOI2011] 动态逆序对——删除计数转化为三维偏序（时间、位置、值）。</li>
 <li>类型：Moshang、带修改的二维数点、"每个操作只被左半修改影响"类离线统计。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘记第一维的<strong>预排序</strong>，或递归中归并键与预排序键冲突（递归内必须只按 $b$（再 $c$）排序）。</li>
 <li>树状数组统计完忘记<strong>撤销</strong>，跨分支污染（这是 CDQ 最高频错误）。</li>
@@ -257,22 +278,25 @@ int main() {
 <li>树状数组值域按 $c$ 的最大值开，而不是 $n$。</li>
 <li>输出下标含义搞错：求的是"恰好 $d$ 个元素小于等于它"的元素个数。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%95%B4%E4%BD%93%E4%BA%8C%E5%88%86.html">整体二分</a></li>
 <li><a class="wl" href="%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%20BIT.html">树状数组 BIT</a></li>
 <li><a class="wl" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%95%B4%E4%BD%93%E4%BA%8C%E5%88%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">整体二分</span></a><a class="pager-link next" href="%E7%A6%BB%E6%95%A3%E5%8C%96.html"><span class="pager-label">下一页 →</span><span class="pager-title">离散化</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>旋转卡壳</h1>
 <div class="tagline"><span class="tag">算法/计算几何</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>在凸包上用两条平行"卡线"同步旋转，把很多看似 $O(n^2)$ 的极值问题（最远点对、最小面积外接矩形等）优化到 $O(n)$。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>平面最远点对暴力枚举所有点对要 O(n^2)，n 到几万就吃紧。第一个关键观察：最远点对的两个端点必然都是凸包顶点——固定一端时，距离函数沿任何线段是凸的，最远只会出现在边界端点上，于是问题先收缩到凸包上。第二个观察才是点睛之笔，来自一个生活化的画面：用两根平行尺夹住凸包，绕着它旋转一圈，尺子贴合的接触点（对踵点）随旋转单调前进、绝不回头震荡。把连续旋转离散化：每条边贴住卡线时，对侧恰是该边距离最远的顶点；枚举全部"边-最远点"构型即可覆盖所有对踵情形，而 j 指针随 i 单调推进，一圈总位移不超过 2n，均摊每条边 O(1)。这套"用单调性砍掉重复扫描"的双指针思路还能原样迁移到最小面积外接矩形、凸包宽度等问题。数值处理上，用叉积（两倍三角形面积）代替点到直线的距离公式，比较时比较平方距离，只在最后输出才开方，把浮点误差压到最小。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>单峰性</strong>：对凸包来说，当一条卡线沿着凸包边平移旋转时，与之对应的对踵点（距离最远的点）沿凸包<strong>单调移动</strong>，不会来回震荡。于是可以用双指针各走一圈求出所有"对踵点对"。</li>
 <li><strong>最远点对</strong>：平面最远点对的两点必然都是凸包顶点。枚举凸包的每条边 $P_iP_{i+1}$，找距离该边最远的顶点 $P_j$（用三角形面积 <code>cross(P_i, P_{i+1}, P_j)</code> 代替点到直线距离，避免除法和浮点误差），则 $|P_iP_j|$、$|P_{i+1}P_j|$ 的最大值覆盖所有对踵情形。</li>
@@ -174,7 +176,13 @@
 <li><strong>其他应用</strong>（同一套路）：最小面积/周长外接矩形（对踵边）、凸包宽度（所有边到最远点距离的最小值）、点集直径。</li>
 <li><strong>精度处理</strong>：全程用叉积比较（整数坐标可完全精确），不用 <code>atan2</code>/角度；只有最后输出距离时才开方，比较时比较平方距离。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：diameter2 返回的整数等于凸包直径（最远点对距离）的平方。方法：反证法 + 单峰性 + 对踵构型枚举的完备性。</p>
+<p>证明分三步。第一步（顶点性）：最远点对两端都是凸包顶点。反证：若某端点 p 在凸包内部，沿连线向外推会严格增大距离；若 p 在某条边的内部，则固定对端 q 时距离函数沿该线段是凸的，最大值在边的端点（顶点）取得。故只需在顶点对中找直径。</p>
+<p>第二步（单峰性）：固定边 e_i，v 沿凸包逆时针移动时 cross(P_i, P_{i+1}, v)（即三角形面积两倍，正比于 v 到 e_i 所在直线的距离）先增后减。这是凸多边形支撑性质的直接推论。因此 while 中严格小于的推进恰好停在 e_i 的全局最远顶点，不会越过也不会回头。</p>
+<p>第三步（对踵点枚举的完备性）：设直径对 (u, v)。任何点到 u 在 uv 方向上的投影都不会超过 v 的投影（否则该点与 u 的距离更大，与直径矛盾），故过 u、v 且垂直于 uv 的两条直线是凸包的一对平行支撑线，(u, v) 是对踵点对。卡线旋转一周时每条边恰贴住一次，对侧接触顶点即该边最远点 j(i)，且 j(i) 随 i 单调不减（旋转连续性 + 单峰性）；当卡线扫过与 uv 垂直的方向时，总存在构型"与 u 相邻的边贴住卡线、对侧顶点为 v 或与 v 并列的最远点"，此时记录的 dist(P_i, P_j) 与 dist(P_{i+1}, P_j) 中至少一个达到 dist(u, v)。严格小于的比较与"每边同时记录两个端点"的写法保证了并列（共线）顶点不漏。</p>
+<p>结论：所有记录值的最大值即直径平方；j 总位移不超过 2n，卡壳部分 O(n)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 typedef long long ll;
@@ -221,16 +229,59 @@ ll diameter2(const vector&lt;P&gt;&amp; h) {
 }
 // 用法：ans = diameter2(convexHull(pts)); 答案 sqrt(ans)
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：凸包 $O(n \log n)$ + 卡壳 $O(n)$  - 空间：$O(n)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题意</strong>：洛谷 P1452【模板】旋转卡壳求最远点对：给定平面上 n 个点（坐标为整数且两两不同），输出最远点对距离的平方（一行一个整数）。数据范围 n 最大 5e4，|x|、|y| 不超过 1e4。</p>
+<p><strong>样例手算</strong>：以自造小数据 4 点 (0,0), (4,0), (1,1), (0,3) 为例。先建凸包：排序后为 (0,0), (0,3), (1,1), (4,0)。下壳扫描依次弹掉 (0,3)（cross = -3）与 (1,1)（cross = -4），得 [(0,0),(4,0)]；上壳从 (1,1) 开始，(1,1) 入栈后被 (0,3) 弹掉（cross((4,0),(1,1),(0,3)) = -5），最终凸包为 (0,0), (4,0), (0,3)。</p>
+<p>再跑卡壳（h = [h0,h1,h2]，j 从 2 开始，逐边推进）：</p>
+<table>
+<thead>
+<tr>
+<th>边</th>
+<th>推进判定</th>
+<th>记录的平方距离</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>h0→h1：(0,0)→(4,0)</td>
+<td>cross(h0,h1,h2)=12 &gt; cross(h0,h1,h0)=0，j 停在 2</td>
+<td>dist2(h0,h2)=9，dist2(h1,h2)=16+9=25</td>
+</tr>
+<tr>
+<td>h1→h2：(4,0)→(0,3)</td>
+<td>cross(h1,h2,h2)=0 &lt; cross(h1,h2,h0)=12，j 推进到 3（模回 h0）</td>
+<td>dist2(h1,h0)=16，dist2(h2,h0)=9</td>
+</tr>
+<tr>
+<td>h2→h0：(0,3)→(0,0)</td>
+<td>cross(h2,h0,h0)=0 &lt; cross(h2,h0,h1)=12，j 推进到 h1</td>
+<td>dist2(h2,h1)=25，dist2(h0,h1)=16</td>
+</tr>
+</tbody>
+</table>
+<p>最大值 25，对应最远点对 (4,0) 与 (0,3)，距离平方 16+9=25，手算一致。</p>
+<p><strong>建模与转化</strong>：题目要的是平方距离，于是全程整数运算，连开方都省掉，精度问题彻底消失；唯一前置工序是建严格凸包。</p>
+<p><strong>关键步骤</strong>：凸包 + 双指针卡壳：</p>
+<pre><code class="language-cpp">ll ans = 0;
+for (int i = 0, j = 2; i &lt; n; i++) {
+    while (cross(h[i], h[(i+1)%n], h[j%n])
+         &lt; cross(h[i], h[(i+1)%n], h[(j+1)%n])) j++;
+    ans = max({ans, dist2(h[i], h[j%n]),
+                     dist2(h[(i+1)%n], h[j%n])});
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：凸包 O(n log n) 加卡壳 O(n)（j 总位移不超过 2n）；n 为 5e4 量级，轻松通过。</p>
+<p><strong>易 WA 细节</strong>：必须先建凸包再卡壳，n 为 1 或 2 时直接特判返回；i 枚举到末边时下标要 %n 闭合；内层 while 必须用严格小于，写成 &lt;= 遇到共线顶点会死循环或漏解（本题 2022 年后新增 Hack 数据专门卡这类写法）；dist2 的结果最大约 (4e4)^2 * 2 = 3.2e9，超出 int 范围，全程 long long；输出的是平方距离，不要手滑开方。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1452 【模板】旋转卡壳求最远点对——直接套用本模板。</li>
 <li>类型：平面最远点对；凸包最小面积外接矩形；凸包宽度。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘了先求凸包、直接在原点集上跑（退化多边形会出错），或凸包只有 1~2 个点未特判。</li>
 <li>用点到直线距离公式（含除法）而不是叉积，既慢又引入精度问题。</li>
@@ -238,21 +289,24 @@ ll diameter2(const vector&lt;P&gt;&amp; h) {
 <li>内层 while 的比较写成 <code>&lt;=</code>，在某些共线/重复点数据下死循环或漏解。</li>
 <li>直接比较开方后的浮点距离——应比较平方距离。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%87%B8%E5%8C%85.html">凸包</a></li>
 <li><a class="wl" href="%E5%90%91%E9%87%8F%E3%80%81%E7%82%B9%E7%BA%BF%E5%9F%BA%E6%9C%AC%E8%BF%90%E7%AE%97.html">向量、点线基本运算</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%87%B8%E5%8C%85.html"><span class="pager-label">← 上一页</span><span class="pager-title">凸包</span></a><a class="pager-link next" href="%E6%89%AB%E6%8F%8F%E7%BA%BF.html"><span class="pager-label">下一页 →</span><span class="pager-title">扫描线</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

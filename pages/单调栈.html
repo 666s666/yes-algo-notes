@@ -166,7 +166,9 @@
     <article class="content"><h1>单调栈</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>用栈维护一个"从栈底到栈顶单调"的序列，O(n) 求出每个元素左/右第一个比它大/小的元素位置。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>朴素做法求"每个元素右侧第一个更大元素"是双重循环：固定每个 i，向右逐个看，最坏 O(n^2)——当数组递减时每个 i 都要扫到头。瓶颈在哪？在于"已判定的失败候选"被反复重查。关键观察是：如果 a[j] &lt;= a[i] 且 i &lt; j，那么对任何 j 左边的元素 k 来说，a[i] 比 a[j] 更大且更近，a[j] 永远轮不上当答案——它一旦被比较过就"死了"。既然被淘汰者永不再用，就该有个地方集中存放"还活着、尚未被淘汰的候选"，并让淘汰发生在新元素到来的一瞬间。栈正是这个角色的最佳容器：候选按位置从近到远排列，值恰好形成从大到小的单调递减链（对"求更大"而言）；新元素到来时只需一路弹出链顶的"死人"，栈顶幸存者就是答案。这就像队伍里传递消息：个子矮的人看到高个子来了，知道自己永远挡不住后面人的视线，主动退出队伍，队里剩下的人严格越来越高。淘汰机制保证了每个元素只被淘汰一次，于是平方级的重复比较被摊薄成了线性。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li>以"求每个元素右侧第一个比它大的元素"为例：从右往左扫描，栈里保存下标，栈内对应值从栈底到栈顶<strong>递增</strong>。栈中残留的元素都是"当前还没找到更大答案"的候选。</li>
 <li>处理到 <code>a[i]</code> 时，把栈中所有 <code>&lt;= a[i]</code> 的元素弹出——因为对 <code>i</code> 左边的元素来说，<code>a[i]</code> 比这些被弹出的元素更大且更近，它们永远不可能成为答案，弹出即"淘汰"。每个元素至多进栈、出栈各一次，因此总复杂度 O(n)。</li>
@@ -174,7 +176,12 @@
 <li>四个变式只需改两处：扫描方向（从左 / 从右）、比较符号（严格 / 非严格）。求"更大"栈内递增，求"更小"栈内递减。</li>
 <li>经典应用：直方图最大矩形（每个柱子左右第一个更矮的位置）、贡献法计数（如统计每个元素作为最值覆盖的区间数）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：单调不变量 + 均摊分析。
+<strong>命题一（栈内不变量）</strong>：处理完位置 i 后，栈内下标对应值从栈底到栈顶严格递增（对"右侧第一个更大"问题），且栈中元素都是 i 右侧尚无确定答案的候选。<strong>证明</strong>：对 i 从 n 到 1 归纳。初始栈空，成立。处理 i 时，弹出操作按定义移除所有值 &lt;= a[i] 的元素，剩余部分天然递增；随后压入 i，而弹出后栈顶值 &gt; a[i]，故新栈仍递增。被弹出的元素 j 满足 a[j] &lt;= a[i] 且 i &lt; j，对任何 j 左侧元素 k，i 比 j 更近且更大，故 j 永不可能是答案，弹出安全。
+<strong>命题二（答案正确）</strong>：ans[i] 取到的栈顶恰是 i 右侧第一个大于 a[i] 的位置。<strong>证明</strong>：弹出结束时栈顶是候选中离 i 最近且值 &gt; a[i] 的元素；且弹出过程只删去"不是答案"的元素，不遗漏——若有更近的大于元素，它当前仍在栈中且已被弹出条件保留（值 &gt; a[i] 不弹）。
+<strong>命题三（均摊 O(n)）</strong>：每个下标至多入栈一次、出栈一次。<strong>证明</strong>：入栈唯一入口 <code>stk[++top] = i</code> 每个位置执行一次；出栈每次 pop 都对应一个仍在栈内的下标，总出栈次数不超过总入栈次数 n。<strong>结论</strong>：总操作数 &lt;= 2n，整体 O(n)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P5788 【模板】单调栈：求 a[i] 右侧第一个比 a[i] 大的元素下标，不存在输出 0
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -197,38 +204,49 @@ int main() {
 // 变式：求左侧第一个更小元素 —— 从左往右扫，弹 while (top &amp;&amp; a[stk[top]] &gt;= a[i])
 // 直方图最大矩形：对每个柱子求左右第一个更矮位置，宽 (r-l-1) * h 更新答案
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n)，每个元素至多进栈出栈各一次  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P5788 【模板】单调栈（选自本文"经典例题"）。
+<strong>题意</strong>：n (n &lt;= 3e6) 个数 a[1..n]，对每个 i 输出右侧第一个严格大于 a[i] 的元素的下标，不存在输出 0。
+<strong>样例手算</strong>：取 a = [1, 4, 2, 3, 5]（1-based）。从右往左：i=5，栈空，ans[5]=0，压入 5，栈值 [5]；i=4，栈顶 a=5 &gt; 3？a[5]=5 &gt; a[4]=3，不弹，ans[4]=5，压入 4，栈值 [3,5]；i=3，a[4]=2 &lt;= a[3]=2，弹出 4，栈顶 a[5]=5 &gt; 2，ans[3]=5，压入 3，栈值 [2,5]；i=2，a[3]=2 &lt;= 4 弹出，a[5]=5 &gt; 4，ans[2]=5，压入 2，栈值 [4,5]；i=1，a[2]=4 &gt; 1，ans[1]=2。输出 2 5 5 5 0。
+<strong>建模与转化</strong>：这是"下一个更大元素"的标准形式，把"位置关系 + 大小比较"压进一次线性扫描。
+<strong>关键步骤</strong>：见上方模板——倒序扫描、while 弹栈、取栈顶、压入。
+<strong>复杂度核算</strong>：每个下标入栈出栈各至多一次，O(n)，n=3e6 轻松通过；空间栈与答案数组各 O(n)。
+<strong>易 WA 细节</strong>：n 达 3e6，必须快读或 scanf，cin 关流也不够保险；相等元素要弹出（用 &lt;=），否则相等对会被误判为"更大"；ans 初始为 0，栈空时直接 0，不要漏判；输出末尾空格用 printf("%d ", ...) 即可。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P5788 【模板】单调栈</li>
 <li>直方图最大矩形、视线/遮挡类计数题（求左右第一个大于/小于当前位置的元素）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>相等元素是否弹出要按题意定：求"严格更大"时 <code>&lt;=</code> 弹出，求"大于等于"时 <code>&lt;</code> 弹出，否则答案错。</li>
 <li>栈里存下标而不是值，才能直接得到"位置"这个答案。</li>
 <li>扫描方向与"左 / 右第一个"的对应关系容易写反，动手推一遍小样例。</li>
 <li>破坏单调性的元素弹出后要把当前元素入栈，漏写入栈是常见手误。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97.html">栈与队列</a></li>
 <li><a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html">单调队列</a></li>
 <li><a class="wl" href="%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3.html">滑动窗口</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%A0%88%E4%B8%8E%E9%98%9F%E5%88%97.html"><span class="pager-label">← 上一页</span><span class="pager-title">栈与队列</span></a><a class="pager-link next" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html"><span class="pager-label">下一页 →</span><span class="pager-title">单调队列</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

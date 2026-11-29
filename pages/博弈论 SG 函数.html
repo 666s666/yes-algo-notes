@@ -166,7 +166,9 @@
     <article class="content"><h1>博弈论 SG 函数</h1>
 <div class="tagline"><span class="tag">算法/数论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>Nim 游戏中先手必胜当且仅当各堆异或和非零；一般公平组合游戏用 SG 定理——总游戏的 SG 值等于各子游戏 SG 值的异或，非零则先手必胜。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>起点：两人轮流从 n 堆石子中取，谁拿走最后一颗谁赢，怎么判断先手有没有必胜策略？状态空间大到没法枚举。关键观察一（Nim 的配平直觉）：把每堆石子数按二进制写开，异或和为 0 的局面处于"镜像平衡"——对手任何一步都会打乱某个二进制位的奇偶，而我方总能在"该最高位有奇数个 1"的那堆里取走合适数量，把异或和重新拉回 0；全空局面的异或和恰好是 0，所以"维持 0"的一方最终把全空交给自己收获。关键观察二（SG 函数的抽象）：换一种游戏怎么办？给每个状态打分：SG(x) = mex(后继状态的 SG 集合)，mex 是"最小没出现过的非负整数"。这个分数像梯子的级数——SG=0 是必败谷底，SG=k 说明能一步跳到 0..k-1 的任意一级。最神奇的是：多个相互独立的子游戏拼在一起时，总 SG 值就是各部分 SG 值的异或——Nim 的结论由此一般化：总异或非零先手必胜。解题套路随之成型：拆独立子游戏 → 打 SG 表或找通项 → 全部异或起来判胜负。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>Nim 游戏</strong>：n 堆石子，轮流取任意一堆中任意个，取走最后一颗者胜。</li>
 <li>结论：先手必胜 ⟺ <code>a1 ^ a2 ^ ... ^ an != 0</code>。</li>
@@ -179,7 +181,14 @@
 <li>证明要点：SG 值非零的状态总能走到某后继使异或和变为 0；SG 为 0 的状态所有后继 SG 均非零（mex 的性质）。</li>
 <li><strong>解题套路</strong>：把大游戏拆成独立子游戏 → 每个子游戏递推/记忆化求 SG → 全部异或起来判断。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题（SG 定理）：若干相互独立的公平组合游戏同时进行，总状态的 SG 值等于各子游戏 SG 值的异或；总异或非零时先手必胜，为零时后手必胜。
+证明（数学归纳 + mex 性质）：设总状态 X = (x1,…,xn)，g = sg(x1)⊕…⊕sg(xn)。
+（1）g ≠ 0 时存在后继使异或和归零：取 g 的最高位 1，该位上必有某个 sg(xi) 为 1；令 t = g⊕sg(xi)，则 t &lt; sg(xi)。由 mex 的定义，sg(xi) 是后继集合中"最小未出现值"，故比它小的每个值——包括 t——都出现在 xi 的后继中，即存在后继 y 使 sg(y) = t。把第 i 个子游戏移到 y，新异或和 = g⊕sg(xi)⊕t = 0。
+（2）g = 0 时任何后继都非零：一步只改变一个分量，设第 i 个子游戏走到 y，新异或和 = sg(xi)⊕sg(y)；y 是 xi 的后继，由 mex 性质 sg(y) ≠ sg(xi)，故新异或和非零。
+（3）归纳收尾：终态（全部子游戏结束）SG = 0 且为先手必败；游戏无环、有限步内必终止，于是自终态向起点归纳：SG 非零的状态总存在归零后继，是必胜态；SG 为零的状态所有去向都非零，是必败态。
+结论：SG 定理成立。Nim 是其特例——单堆"取任意个"游戏的 SG 值恰为该堆石子数（能到 0..x-1 的所有值且到不了 x），故 n 堆异或非零即先手必胜。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 typedef long long ll;
 using namespace std;
@@ -216,17 +225,29 @@ int SG(int x) {                          // 求状态 x 的 SG 值
 // 4) Anti-Nim（取走最后一颗者输）：
 //    先手必胜 ⟺ 所有堆均为 1 时堆数 n 为偶数，或存在某堆 &gt; 1 且异或和非零
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：Nim O(n)；SG 记忆化 O(状态数 × 决策数)  - 空间：O(状态数)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P2197（【模板】Nim 游戏）。
+<strong>题意</strong>：T 组数据，每组 n 堆石子，双方轮流操作：每次从某一堆取走任意多枚（至少 1 枚、可以取完整堆），无法操作者输。先手必胜输出 Yes，否则输出 No。
+<strong>样例手算</strong>：样例两组。第 1 组：两堆各 1 枚，异或和 = 1⊕1 = 0，先手必败 → 输出 No。手推对局验证：先手只能把某堆取空，剩 (0,1)；后手取走最后一枚，先手面对 (0,0) 无棋可走，先手输，与结论一致。第 2 组：两堆为 1 和 0，异或和 = 1⊕0 = 1 ≠ 0，先手必胜 → 输出 Yes。必胜走法：把那堆 1 取空，局面变 (0,0)，后手无棋可走直接输。再做一个稍大的演示：局面 (2,5,12) 的异或 = 2⊕5 = 7，7⊕12 = 11 ≠ 0 → 先手必胜；11 的最高位是第 3 位（值 8），12 的二进制 1100 在该位为 1，从 12 中取走若干使该堆变成 12⊕11 = 7，新局面 (2,5,7) 的异或 = 2⊕5⊕7 = 0，完成"归零"。
+<strong>建模与转化</strong>：本题是 SG 定理的直接特例——单堆"可取任意个"的 SG 值等于堆大小，总判定只需全体异或，无需真的打 SG 表。
+<strong>关键步骤</strong>：每组读入 n 个数；累异或；非零输出 Yes、零输出 No。
+<strong>复杂度核算</strong>：每组 O(n)，全部数据 O(Σn)，n ≤ 10^4、T ≤ 10，瞬间完成。
+<strong>易 WA 细节</strong>：石子数可达 2^31-1，异或累计用 long long 或 unsigned 更稳；每堆可以是 0（样例第 2 组就有 0），0 参与异或不影响结果但别在读取时漏掉；看清输赢定义——本题"无石子可取者输"是标准 Nim，若改成"取走最后一颗者输"（Anti-Nim）结论完全不同；多组数据间无需清空（本题无记忆化数组），但 SG 打表题必须清 vis/sg。</p>
+<pre><code class="language-cpp">ll x = 0;
+for (int i = 0; i &lt; n; i++) { ll v; scanf(&quot;%lld&quot;, &amp;v); x ^= v; }
+puts(x ? &quot;Yes&quot; : &quot;No&quot;);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P2197（【模板】Nim 游戏）</li>
 <li>洛谷 P1247（取火柴游戏，Nim 输出方案）</li>
 <li>洛谷 P6481 / 洛谷 P3185（SG 函数打表类题目，建议按"SG"关键字检索更多模板题）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>SG 定理要求<strong>子游戏相互独立</strong>，子游戏间有交互时不能直接异或。</li>
 <li>mex 是"最小未出现的<strong>非负</strong>整数"，从 0 开始数，别漏掉后继集合为空时 SG = 0。</li>
@@ -235,22 +256,25 @@ int SG(int x) {                          // 求状态 x 的 SG 值
 <li>数据大无法打表时找 SG 周期/通项公式（SG 值常呈周期性，可打小表猜规律再验证）。</li>
 <li>多组数据注意清空 vis/sg 数组。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%8A%B6%E5%8E%8B%20DP.html">状压 DP</a></li>
 <li><a class="wl" href="%E5%BF%AB%E9%80%9F%E5%B9%82%E3%80%81%E9%BE%9F%E9%80%9F%E4%B9%98.html">快速幂、龟速乘</a></li>
 <li><a class="wl" href="GCD%E3%80%81LCM.html">GCD、LCM</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E9%AB%98%E6%96%AF%E6%B6%88%E5%85%83.html"><span class="pager-label">← 上一页</span><span class="pager-title">高斯消元</span></a><a class="pager-link next" href="%E5%90%8E%E7%BC%80%E6%95%B0%E7%BB%84.html"><span class="pager-label">下一页 →</span><span class="pager-title">后缀数组</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

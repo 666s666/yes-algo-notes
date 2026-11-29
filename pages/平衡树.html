@@ -166,7 +166,9 @@
     <article class="content"><h1>平衡树</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>通过旋转 / 分裂合并 / 随机优先级保持树高 O(log n) 的二叉搜索树，支持插入、删除、排名、第 k 小、前驱后继等有序集合操作；推荐 FHQ Treap（无旋）。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>有序集合要在"查找"与"增删"之间两头兼顾：排序数组查找 O(log n) 但插入删除要搬移 O(n)；链表增删 O(1) 但查找 O(n)。BST 用指针组织让两者都有希望 O(log n)，可普通 BST 在顺序插入时退化成一条链，树高变 n。关键观察：退化源于"树形完全由插入顺序决定"，若插入顺序随机，期望树高就是 O(log n)。与其赌输入顺序，不如自己制造随机性——给每个结点发一个随机优先级，让树同时满足两个性质：按值看是 BST，按优先级看是小根堆。就像一群人既要按身高排队又要按资历论高低，两者独立，冲突时用"旋转"局部调整：以子结点为中心转一圈，让堆性质恢复而 BST 性质毫发无损。FHQ Treap 则干脆放弃旋转，用 split（按值切成两半）与 merge（按优先级决定谁当根再缝合）两个原语完成一切操作：插入是切两半、中间放新结点、缝回去；删除是切出目标段、扔掉一个、缝回去。无旋写法把所有操作统一成三步曲，还顺带解锁了区间翻转等区间操作，是竞赛中推荐的主力实现。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li>二叉搜索树（BST）：左子树 &lt; 根 &lt; 右子树，但退化成链会变成 O(n)。平衡树用"保持平衡"的手段把树高控制在 O(log n)。</li>
 <li><strong>Treap</strong>：每个结点带随机优先级，同时满足 BST 性质（按值）与堆性质（按优先级），随机性使期望树高 O(log n)。</li>
@@ -176,7 +178,13 @@
 <li>插入/删除/排名/前驱后继全都拆成"split → 改 → merge"三步，避免旋转，极好写且支持区间操作（文艺平衡树用下标分裂 + 打懒标记翻转）。</li>
 <li>与排序数组 + 二分相比，平衡树支持 O(log n) 插入删除；与 <code>std::set</code> 相比，多了排名与第 k 小。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：不变量 + 期望均摊分析。
+<strong>命题一（分裂保持 BST）</strong>：split(p, v) 返回的两棵树中，x 含且仅含原树中值 &lt;= v 的结点，y 含 &gt; v 的，且各自仍是合法 BST。<strong>证明</strong>：归纳。空树平凡。值 &lt;= v 时结点归 x，其右子树递归分裂（左子树全 &lt;= v 随 x 走，天然合法）；值 &gt; v 时结点归 y，左子树递归分裂。pushup 后 sz 正确，BST 性质在两棵输出树中由子树包含关系保持。
+<strong>命题二（合并保持 BST）</strong>：merge(x, y) 在前提 max(x) &lt;= min(y) 下输出合法 BST，且结点集为并集。<strong>证明</strong>：取 pri 小者做根：若 x 为根，则 x 的值 &lt;= y 的所有值，把 y 挂到 x 右子（右子值 &gt; x 值），递归保持前提；y 为根对称。BST 性质逐层成立。
+<strong>命题三（期望树高）</strong>：Treap 期望深度 O(log n)。<strong>证明</strong>：随机优先级等价于按随机排列建树（标准结果）；结点深度期望 = 期望祖先数 = Σ 1/(子树间隔) = O(log n)（调和级数上界），故操作期望 O(log n)。split/merge 各自沿一条根到叶路径递归，深度即复杂度。
+<strong>结论</strong>：split → 修改 → merge 的三步曲在期望 O(log n) 内完成且不破坏 BST 与堆性质；删除丢 y 的根恰好移除一个值 v 的结点。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P3369 【模板】普通平衡树：插入/删除/排名/第k小/前驱/后继
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -263,16 +271,24 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：单次操作期望 O(log n)  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P3369 【模板】普通平衡树（选自本文"经典例题"）。
+<strong>题意</strong>：n 次操作：1 插入 x；2 删除一个 x（若有多个删一个）；3 查 x 的排名（比 x 小的个数 + 1）；4 查第 k 小；5 查 x 的前驱（小于 x 的最大数）；6 查 x 的后继（大于 x 的最小数）。
+<strong>样例手算</strong>：操作 1 插 1、1 插 3、1 插 5、1 插 7、1 插 9 后集合 {1,3,5,7,9}。操作 3 查 5：split(root, 4) 得 x = {1,3}，sz[x]=2，排名 = 2+1 = 3。操作 4 查 4：kth：k=4，左子 2 个 &lt; 4，k -= 3 走右；右子中 k=1 恰为根，返回 7？不对——左子 2 个后 k = 4-2-1 = 1，右子第一个是 7？实际集合 {1,3,5,7,9} 第 4 小是 7，输出 7，正确。操作 5 查 5：split(root, 4) 后 x = {1,3}，kth(x, 2) = 3，前驱 3。操作 6 查 5：split(root, 5) 后 y = {7,9}，kth(y, 1) = 7，后继 7。操作 2 删 3：split(v)=5 切出 &lt;=5 段，再 split(v-1)=4 切出 {3}，merge 左右子丢弃 3，集合变 {1,5,7,9}。
+<strong>建模与转化</strong>：所有操作拆成 split + kth/直接读取 + merge 三步曲。
+<strong>关键步骤</strong>：见模板各函数；删除用两次 split 定位 v 所在子树再丢根。
+<strong>复杂度核算</strong>：每次操作期望 O(log n)，总计 O(n log n)。
+<strong>易 WA 细节</strong>：删除只删一个重复值；排名定义是"小于 x 的个数 + 1"；merge 前提是左树最大 &lt;= 右树最小，split 顺序不能颠倒；split 的引用传参按模板接回，接错丢子树。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3369 【模板】普通平衡树</li>
 <li>洛谷 P3391 文艺平衡树（区间翻转：按下标分裂 + 翻转懒标记）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><code>merge</code> 前必须保证"x 的最大值 &lt;= y 的最小值"，split 的两棵树顺序不能换。</li>
 <li>split 后 merge 时传的引用变量（<code>ch[p][1]</code> 等）要按模板写法接回，接错指针丢子树。</li>
@@ -281,22 +297,25 @@ int main() {
 <li>排名查询定义：相同值算一个位置（比 v 小的个数 + 1），与"值 v 第一个出现位置"混用会差一。</li>
 <li>有重复值且需计数时可给每个结点加 cnt 字段，注意 pushup 别漏。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E4%B8%BB%E5%B8%AD%E6%A0%91%EF%BC%88%E5%8F%AF%E6%8C%81%E4%B9%85%E5%8C%96%E7%BA%BF%E6%AE%B5%E6%A0%91%EF%BC%89.html">主席树（可持久化线段树）</a></li>
 <li><a class="wl" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a></li>
 <li><a class="wl" href="%E5%88%86%E5%9D%97%E3%80%81%E6%A0%B9%E5%8F%B7%E7%AE%97%E6%B3%95.html">分块、根号算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E4%B8%BB%E5%B8%AD%E6%A0%91%EF%BC%88%E5%8F%AF%E6%8C%81%E4%B9%85%E5%8C%96%E7%BA%BF%E6%AE%B5%E6%A0%91%EF%BC%89.html"><span class="pager-label">← 上一页</span><span class="pager-title">主席树（可持久化线段树）</span></a><a class="pager-link next" href="%E8%8E%AB%E9%98%9F%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">莫队算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

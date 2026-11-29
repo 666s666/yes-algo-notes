@@ -166,7 +166,9 @@
     <article class="content"><h1>记忆化搜索</h1>
 <div class="tagline"><span class="tag">算法/搜索</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把递归 DFS 的每个状态算出的结果存进缓存，下次遇到同一状态直接返回——它是"从上往下"写 DP 的方式，与递推 DP 计算的是同一张表。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>记忆化搜索的想法来自一个直接的观察：把暴力 DFS 的递归调用树画出来，会发现同一批子状态被翻来覆去地计算——例如斐波那契递归把 fib(i-2) 算了指数次。既然 solve(state) 是纯函数（返回值只由 state 决定、无副作用），重复计算就是纯浪费：第一次算完把结果存进 memo，之后再遇到同一状态直接查表返回。这相当于把自顶向下的递归树压成对状态依赖图的一次遍历——只要依赖关系无环（DAG），每个状态就恰算一次。写法上它和递推 DP 是同一件事的两面：递归调用对应转移方程里的取值，边界返回对应 dp 初值，memo[state] 就是 dp[state]。什么场景选它而非递推？状态稀疏、转移顺序难以设计时（区间 DP、树形 DP、数位 DP、棋盘博弈），递归"按需计算"天然只触碰真正用到的状态，省去枚举顺序的心智负担，代码更短；代价是递归常数大、可能栈溢出。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>许多暴力 DFS 会反复计算完全相同的子状态（重叠子问题）。记忆化搜索在每个状态首次计算完后把结果存入 <code>memo</code>，之后直接 O(1) 返回。</p>
 <ul>
 <li><strong>与递推 DP 的对应关系</strong>：</li>
@@ -177,7 +179,14 @@
 <li><strong>正确性直觉</strong>：只要 <code>solve(state)</code> 是纯函数（结果只由 state 决定，无全局副作用），缓存后任何时刻返回值都相同，等价于对状态图做 DAG 上的 DP。</li>
 <li><strong>适用场景</strong>：数位 DP、区间 DP、树形 DP、博弈 DP、状态稀疏的搜索题。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：结构归纳法（依托状态依赖图是 DAG）。
+命题一（每个状态恰计算一次）：状态依赖图无环时，每个 solve(state) 只被真正计算一次，其余调用全部命中缓存。
+证明：对状态的依赖深度归纳。深度为 0 的边界状态直接返回常量，不递归；任一状态 s 的所有后继依赖深度更小，由归纳假设它们各自先被算出并写入 memo；s 在全部后继返回后才求值并写入 memo，故只算一次；此后对 s 的任何调用先查缓存，O(1) 返回，不再产生子树。
+命题二（与递推 DP 等价）：memo[s] 的最终值等于递推填表得到的 dp[s]。
+证明：两者的状态集、转移关系、边界条件一一对应；由命题一，每个状态都在其后继全部就绪后按转移表达式求值，对状态数归纳即得逐点相等。
+结论：记忆化搜索与递推 DP 算出同一张表，复杂度同为 O(状态数 × 单次转移代价)；前提是状态无环且函数无副作用，否则命题一失效（死递归）或缓存被污染。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -225,19 +234,40 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(状态数 × 单次转移代价)。每个状态只真正计算一次，之后 O(1) 命中缓存。</li>
 <li>空间：O(状态数)（memo 表 + 递归栈深度）。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>以洛谷 P1434 滑雪为例。
+<strong>题意</strong>：R×C 的海拔矩阵，从某格出发每次向上下左右滑到严格更低的格子，求一条最长路径的长度（经过的格子数）。
+<strong>样例手算</strong>：样例矩阵恰好是螺旋填入的 1~25，答案 25。从中心 (3,3) 的 25 出发，相邻更低的有 24（(3,2)）与 20（(3,4)）。dfs(25) 先走 24 这支：24→23→22→21→20→19→18→17→16→15 一路递归；15 的更低邻格只有 14，继续 14→13→…→1，到 (1,1) 无路可走返回 1，随后逐层回填 dfs(2)=2、…、dfs(15)=15。回溯时 dfs(16) 调 dfs(15) 命中缓存直接得 15，于是 16、17、18、19、20 逐个回填，24 这支给 dfs(25) 贡献 24。再走 20 那支：dfs(20)→dfs(19)→dfs(18)→dfs(17)→dfs(16)→dfs(15) 沿途全部命中缓存，O(1) 返回 20，不再重演 14~1 的整棵子树。最终 dfs(25)=max(dfs(24)+1, dfs(20)+1)=25，全表只有 25 个状态各真正计算一次——这就是记忆化对指数级递归树的压缩。
+<strong>建模与转化</strong>：状态 (x, y)，值 = 从该格出发的最长下降路径；转移 dfs(x,y) = 1 + max(dfs 更低邻格)，没有更低邻格时返回 1。"海拔严格下降"保证依赖无环，天然满足记忆化的 DAG 前提，所以这里不需要 vis 与回溯撤销。
+<strong>搜索的关键步骤</strong>：memo 初始化为 -1；用 int &amp;res = memo[x][y] 引用写法，命中直接返回；四方向中 a[nx][ny] &lt; a[x][y] 才递归；最后对每个格子都调一次 dfs 取最大值。核心片段：</p>
+<pre><code class="language-cpp">int dfs(int x, int y) {
+    int &amp;res = memo[x][y];
+    if (res != -1) return res;            // 缓存命中
+    res = 1;                              // 路径至少含自己
+    for (int d = 0; d &lt; 4; d++) {
+        int nx = x + dx[d], ny = y + dy[d];
+        if (nx &lt; 0 || nx &gt;= r || ny &lt; 0 || ny &gt;= c) continue;
+        if (a[nx][ny] &gt;= a[x][y]) continue;      // 只滑向严格更低
+        res = max(res, dfs(nx, ny) + 1);
+    }
+    return res;
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：每个状态真正计算一次、转移 O(4)，时间 O(R·C)、空间 O(R·C)；对比纯爆搜同一子树被反复展开的指数级，复杂度被压到状态数级别。
+<strong>易 WA 细节</strong>：memo 忘记初始化为 -1；条件误写成 a[nx][ny] &lt;= a[x][y] 会允许等高互滑、产生死递归——"严格更低"正是无环性的来源；主循环漏掉"以每个格子为起点取 max"；引用写法中若中途提前 return 会漏存缓存。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1048 采药（01 背包，可写成 <code>solve(i, t)</code> 记忆化）</li>
 <li>洛谷 P1434 滑雪（网格最长下降路径，典型记忆化搜索）</li>
 <li>洛谷 P1464 Function（题面直接给出递归式，必须记忆化才能过）</li>
 <li>数位 DP 类（如"不降数"计数，<code>solve(pos, pre, limited)</code> 记忆化写法最常用）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘记初始化 memo 为 -1（或用 0 当"未算"标记，而答案可能为 0 导致误判）。</li>
 <li>状态有环（如带"恢复"操作的搜索、图上有环的最优化）时记忆化会死递归——记忆化要求状态图是 DAG。</li>
@@ -246,7 +276,7 @@ int main() {
 <li>递归深度过大导致栈溢出，可改递推或增大栈。</li>
 <li>用引用 <code>int &amp;res = memo[...]</code> 写法时，注意别在 return 前中途提前 return 而漏存缓存。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="DFS%20%E6%B7%B1%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">DFS 深度优先搜索</a></li>
 <li><a class="wl" href="%E7%BA%BF%E6%80%A7%20DP.html">线性 DP</a></li>
@@ -254,15 +284,18 @@ int main() {
 <li><a class="wl" href="%E7%88%86%E6%90%9C%E4%B8%8E%E6%89%93%E8%A1%A8.html">爆搜与打表</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E8%BF%AD%E4%BB%A3%E5%8A%A0%E6%B7%B1%E3%80%81IDA%EF%BC%8A%E3%80%81A%EF%BC%8A.html"><span class="pager-label">← 上一页</span><span class="pager-title">迭代加深、IDA＊、A＊</span></a><a class="pager-link next" href="%E7%88%86%E6%90%9C%E4%B8%8E%E6%89%93%E8%A1%A8.html"><span class="pager-label">下一页 →</span><span class="pager-title">爆搜与打表</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>缩点</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把有向图的每个强连通分量（SCC）缩成一个点，原图变成 DAG，从而能套用拓扑序 DP 解决路径/计数类问题。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>什么时候想到缩点？在有向图上做最长路、可达性计数、最长点权和路径时，一遇到环就卡住：路径可以无限绕圈，DP 顺序也定不下来。关键观察：SCC 内的点互相可达，"经过其中某一个"与"经过整团"等价（就点权和而言，路径一旦进入这团就能把整团点权收齐）——于是把整团看成一个超级点，点权按题意合并。这一步像把纠缠的毛线团收成一个个线球，再摆出线球之间的关系图：缩点后的图一定无环，否则这些分量的并还能构成更大的强连通集，与极大性矛盾，于是所有 DAG 技巧（拓扑序 DP、可达性传递闭包）都能用。实现上不必显式建新图：Tarjan 弹栈时"被指向的分量先成型"，分量编号天然构成反拓扑序——大编号指向小编号——直接按编号从大到小扫一遍原图边即可完成 DP，省去显式拓扑排序。动手前先问自己一个问题：分量内部的信息能否无损合并（求和、取 max、计数各按题意选）？能合并才缩得动，合并方式选错则整道题的建模都是错的。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>有向图上的难题（最长路、可达性计数、最长点权和路径）通常依赖 DAG 的拓扑序性质。做法三步走：</p>
 <ol>
 <li><strong>Tarjan 求 SCC</strong>：得到每个点的分量编号 <code>sccId[u]</code>。分量内部任意两点互相可达，因此分量内的点权/信息可以<strong>合并</strong>（点权和、max、计数……按题意）。</li>
@@ -177,7 +179,13 @@
 </ol>
 <p>关键性质：<strong>Tarjan 弹栈顺序给出的 SCC 编号满足"每个 SCC 的所有出边都指向编号更小的 SCC"</strong>，即编号递减方向就是合法 DP 顺序，可以省去显式拓扑排序。</p>
 <p>无向图的对应操作是"边双缩点成桥树"或"点双缩点成圆方树"，见 <a class="wl" href="%E5%8F%8C%E8%BF%9E%E9%80%9A%E5%88%86%E9%87%8F.html">双连通分量</a>。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题 1：SCC 收缩后的分量图是 DAG。
+证明（反证法）：设分量图中存在环 C1→C2→…→Ck→C1（k &gt;= 2，自环已由 su != sv 排除）。在每个 Ci 中任取一点 ci：相邻分量间有边相连，分量内部又互相可达，于是 c1 可达 c2 可达 … 可达 ck 可达 c1，即这 k 个分量的并构成一个强连通点集，它严格包含 Ci，与 Ci 是极大强连通分量矛盾。故分量图无环。</p>
+<p>命题 2：按 Tarjan 分量编号从大到小的处理顺序是合法拓扑序。
+证明（对每条跨分量边 u→v 分类，不变量为"分量边一定是大编号指向小编号"）：若 v 在 u 的子树中被先访问，则 v 所在分量先成型、编号更小；若 u→v 指向已弹出的点，该分量早已成型且编号更小；若 v 是仍在栈中的祖先，则 u 的分量弹栈（编号先确定）时 v 尚未成型，v 的分量编号更大，边仍是大指小。三种情形均成立，故对任意分量边 su→sv 都有 su &gt; sv，按编号递减处理时 dp[su] 必已定型，是合法的拓扑序 DP。</p>
+<p>命题 3：最长点权和 DP 的正确性（构造性证明）：原图一条路径在分量图中对应一条分量链，其点权和恰为链上各分量点权和之和（分量内部点可全部收取）；DP 中 dp[c] = max(dp[c'] + sccVal[c]) 枚举了以 c 结尾的所有分量链，故 dp 最大值即原图最长点权和路径。证毕。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -251,17 +259,37 @@ int main() {
 }
 </code></pre>
 <p>说明：上面 DP 直接复用原图边表扫描（边天然满足 <code>sccId[u] &gt;= sccId[v]</code>，按分量编号递减处理即可）。若需要显式的新图（如统计入度出度），可另建一套 <code>dHead/dTo</code> 邻接表。</p>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(n + m)$（Tarjan 与扫边各一遍）  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选讲：洛谷 P3387 【模板】缩点</strong></p>
+<p><strong>题意</strong>：给定 n 个点、m 条边的有向图，每个点有点权。求一条可以重复经过点与边、但每个点的点权只统计一次的路径，使点权总和最大，输出这个最大值。</p>
+<p><strong>样例手算</strong>：以 5 点小图为例，点权 val = 3,1,2,4,1（依次为点 1 到 5），边为 1→2、2→3、3→1、3→4、4→5、5→4。Tarjan 从 1 出发：1→2→3（dfn 分别 1、2、3），3 先走 3→4，再到 4→5，5→4 是返祖边，low[5]=4；回 4 时 low[4]=4=dfn[4]，弹栈得编号 1 的分量 {4,5}，点权和 5。回 3 时 3→1 是返祖边，low[3]=1；逐层传回 low[2]=low[1]=1，在 1 处弹栈得编号 2 的分量 {1,2,3}，点权和 6。缩点后 DAG：分量 2 → 分量 1，正是"大编号指向小编号"。DP：dp[2]=6；扫到边 3→4 时 dp[1] = max(5, dp[2]+5) = 11。答案 11，对应原图路径 1→2→3→4→5，权 3+1+2+4+1 = 11，手算一致。可见两个环 1-2-3 与 4-5-4 各被"团收"一次，桥接边 3→4 把两团串起来。</p>
+<p><strong>建模与转化</strong>："点权只统计一次 + 可重复走"意味着一旦进入环，整环点权都可拿满——这恰好是 SCC 可合并性的体现，于是先 Tarjan 求 SCC 并累加各分量点权，把原图缩成带点权的 DAG，问题转化为 DAG 最长点权和路径，按反拓扑序 DP 即可。</p>
+<p><strong>关键步骤</strong>：Tarjan 时顺便累加 sccVal；初始化 dp[c] = sccVal[c]（只走自己一个分量）；扫原图边做转移，分量内部边跳过；最后对所有分量取最大。</p>
+<p><strong>复杂度核算</strong>：Tarjan 与扫边各一遍，时间 O(n+m)、空间 O(n+m)，n、m 达 1e5 稳过。</p>
+<p><strong>易 WA 细节</strong>：dp 与 sccVal 用 long long 更保险；忘了 dp 初值会漏掉"终点分量只有自己"的方案；分量内部边不跳过会把点权重复累加；自己重新编号分量就必须显式拓扑排序，直接沿用 Tarjan 编号才可省略；重边不影响 max 转移，无需去重。核心 DP 片段：</p>
+<pre><code class="language-cpp">for (int u = 1; u &lt;= n; u++)
+    dp[sccId[u]] = max(dp[sccId[u]], sccVal[sccId[u]]);  // 初值
+for (int u = 1; u &lt;= n; u++)
+    for (int e = head[u]; e; e = nxt[e]) {
+        int su = sccId[u], sv = sccId[to[e]];
+        if (su == sv) continue;                    // 分量内部边
+        dp[sv] = max(dp[sv], dp[su] + sccVal[sv]); // 大编号-&gt;小编号
+    }
+long long ans = 0;
+for (int i = 1; i &lt;= sccCnt; i++) ans = max(ans, dp[i]);
+printf(&quot;%lld\n&quot;, ans);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3387 【模板】缩点（Tarjan SCC + DAG 最长点权和路径）</li>
 <li>洛谷 P2812 校园网络【加强版】（缩点后统计入度 0 / 出度 0 分量数）</li>
 <li>洛谷 P2341 受欢迎的牛（缩点 + 出度为 0 的分量唯一性判断）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘记利用/验证 Tarjan 编号的反拓扑序性质：若自己重新给分量编号再 DP，必须先做显式拓扑排序。</li>
 <li>分量内部边（<code>sccId[u]==sccId[v]</code>）没跳过，DP 会重复累加点权。</li>
@@ -269,22 +297,25 @@ int main() {
 <li>图不连通时每个未访问点都要跑 Tarjan。</li>
 <li>DP 初值没设为分量自身点权。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%BC%BA%E8%BF%9E%E9%80%9A%E5%88%86%E9%87%8F%20SCC.html">强连通分量 SCC</a></li>
 <li><a class="wl" href="%E6%8B%93%E6%89%91%E6%8E%92%E5%BA%8F.html">拓扑排序</a></li>
 <li><a class="wl" href="%E6%A0%91%E5%BD%A2%20DP.html">树形 DP</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%8F%8C%E8%BF%9E%E9%80%9A%E5%88%86%E9%87%8F.html"><span class="pager-label">← 上一页</span><span class="pager-title">双连通分量</span></a><a class="pager-link next" href="%E5%8C%88%E7%89%99%E5%88%A9%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">匈牙利算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

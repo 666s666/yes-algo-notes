@@ -166,7 +166,9 @@
     <article class="content"><h1>0-1 BFS</h1>
 <div class="tagline"><span class="tag">算法/搜索</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>边权只有 0 和 1 时，用双端队列代替优先队列——0 权边从队头插入、1 权边从队尾插入，队头永远保持当前最小距离，以 O(V+E) 求最短路。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>0-1 BFS 是从"Dijkstra 的堆是否必要"这个疑问中诞生的：当边权只有 0 和 1 时，任意时刻待处理点的距离至多相差 1，没必要花 O(log V) 去堆里找最小值——用双端队列就能维护有序性。直觉仍可用涟漪类比：1 权边让波纹进入下一圈（距离加 1，从队尾入队），0 权边让波纹在同一圈内蔓延（距离不变，从队头插队）。于是队头永远是当前距离最小的待处理点，效果与堆顶等价，但每次操作 O(1)。关键设计有三处：其一，松弛时只有 dist[v] 能被 dist[u]+w 更新才入队，允许同一点被多次松弛——这与普通 BFS"每点入队一次"不同；其二，0 权 push_front、1 权 push_back 绝不能弄反，弄反队头就不再单调；其三，出队时可加惰性删除，跳过已过期的旧副本。它只适用于边权恰为 0/1 的图；权值一旦出现 2 以上，队列单调性被破坏，必须退回 Dijkstra。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>0-1 BFS 是 Dijkstra 在"边权 ∈ {0,1}"时的特化：Dijkstra 用堆保证每次取出的点是当前未确定点中距离最小的；而 0-1 BFS 利用<strong>距离只差 0 或 1</strong> 的性质，用 deque 达到同样效果。</p>
 <ul>
 <li><strong>deque 用法</strong>：</li>
@@ -178,7 +180,14 @@
 <li>若边权是任意非负整数（不只是 0/1），0-1 BFS 失效，必须回到 Dijkstra；更大的特化（小范围整数权）可用桶 / Dial's algorithm。</li>
 <li><strong>需要 <code>dist</code> 判重 + 允许重入队</strong>：一个点可能被多次松弛入队（不像普通 BFS 只入队一次），出队时若 <code>dist[u]</code> 已小于记录值则跳过（惰性删除）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：不变量 + 归纳法。
+命题一（deque 单调性）：任意时刻 deque 中各元素的 dist 构成非降序列，且最大与最小之差 ≤ 1。
+证明：对操作次数归纳。初始只有 dist=0 的起点，成立。push_front 只放入与当前队头同距离的点（0 权松弛不增大距离），push_back 只放入队尾 dist+1 的点（1 权松弛），均不破坏"非降且相差 ≤ 1"；pop 只移除队头，亦不影响。
+命题二（出队即最优）：每个点第一次出队时的 dist 即最短距离。
+证明：由命题一，队头是队列中 dist 最小的点。反证：若它不是最短，则存在一条更短路径，其前驱以更小的 dist 入队过，由单调性该前驱应排在队头之前并更早被处理，与当前点先出队矛盾。
+结论：0-1 BFS 的出队顺序与 Dijkstra 的贪心顺序等价，结束时 dist 数组即最短距离；前提是边权 ∈ {0,1}，否则命题一失效。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -218,18 +227,41 @@ int main() {
 }
 </code></pre>
 <p>一个经典应用场景：网格中"空地走一步代价 1、传送门代价 0"，或"翻转某开关代价 1、移动代价 0"的最短路。</p>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(V + E)。每个点最多入队 E 次，但由松弛条件限制，实际均摊每条边贡献常数次操作，deque 的 push/pop 均为 O(1)。</li>
 <li>空间：O(V + E)（图 + deque + dist）。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>以 Codeforces 173B Chamber of Secrets 为例。
+<strong>题意</strong>：n×m 网格，'#' 是柱子、'.' 是空地。人从门口（(0,0) 左侧）沿第 1 行向右看，蛇怪在 (n-1,m-1) 右侧沿第 n 行向左看。视线/目光穿过普通柱子不转向；花 1 的代价可把一根柱子变成魔法柱，射到魔法柱的光线向四个方向反射。要让进门的人隔着柱子看到目光（被石化）——由光路可逆，等价于：目光从蛇怪处出发，能沿"向左"方向到达门口 (0,0)。求最少魔法柱数，无解输出 -1。
+<strong>样例手算</strong>：3×3，柱子在 (0,1) 与 (2,1)（0-based）。初始目光在 (2,2) 向左，dist=0。直行到 (2,1)（柱子，dist 仍 0）：直行分支继续向左到 (2,0) 后出界作废；散射分支把 (2,1) 变魔法（dist 1），向上反射，直行经 (1,1) 到 (0,1)（柱子，dist 1）。再把 (0,1) 变魔法（dist 2），向左反射，直行到达 (0,0) 且方向向左——目标命中，答案 2。只把一根柱子变魔法时，目光要么从第 3 行左侧出界、要么从顶边出界，到不了门口，故 2 最优。整个过程 deque 始终形如"前段 dist=d、后段 dist=d+1"，严格单调。
+<strong>建模与转化</strong>：状态 (x, y, dir)；"沿 dir 直行一格"是 0 权边、"在 '#' 处向其余三个方向反射"是 1 权边，恰好构成 0-1 边权图；最少魔法柱数 = 从 (n-1,m-1,左) 到 (0,0,左) 的最短路。
+<strong>搜索的关键步骤</strong>：dist 开三维 f[x][y][dir]；出队先做 0 权直行 push_front，再判当前格是否 '#' 决定能否 1 权散射 push_back；松弛条件是"新值更小才入队"，允许重复入队。核心片段：</p>
+<pre><code class="language-cpp">deque&lt;array&lt;int,4&gt;&gt; dq;                    // {x, y, dir, w}
+f[n-1][m-1][3] = 0; dq.push_front({n-1,m-1,3,0});  // 蛇怪目光向左
+while (!dq.empty()) {
+    auto [x,y,d,w] = dq.front(); dq.pop_front();
+    int nx=x+dx[d], ny=y+dy[d];
+    if (nx&gt;=0&amp;&amp;ny&gt;=0&amp;&amp;nx&lt;n&amp;&amp;ny&lt;m &amp;&amp; w&lt;f[nx][ny][d]) {
+        f[nx][ny][d]=w; dq.push_front({nx,ny,d,w});    // 直行 0 权：队头
+    }
+    if (g[x][y]=='#')
+        for (int t=0;t&lt;4;t++) if (t!=d &amp;&amp; w+1&lt;f[x][y][t]) {
+            f[x][y][t]=w+1; dq.push_back({x,y,t,w+1}); // 反射 1 权：队尾
+        }
+}
+// 答案：f[0][0][3]，目光沿向左方向到达门口
+</code></pre>
+<p><strong>复杂度核算</strong>：状态数 O(n·m·4)，每状态转移 O(4)，总计 O(n·m)，n,m ≤ 1000 轻松通过。
+<strong>易 WA 细节</strong>：目标必须取 f[0][0][向左] 这一个方向状态，方向取错答案可能偏大；直行转移别漏出界判断；散射只在 '#' 处且要排除原方向；f 忘记初始化为 INF、或错用 vis 禁止重复入队，都会破坏 0-1 BFS 的松弛语义。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>Codeforces 173B Chamber of Secrets（网格 + 传送，0/1 边权最短路，0-1 BFS 模板题）</li>
 <li>一般化描述：网格中"普通移动花一步、走传送门/特殊操作零花费"的最少花费问题</li>
 <li>一般化描述：状态图中"免费转移 + 花一步转移"混合的最短路（按层数分层的图模型）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>弄反 push_front / push_back：0 权边必须插队头，否则队头不再单调、答案错误。</li>
 <li>误以为每个点只入队一次：0-1 BFS 中点可能被重复松弛，必须保留"出队后仍按最新 dist 松弛"的逻辑；若要加速可加"出队时 dist 与入队时不符则跳过"的惰性删除。</li>
@@ -237,7 +269,7 @@ int main() {
 <li>判重方式与普通 BFS 不同：不能只用 <code>vis</code> 数组"入队一次"，而要比较 <code>dist</code> 是否被更小值更新。</li>
 <li>忘记初始化起点 <code>dist=0</code> 及对不可达输出 -1 的处理。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="BFS%20%E5%B9%BF%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">BFS 广度优先搜索</a></li>
 <li><a class="wl" href="Dijkstra%20%E7%AE%97%E6%B3%95%EF%BC%88%E5%A0%86%E4%BC%98%E5%8C%96%EF%BC%89.html">Dijkstra 算法（堆优化）</a></li>
@@ -245,15 +277,18 @@ int main() {
 <li><a class="wl" href="DFS%20%E6%B7%B1%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">DFS 深度优先搜索</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%8F%8C%E5%90%91%20BFS.html"><span class="pager-label">← 上一页</span><span class="pager-title">双向 BFS</span></a><a class="pager-link next" href="%E8%BF%AD%E4%BB%A3%E5%8A%A0%E6%B7%B1%E3%80%81IDA%EF%BC%8A%E3%80%81A%EF%BC%8A.html"><span class="pager-label">下一页 →</span><span class="pager-title">迭代加深、IDA＊、A＊</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

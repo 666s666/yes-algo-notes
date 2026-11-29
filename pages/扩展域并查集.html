@@ -166,7 +166,9 @@
     <article class="content"><h1>扩展域并查集</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把每个元素拆成若干个"域"（自身、朋友、敌人……），用多个普通并查集表达元素之间的多种二元关系，把"关系推理"变成"连通性判断"。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>普通并查集只有一种"同类"关系，可现实中关系往往不止一种：A 是 B 的敌人、A 吃 B、A 与 B 不能同监。若用一张图直接存这些边，查询"经过若干次推理后 x 与 y 是什么关系"需要遍历路径并逐条合成，代价高且易错。关键观察：这些关系大多满足传递性与对称/循环规则（朋友的朋友是朋友，敌人的敌人是朋友，吃与被吃成 3 环）。既然并查集最擅长传递连通性，那就把"关系"翻译成"同集合同"。做法是为每个元素开若干个副本域：x 自己代表"x 与谁同类"，x 的敌人域代表"x 与谁是敌人"。一条已知关系不再是一条边，而是一组域的合并：x 与 y 是敌人，就合并"y 与 x 的敌人域"与"x 与 y 的敌人域"——因为敌人的敌人是朋友，未来若有 z 与 x 敌人域连通，z 自动被视为 y 的朋友。这就像给每个人发多张证件（本人证、仇家证、亲友证），推理规则全部编码成"哪两张证件要盖同一个章"。矛盾检测也随之简化：两条推理推出同一张证件时，说明与已知信息冲突。以空间换推理，是扩展域并查集的全部思想。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li>带权并查集在边上记关系，扩展域并查集则在<strong>点</strong>上复制副本：例如"敌人"关系，为每个 x 建一个 <code>x'</code>（"x 的敌人域"），规定 <code>merge(x', y)</code> 表示"x 与 y 是敌人"。</li>
 <li>关系的传递性由并查集自动维护。推理规则体现为"合并哪几个域"：</li>
@@ -176,7 +178,12 @@
 <li>判断矛盾：如果"x 与 y 同类"与"x 吃 y"对应的域出现连通（如 <code>find(x) == find(y+n)</code> 表示 x 的猎物域里有 y），即产生矛盾。</li>
 <li>与 <a class="wl" href="%E5%B8%A6%E6%9D%83%E5%B9%B6%E6%9F%A5%E9%9B%86.html">带权并查集</a> 的取舍：关系数少而对称（模 k 循环）时扩展域更好写；带权式在需要"相对量数值"时更自然。空间开销是域数倍 O(kn)。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：构造不变量 + 归纳。
+<strong>命题一（编码不变量）</strong>：任意时刻，同类域连通当且仅当"已推导出的同类关系"；猎物域连通当且仅当"吃"关系可由传递规则推出；三域的环状合并保证了 A 吃 B、B 吃 C 推出 C 吃 A。<strong>证明</strong>：对语句序列归纳。初始各域独立。每条"d=1（同类）"语句同时合并三对域：(x,y)、(x+n,y+n)、(x+2n,y+2n)，使得同类的猎物与天敌也各自连通，与规则"同类则猎物相同、天敌相同"一致；每条"d=2（x 吃 y）"合并 (x+n,y)、(x,y+2n)、(x+2n,y+n)，三对恰好铺满 3 环的两个方向，使"x 吃 y、y 吃 z 推出 x 的天敌是 z 的同类"成立。归纳假设下每次合并仅添加与规则一致的连通边，不变量保持。
+<strong>命题二（矛盾判定完备）</strong>：若新语句与既有信息矛盾，则对应域必已连通。<strong>证明</strong>：矛盾即两条不同类型的推理链把同一对域连通；由命题一，连通等价于"该关系已被推出"，故判定条件 find(x)==find(y+n)（x 吃 y 已被推出）等恰捕捉所有冲突。
+<strong>结论</strong>：假话计数准确；空间 O(3n)，时间均摊 O(alpha(n))，代价是常域数倍空间，换来免推导的直观实现。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P2024 [NOIP2001 提高组] 食物链
 // 动物分三个域：[1,n] 同类域，[n+1,2n] 猎物域（该动物吃的），[2n+1,3n] 天敌域
 // 规则：A 吃 B，B 吃 C，C 吃 A；统计假话数
@@ -215,16 +222,24 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：单次操作均摊 <code>O(alpha(kn))</code>，近似 O(1)  - 空间：O(kn)，k 为域数</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P2024 [NOIP2001 提高组] 食物链（选自本文"经典例题"）。
+<strong>题意</strong>：n (n &lt;= 5e4) 只动物构成 A 吃 B、B 吃 C、C 吃 A 的环。k 条话：1 x y 说同类，2 x y 说 x 吃 y。判定：编号越界、x 吃 x、与已知矛盾即为假话，统计假话数。
+<strong>样例手算</strong>：n=10（摘要用小例）。语句 2 1 2（1 吃 2）：合并 (1+10,2)、(1,2+20)、(1+20,2+10)。语句 2 2 3（2 吃 3）：合并 (2+10,3)、(2,3+20)、(2+20,3+10)。此时 1 的猎物域含 2，2 的猎物域含 3；由 (1,2+20) 与 (2,3+20) 传递，1 与 3+20 连通，即 1 吃 3 被自动推出。语句 1 3 1（3 与 1 同类）：检查 find(3)==find(1+10)？1+10 与 2 连通，而 2+20 与 3+10 连通……实际检验 find(1)==find(3+20)（1 与 3 的天敌域）由 2 吃 3 的 (2+20,3+10) 和 1 吃 2 的 (1+20,2+10) 推理可得 3+20 与 1 连通——即"3 是 1 的猎物"，而同类域中若已有 1 吃 3 的连通则矛盾，计数加一。
+<strong>建模与转化</strong>：三域分别编码"同类、猎物、天敌"，每条真话做三对合并，矛盾即某判定域连通。
+<strong>关键步骤</strong>：见模板：越界与 x==y 先特判；d=1 查"互吃"两条件后三连合并；d=2 查"同类或反吃"后三连合并。
+<strong>复杂度核算</strong>：k 次操作，每次若干 find，均摊 O(k alpha(n))，n=5e4 轻松通过。
+<strong>易 WA 细节</strong>：域区间规划统一（[1,n]/[n+1,2n]/[2n+1,3n]）；d=2 漏掉第三对环合并会让传递判断失效；初始化到 3n；判定条件里的偏移方向要与合并方向自洽，动手推导一遍再写。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P2024 食物链</li>
 <li>洛谷 P1525 关押罪犯（"敌人域"二分图式分离，配合贪心排序）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>域的编号规划要统一（同类 / 猎物 / 天敌谁在哪个区间），写混后合并规则全错。</li>
 <li>"x 吃 y"要同时维护三对合并，漏掉环上的第三对（敌人的猎物）会导致传递判断错误。</li>
@@ -232,21 +247,24 @@ int main() {
 <li><code>x == y</code> 且说"x 吃 y"是假话，需特判。</li>
 <li>多组数据时 <code>fa</code> 数组要初始化到 3n 而不是 n。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%B9%B6%E6%9F%A5%E9%9B%86.html">并查集</a></li>
 <li><a class="wl" href="%E5%B8%A6%E6%9D%83%E5%B9%B6%E6%9F%A5%E9%9B%86.html">带权并查集</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%B8%A6%E6%9D%83%E5%B9%B6%E6%9F%A5%E9%9B%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">带权并查集</span></a><a class="pager-link next" href="%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%20BIT.html"><span class="pager-label">下一页 →</span><span class="pager-title">树状数组 BIT</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

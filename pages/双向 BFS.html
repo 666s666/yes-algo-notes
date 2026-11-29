@@ -166,7 +166,9 @@
     <article class="content"><h1>双向 BFS</h1>
 <div class="tagline"><span class="tag">算法/搜索</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>从起点和终点同时做 BFS，两个波纹在中间相遇时即得到最短路，把 O(b^d) 的搜索树规模压缩到约 O(2·b^(d/2))。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>双向 BFS 的想法源于一个观察：单向 BFS 从起点扩散到深度 d 才覆盖答案，状态数按 O(b^d) 爆炸；但如果终点已知，就可以让两个波纹从两端相向扩散，各自只走一半深度，规模骤降到约 O(2·b^(d/2))——b=10、d=10 时从约 10^10 个状态降到约 2·10^5 个。这就像两个人从长隧道两端相向开挖，中间碰头即贯通，比一人从头挖到尾省得多。关键设计有三点：其一，两侧各维护一套队列与 dist 表（兼做判重），绝不能混用，否则会把"同侧重复"误判成相遇；其二，每轮挑选当前队列更小的一侧整层扩展，防止两侧深度失衡丢掉平方根优势；其三，相遇判定放在生成邻居时——若新状态已被另一侧标记，答案即两侧 dist 之和。它的适用面很窄而明确：起点、终点都已知且边权全等的最短路问题，且要状态空间足够大，双向才划算。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>普通 BFS 从起点扩散到深度 d，状态数约 b^d（b 为分支因子）。双向 BFS 让起点和终点各扩散一半，状态数约 2·b^(d/2)，指数级节省。例如 b=10, d=10：单向约 10¹⁰，双向约 2·10⁵。</p>
 <ul>
 <li><strong>机制</strong>：维护两个队列（和两张 <code>dist</code> 表，或用一张表记录来源）；每轮扩展<strong>较小的</strong>那个队列，直到某个状态在两个方向都已被访问——两方波纹"相遇"。</li>
@@ -177,7 +179,12 @@
 <li>必须交替扩展、每次扩展规模小的那一侧，才能保证渐进优势。</li>
 <li><strong>适用场景</strong>：起点终点都明确的<strong>无权图最短路</strong>，且状态空间大、分支因子高（字符串变换、魔方/八数码类、图上两点间步数）。有起点无终点的搜索用不上。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：反证法，依托单向 BFS 的层次正确性。
+命题：第一次检测到相遇时，返回的 dist_A(s)+dist_B(s) 恰为最短路长 L。
+证明：先证返回值 ≥ L——相遇只是把两段已标记的路径拼成一条起点到终点的合法路径，故返回值不小于最短路。再证 ≤ L（反证）：假设返回值 &gt; L，取一条最短路 P：v0, v1, …, vL。"每次扩展较小一侧、整层推进"使两侧已扩展深度 da、db 均衡增长；当 da+db ≥ L 时（设 da ≤ L），点 v_da 距起点 da 已被起点侧标记、距终点 L−da ≤ db 已被终点侧标记（由层次正确性：第 k 层点的 dist 恰为 k）。于是 v_da 同时出现在两张判重表中，相遇必然在两侧层数之和达到 L 时以恰为 L 的和被返回，矛盾。
+结论：双向 BFS 返回的相遇距离即最短路长；两侧 dist 表分开、整层交替扩展是论证成立的前提。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -218,19 +225,31 @@ int bidirectionalBFS(const string&amp; start, const string&amp; target) {
     return -1;   // 不可达
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：约 O(b^(d/2)) 量级的状态数（比单向 BFS 的 O(b^d) 指数级减小），每个状态处理 O(1)~O(边数)。</li>
 <li>空间：与访问过的状态数同阶，同样约缩小到平方根量级。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>以洛谷 P1379 八数码难题为例。
+<strong>题意</strong>：3×3 棋盘放数字 1~8 和一个空格（读作 0），每次把 0 与相邻数字交换，求变成目标局面（第一行 1 2 3、第二行 8 0 4、第三行 7 6 5）的最少步数。样例输入 283104765，局面为：</p>
+<pre><code>2 8 3
+1 0 4
+7 6 5
+</code></pre>
+<p><strong>样例手算（双向模拟）</strong>：起点侧第 0 层 {283104765}，终点侧第 0 层 {123804765}。起点侧第 1 层：0 在正中，与上、左、右、下交换得 203184765、283014765、283140765、283164705，均未撞终点侧。终点侧第 1 层：同理得 103824765、123084765、123840765、123864705。起点侧第 2 层：如由 203184765 的 0 与左上格交换得 023184765，共得 8 个新态，仍未相遇。终点侧第 2 层：由 123084765 的 0 与上格交换得 023184765——已被起点侧标记，相遇！两侧 dist 均为 2，ans=2+2=4。实际路径：283104765 → 203184765 → 023184765 → 123084765 → 123804765，恰好 4 步，与样例输出一致。
+<strong>建模与转化</strong>：状态是整个 3×3 局面，编码为 9 位字符串（或康托展开压成整数）；可达状态约 9!/2 个，单向 BFS 最坏扩展上万状态，双向两侧各走一半深度，规模缩到近似平方根。
+<strong>搜索的关键步骤</strong>：两张 dist 表（如 unordered_map<string,int>）分别从起点、终点 BFS，互不混用；每轮扩展队列较小的一侧且一次扩展完整一层；生成邻居时先查本侧判重，再查对侧是否已标记，命中即返回两侧 dist 之和。
+<strong>复杂度核算</strong>：单向约 O(9!·4)，双向两侧各约 2 层、每层 4 个后继，实测扩展状态从上万降到几十个，快约两个数量级。
+<strong>易 WA 细节</strong>：忘记特判输入即目标局面（应输出 0）；相遇判定只查新邻居、漏查两个初始端点；两侧 dist 表混用造成假相遇；0 的移动方向写错（应为四邻交换）；无解靠任一侧队列空退出（本题保证有解）。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1032 字串变换（字符串规则变换求最少步数，标准双向 BFS 题）</li>
 <li>洛谷 P1379 八数码难题（状态空间大，双向可显著加速）</li>
 <li>LeetCode 单词接龙类（单词间一步变换的最短转换序列）</li>
 <li>一般化：大状态空间、已知起终点的最少步数问题</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>忘记判 <code>start == target</code> 的特例。</li>
 <li>相遇判定只在"生成邻居"时做、漏了检查初始已入队的另一侧起点/终点，可能错过第一次相遇。</li>
@@ -239,7 +258,7 @@ int bidirectionalBFS(const string&amp; start, const string&amp; target) {
 <li>两侧的 <code>dist</code>/<code>vis</code> 必须分开，混用一张表会误判"同侧重复"或"相遇"。</li>
 <li>终点不可达时注意循环退出条件：任一侧队列为空即无解，别写死循环。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="BFS%20%E5%B9%BF%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">BFS 广度优先搜索</a></li>
 <li><a class="wl" href="0-1%20BFS.html">0-1 BFS</a></li>
@@ -247,15 +266,18 @@ int bidirectionalBFS(const string&amp; start, const string&amp; target) {
 <li><a class="wl" href="%E7%88%86%E6%90%9C%E4%B8%8E%E6%89%93%E8%A1%A8.html">爆搜与打表</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="BFS%20%E5%B9%BF%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html"><span class="pager-label">← 上一页</span><span class="pager-title">BFS 广度优先搜索</span></a><a class="pager-link next" href="0-1%20BFS.html"><span class="pager-label">下一页 →</span><span class="pager-title">0-1 BFS</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

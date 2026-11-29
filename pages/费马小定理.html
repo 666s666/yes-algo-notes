@@ -166,7 +166,9 @@
     <article class="content"><h1>费马小定理</h1>
 <div class="tagline"><span class="tag">算法/数论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>p 为质数且 gcd(a, p) = 1 时，a^(p−1) ≡ 1 (mod p)；最常用它求逆元 a^(p−2) 和做大指数降幂。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>1640 年费马在信中留下这条结论：取一个质数 p 和任意不被 p 整除的数 a，计算 a、a²、a³、… 模 p，第 p-1 个幂总会回到 1。亲手验证最有感觉：p=7、a=3 时，幂依次是 3、2、6、4、5、1，第六步回到 1，此后 3、2、6、… 无限循环——"幂在模世界里会转圈"，圈的长度恰好是 p-1。为什么会这样？把 1..p-1 整体乘上 a，得到的仍是 1..p-1 的一个排列：模质数的乘法不会"撞车"，排列乘积相等，一约去就得到定理。这条定理立刻兑现成两件武器：其一，"除法"——a^(p-2) 恰好是 a 的逆元，模质数下的除法从此畅通无阻；其二，"降幂"——指数大到天文数字时，只需对指数模 p-1 再跑快速幂。它还是素性测试的起点：只要找到某个 a 使 a^(p-1) 不≡ 1 (mod p)，p 必为合数，这正是 Miller-Rabin 的逻辑雏形。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>定理内容</strong>：p 为质数，a 与 p 互质 ⟹ <code>a^(p-1) ≡ 1 (mod p)</code>。等价形式：<code>a^p ≡ a (mod p)</code>（后者对 a 不互质时也成立）。</li>
 <li><strong>证明思路（例）</strong>：考虑 1a, 2a, ..., (p−1)a 在模 p 下恰好是 1..p−1 的一个排列（p 为质数，a 不是 p 的倍数），相乘得 <code>(p−1)! · a^(p−1) ≡ (p−1)! (mod p)</code>，而 (p−1)! 与 p 互质，约去即得。</li>
@@ -176,7 +178,12 @@
 <li>大指数降幂：指数 b 极大时 <code>a^b ≡ a^(b mod (p−1)) (mod p)</code>（a 与 p 互质）。</li>
 <li>素性测试的思想来源（Miller-Rabin 的基础之一）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：p 为质数、gcd(a,p)=1 时，a^(p-1) ≡ 1 (mod p)。
+证明（置换 / 构造性）：考察 S' = {1·a, 2·a, …, (p-1)·a} 模 p 的像。两两不同：若 ia ≡ ja (mod p)（i&lt;j），则 p | (i-j)·a；p 是质数且 p 不整除 a，只能 p | (i-j)，但 0 &lt; i-j &lt; p，矛盾。也不为零：p 不整除 i·a。于是 S' 恰是 {1,…,p-1} 的一个排列，两边全体相乘得 (p-1)!·a^(p-1) ≡ (p-1)! (mod p)。由于 1..p-1 中每个数都与质数 p 互质，(p-1)! 与 p 互质、可逆，同余式两边消去它即 a^(p-1) ≡ 1 (mod p)。
+等价形式（二项式思路）：a^p ≡ a (mod p) 对任意整数 a 成立，不要求互质——将 (1+a)^p 展开，中间项系数 C(p,k)（1 ≤ k ≤ p-1）都含因子 p，模 p 后只剩 1 + a^p，配合归纳法可得。
+结论：逆元公式 inv(a) = a^(p-2) 因 a·a^(p-2) = a^(p-1) ≡ 1 直接成立；大指数降幂 a^b ≡ a^(b mod (p-1)) (mod p)（a 与 p 互质）是幂的周期性的直接推论。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">typedef long long ll;
 
 ll qpow(ll a, ll b, ll p) {          // 快速幂，见 [[快速幂、龟速乘]]
@@ -198,17 +205,29 @@ ll powMod_bigExp(ll a, const std::string &amp;b, ll p) {
     return qpow(a, e, p);
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(log p)（单次快速幂）  - 空间：O(1)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P2613（有理数取余）。
+<strong>题意</strong>：给出有理数 c = a/b，求 c mod 19260817。a、b 可能大到 long long 装不下，须按字符串逐位读入；若 b ≡ 0 (mod 19260817)，除法无意义，输出 "Angry!"。
+<strong>样例手算</strong>：样例 a=233、b=666、p=19260817（质数）。第一步判存在性：b mod p = 666 ≠ 0，且 gcd(666,p)=1，逆元存在。第二步求 inv(666)：exgcd 辗转相除序列为 19260817 = 28920×666 + 97，666 = 6×97 + 84，97 = 1×84 + 13，84 = 6×13 + 6，13 = 2×6 + 1，触底回代解出 666·x + p·y = 1 的特解，规范化得 inv(666) = 16282042；验证 666 × 16282042 = 10843839972 = 19260817 × 563 + 1 ≡ 1 (mod p)。第三步算答案：233 × 16282042 = 3793715786 = 19260817 × 196 + 18595654，故输出 18595654，与样例一致。（用费马小定理同样可得：inv(666) = 666^(p-2) mod p。）
+<strong>建模与转化</strong>：模意义下没有除法，c = a/b 转成 a × inv(b) mod p；p 是质数，inv(b) 存在当且仅当 b mod p ≠ 0。
+<strong>关键步骤</strong>：a、b 以字符串读入并逐位取模折算到 [0,p)；判 b ≡ 0 (mod p) 输出 "Angry!"；否则快速幂求 b^(p-2)，乘 a 再取模。
+<strong>复杂度核算</strong>：读入取模 O(|a| + |b|)，快速幂 O(log p)，总复杂度线性于输入长度。
+<strong>易 WA 细节</strong>：漏判 b ≡ 0 (mod p) 的 "Angry!" 是最大失分点——b 本身不大也可能恰好是 p 的倍数；大数必须字符串逐位取模，long long 直接读会溢出；费马小定理求逆元的前提是模数为质数，换一般模数须改 exgcd；a × inv(b) 的中间乘积约 p²，必须用 long long。</p>
+<pre><code class="language-cpp">// 读入字符串 s，逐位折算：v = (v * 10 + (s[i]-'0')) % p
+if (b % p == 0) { puts(&quot;Angry!&quot;); return 0; }
+printf(&quot;%lld\n&quot;, a % p * qpow(b % p, p - 2, p) % p);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1226（【模板】快速幂，定理应用的载体）</li>
 <li>洛谷 P3811（【模板】乘法逆元）</li>
 <li>洛谷 P2613（有理数取余）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><strong>前提是 p 为质数</strong>：p 非质数时必须改用 exgcd 或扩展欧拉定理。</li>
 <li>a 是 p 的倍数时 a^(p−2) 无意义（逆元不存在），多组数据时需特判。</li>
@@ -216,22 +235,25 @@ ll powMod_bigExp(ll a, const std::string &amp;b, ll p) {
 <li>指数 b mod (p−1) = 0 时若 b &gt; 0，实际指数是 p−1 而不是 0（如上例特判），常见的隐蔽错误。</li>
 <li>逆元除法转换只在模质数（或已知互质）场景下使用。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%AC%A7%E6%8B%89%E5%87%BD%E6%95%B0%E3%80%81%E6%AC%A7%E6%8B%89%E5%AE%9A%E7%90%86.html">欧拉函数、欧拉定理</a></li>
 <li><a class="wl" href="%E4%B9%98%E6%B3%95%E9%80%86%E5%85%83.html">乘法逆元</a></li>
 <li><a class="wl" href="%E5%BF%AB%E9%80%9F%E5%B9%82%E3%80%81%E9%BE%9F%E9%80%9F%E4%B9%98.html">快速幂、龟速乘</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%AC%A7%E6%8B%89%E5%87%BD%E6%95%B0%E3%80%81%E6%AC%A7%E6%8B%89%E5%AE%9A%E7%90%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">欧拉函数、欧拉定理</span></a><a class="pager-link next" href="%E4%B8%AD%E5%9B%BD%E5%89%A9%E4%BD%99%E5%AE%9A%E7%90%86%20CRT.html"><span class="pager-label">下一页 →</span><span class="pager-title">中国剩余定理 CRT</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

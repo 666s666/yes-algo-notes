@@ -166,14 +166,22 @@
     <article class="content"><h1>多重背包（二进制拆分）</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>第 i 种物品最多选 c[i] 次，直接三重循环是 O(V·Σc)；把每种的数量按 2 的幂拆成若干"打包物品"，即可用 01 背包在 O(V·Σlog c) 内解决。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>多重背包的朴素做法是在 01 背包的转移里再枚举一层"第 i 种选 k 件"，k 从 0 到 c[i]，复杂度 O(V·Σc)。数量一多（比如 c 达到 1e5）这层枚举就成了瓶颈。浪费的根源是：连选 k 件是"一件一件"逐个枚举出来的，而我们其实不关心中间状态——完全可以把若干件捆成一整件"打包件"，一次决策就整体带上。关键在打包规格怎么定：既要能拼出 0 到 c 之间任何一种件数（不漏），又不能把件数打超（不超）。二进制给出完美答案：拆成 1、2、4、…、2^(k-1) 加一个补齐的余数，就像用 1、2、4、8 克的砝码能凑出任意整数克一样。这样每种物品只剩 log c 件打包件，每件"选或不选"一次，退化为标准 01 背包倒序转移。另外若 c·w ≥ V，容量根本装不完这种物品，直接按完全背包正序处理更省——这正是混合背包题（如 P1833 樱花）的分支写法。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>朴素方程</strong>：<code>f[i][j] = max_{0&lt;=k&lt;=c[i], k*w&lt;=j} ( f[i-1][j - k*w[i]] + k*v[i] )</code>，复杂度 O(V·Σc)，c 很大时会超时。</li>
 <li><strong>二进制拆分</strong>：数量 c 拆成 1, 2, 4, ..., 2^(k-1), c - (2^k - 1)（最后一段补齐余数）。这些"打包件"的体积/价值 = 份数 × 单件，任意 0~c 之间的选取数量都能由这些打包件各选/不选唯一拼出（类似用二进制位表示任意整数）。</li>
 <li>拆分后每件打包件"选或不选"一次，套用 <a class="wl" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a> 的倒序转移即可。</li>
 <li>若 c[i] * w[i] &gt;= V，该物品等价于完全背包（选不完），可按 <a class="wl" href="%E5%AE%8C%E5%85%A8%E8%83%8C%E5%8C%85.html">完全背包</a> 正序处理——这就是"混合背包"的写法（P1833 樱花同时含 01 / 多重 / 完全）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：构造性证明拆分覆盖性 + 解集等价变换。
+命题：将 c 拆成 1, 2, 4, …, 2^(k-1) 与余数 r = c - (2^k - 1)（满足 2^k - 1 ≤ c &lt; 2^(k+1) - 1）后，0 到 c 中每个件数 s 都能表示为若干打包件份数之和，且任何表示都不超过 c。
+证明（存在性）：若 0 ≤ s ≤ 2^k - 1，则 s 的二进制位不超过第 k 位，直接用 1, 2, …, 2^(k-1) 拼出；若 2^k ≤ s ≤ c，先取余数件 r，则 s - r ≤ c - r = 2^k - 1，且 s - r ≥ 2^k - r ≥ 1，仍在 1..2^k-1 范围内，用幂件拼出即可。
+证明（不超量）：所有打包件份数总和恰为 c，每件至多选一次，任意子集和自然 ≤ c，不会超出上限。
+结论：打包件集合与原物品的可行选取数量一一对应，拆分后的 01 背包与原多重背包解集等价，最优值相同；复杂度由 O(V·Σc) 降为 O(V·Σlog c)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 const int V = 40005;
@@ -197,23 +205,38 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(V · Σ log c[i])  - 空间：O(V)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1776 宝物筛选（多重背包裸题，二进制拆分正解）。
+<strong>题意</strong>：n 种宝物、容量为 W 的背包，第 i 种宝物价值 v[i]、重量 w[i]、最多选 m[i] 件，求不超过容量的最大总价值。
+<strong>样例手算</strong>：用一组小数据演示（容量 m=10，宝物 A：v=3,w=2,c=2；宝物 B：v=4,w=3,c=1；宝物 C：v=5,w=4,c=3）。先拆分：A 的 2 拆成 1+1，得两件 (2,3)；B 一件 (3,4)；C 的 3 拆成 1+2，得打包件 (4,5) 与 (8,10)——注意末段是"剩余 2"而非 2^k。再按 5 件打包件做 01 背包：处理 (2,3) 后 f[2..10]=3；处理第二件 (2,3) 后 f[4..10]=6、f[2..3]=3；处理 (3,4) 后 f[10]=max(6, f[7]+4)=10，f[6]=max(6, f[3]+4)=7；处理 (4,5) 后 f[10]=max(10, f[6]+5)=12，f[8]=max(10, f[4]+5)=11；处理 (8,10) 后 f[10]=max(12, f[2]+10)=13。最终 f[10]=13，对应选 C 两件（打包件 (4,5) 与 (8,10) 都选）加 A 一件，重量 4+4+2=10，价值 5+5+3=13。
+<strong>建模与转化</strong>：每种数量 c 先做二进制拆分生成打包件（体积、价值都要乘份数），再整体套 01 背包；c·w ≥ m 的种类可直接按完全背包正序处理。
+<strong>关键转移步骤</strong>：对每件打包件执行 f[j] = max(f[j], f[j-ww] + vv)，j 从 m 倒序到 ww；倒序保证一件打包件至多整体选一次。
+<strong>复杂度核算</strong>：每种的打包件数为 O(log c)，总时间 O(V·Σlog c[i])，空间 O(V)。
+<strong>易 WA 细节</strong>：拆分循环 <code>for (k=1; k&lt;=c; c-=k, k&lt;&lt;=1)</code> 中每段要取 min(k, c)，末段是余数；只乘体积或只乘价值是高频笔误；拆分后必须倒序，正序会允许打包件重复选取。</p>
+<pre><code class="language-cpp">for (int k = 1; k &lt;= c; c -= k, k &lt;&lt;= 1) {
+    int cnt = min(k, c);             // 末段是余数，不是 2^k
+    int ww = w * cnt, vv = v * cnt;  // 体积、价值都要乘份数
+    for (int j = m; j &gt;= ww; j--)    // 倒序：打包件至多选一次
+        f[j] = max(f[j], f[j - ww] + vv);
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1776 宝物筛选（多重背包裸题，二进制拆分正解）</li>
 <li>洛谷 P1833 樱花（混合背包：01 + 完全 + 多重，注意时间按"时:分"换算）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>拆分循环写法：<code>for (k=1; k&lt;=c; c-=k, k&lt;&lt;=1)</code> 且每段取 <code>min(k, c)</code>，最后一段是余数而不是 2^k，漏掉会少算。</li>
 <li>打包件的体积和价值都要乘份数，只乘一边是常见笔误。</li>
 <li>拆分后必须按 <strong>01 背包倒序</strong> 转移，正序就变成可重复选打包件。</li>
 <li>数量极大且拆分仍超时时，考虑单调队列优化多重背包（见 <a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97%E4%BC%98%E5%8C%96%20DP.html">单调队列优化 DP</a>）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a></li>
 <li><a class="wl" href="%E5%AE%8C%E5%85%A8%E8%83%8C%E5%8C%85.html">完全背包</a></li>
@@ -221,15 +244,18 @@ int main() {
 <li><a class="wl" href="%E4%BA%8C%E7%BB%B4%E8%B4%B9%E7%94%A8%E8%83%8C%E5%8C%85.html">二维费用背包</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="01%20%E8%83%8C%E5%8C%85.html"><span class="pager-label">← 上一页</span><span class="pager-title">01 背包</span></a><a class="pager-link next" href="%E5%88%86%E7%BB%84%E8%83%8C%E5%8C%85.html"><span class="pager-label">下一页 →</span><span class="pager-title">分组背包</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

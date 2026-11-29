@@ -166,7 +166,9 @@
     <article class="content"><h1>Lucas 定理</h1>
 <div class="tagline"><span class="tag">算法/数论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>当模数 p 较小而 n、m 极大（可达 10^18）时，Lucas 定理把 C(n, m) 按 p 进制拆位：C(n, m) ≡ Π C(ni, mi) (mod p)，每一位用阶乘预处理 O(1) 求。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>问题：模数 p 只有 10^5 量级，却要算 C(10^18, 5×10^17) mod p——按 n 预处理阶乘表不可能，直接连乘更是天文数字次运算。关键观察来自生成函数的自相似性：在模小质数 p 下，(1+x)^p ≡ 1 + x^p（中间项系数全含因子 p，被模掉），"升到 p 次幂"时系数分布会跳跃式重排；把 n 写成 p 进制展开，(1+x)^n 就拆成 Π (1 + x^(p^j))^(nj)，各位系数独立可读。于是组合数在模 p 下呈现"逐位乘积"结构：C(n,m) mod p = Π C(ni, mi) mod p，ni、mi 是 n、m 的 p 进制第 i 位。若某位 mi &gt; ni，对应因子凑不出那一项，整体直接为 0——这像 p 进制竖式：高位不会污染低位，但低位"装不下"就全盘报废。算法三步走：预处理 fact[0..p-1]，把 n、m 逐位拆开，每位查一次小组合数再连乘。注意 p 必须是质数，非质数要用 exLucas 分解素数幂再 CRT 合并；单次询问只有 log_p n 层递归。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>定理内容</strong>：p 为质数，n = k·p + ni，m = k'·p + mi（ni, mi &lt; p），则
   <code>C(n, m) ≡ C(ni, mi) · C(k, k') (mod p)</code>。
@@ -175,7 +177,13 @@
 <li><strong>使用条件</strong>：<strong>p 必须是质数</strong>。p 不质时需用 exLucas（分解 p = Π pi^ki，对每个素数幂用 Wilson 定理 + 阶乘中 p 因子的剥离分别计算，再 CRT 合并），代码较长，需要时另学。</li>
 <li><strong>实现</strong>：预处理 fact[0..p−1] 与逆元（或倒推阶乘逆元），单次 Lucas 递归 O(log_p n)。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：p 为质数，n = k·p + ni、m = k'·p + mi（ni、mi &lt; p）时，C(n,m) ≡ C(ni,mi)·C(k,k') (mod p)。
+证明（生成函数 / 系数比较）：先由二项式展开 (1+x)^p = Σ C(p,j)·x^j，其中 1 ≤ j ≤ p-1 的系数 C(p,j) 都含质因子 p，模 p 后只剩首尾，即 (1+x)^p ≡ 1 + x^p (mod p)。再把 n 按 p 进制展开 n = Σ nj·p^j，则
+(1+x)^n = Π_j [(1+x)^(p^j)]^(nj) ≡ Π_j (1 + x^(p^j))^(nj) (mod p)。
+比较两边 x^m 项的系数：左边是 C(n,m)；右边要把 m = Σ mi·p^j 逐位配给各因子，由于每个 mi &lt; p，p 进制表示唯一，第 j 个因子贡献 x^(mi·p^j) 的方式唯一，系数为 Π C(nj, mi)。若存在某位 mi &gt; nj，该因子无法凑出对应项，系数为 0——这同时证明了递归中"该位爆掉整体归零"判断的正确性。逐位比较即得 Lucas 定理，反复应用得到完整的 p 进制拆位形式。
+结论：Lucas 公式在 p 为质数时成立；递归深度 O(log_p n)，每层只做一次参数小于 p 的小组合数，彻底绕开了按 n 预处理的障碍。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 typedef long long ll;
 const int N = 1e5 + 5;           // N &gt; p 即可，p 一般 &lt;= 1e5
@@ -206,17 +214,31 @@ ll lucas(ll n, ll m) {
     return lucas(n / p, m / p) * C(n % p, m % p) % p;   // 拆位递归
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：预处理 O(p)，单次 Lucas O(log_p n)  - 空间：O(p)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3807（【模板】卢卡斯定理）。
+<strong>题意</strong>：T 组询问，每组给定 n、m、p（p 为质数），求 C(n+m, n) mod p。
+<strong>样例手算</strong>：两问。① n=1, m=2, p=5，求 C(3,1) mod 5：拆位得 3 = 0·5+3、1 = 0·5+1，低位 3 ≥ 1 不爆，答案 = C(3,1)·lucas(0,0)；lucas(0,0) 触底返回 1；查小表：fact[3]=6≡1、fact[1]=1、fact[2]=2，逆元 inv(2)=3（2×3=6≡1），故 C(3,1) = 1×1×3 = 3。② n=2, m=1, p=5，求 C(3,2) mod 5：低位 C(3,2) = 1×3×1 = 3，再乘 1 得 3。两问都输出 3，与样例一致。补一个"爆位归零"例子：C(7,3) mod 5，7 = 1·5+2、3 = 0·5+3，低位 2 &lt; 3，该位凑不出，直接返回 0——验证 C(7,3)=35 恰为 5 的倍数。
+<strong>建模与转化</strong>：本题 n、m ≤ 10^5 看似能直接预处理，但通用场景 n、m 达 1e18；Lucas 把大组合数递归化归为一串参数小于 p 的小组合数，阶乘表只需开到 p-1。
+<strong>关键步骤</strong>：预处理 fact[0..p-1]；递归 lucas(n,m)：先判 m==0 出口，再判 n%p &lt; m%p 返回 0，否则乘上 C(n%p, m%p) 并对 n/p、m/p 下探。
+<strong>复杂度核算</strong>：预处理 O(p)；每组询问递归 O(log_p n)，本题 n+m ≤ 2×10^5、p 最小取 2 时深度也只有十几层；单次 C 内部两次快速幂各 O(log p)。
+<strong>易 WA 细节</strong>：阶乘数组按 p 开（N 略大于 p），p 上到 1e5 别开小；递归出口 m==0 漏写会无限递归；n%p &lt; m%p 必须在乘法之前判断；n、m、p 全用 long long 读；T 组询问共用预处理，不要每组重复建表。</p>
+<pre><code class="language-cpp">ll lucas(ll n, ll m) {
+    if (m == 0) return 1;                    // 递归出口
+    if (n % p &lt; m % p) return 0;             // 某位爆掉，整体为 0
+    return lucas(n / p, m / p) * C(n % p, m % p) % p;
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3807（【模板】卢卡斯定理）</li>
 <li>洛谷 P2480（古代猪文，Lucas + 费马小定理 + CRT 综合）</li>
 <li>通用类型：n, m ≤ 10^18 且模数为 1e5 左右质数的计数问题。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><strong>前提是模数为质数</strong>；不质时 Lucas 公式不成立，需 exLucas。</li>
 <li>预处理阶乘的上界是 p（即 fact 到 p−1），数组开 N &gt; p；p 可能大于 1e6 时内存不够，需换思路。</li>
@@ -225,7 +247,7 @@ ll lucas(ll n, ll m) {
 <li>n、m 用 long long 读入（可达 1e18），不要 int。</li>
 <li>拆位后若 <code>n % p &lt; m % p</code> 直接返回 0，是常见正确性关键点。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%BB%84%E5%90%88%E6%95%B0%E3%80%81%E9%98%B6%E4%B9%98%E9%A2%84%E5%A4%84%E7%90%86.html">组合数、阶乘预处理</a></li>
 <li><a class="wl" href="%E4%B8%AD%E5%9B%BD%E5%89%A9%E4%BD%99%E5%AE%9A%E7%90%86%20CRT.html">中国剩余定理 CRT</a></li>
@@ -233,15 +255,18 @@ ll lucas(ll n, ll m) {
 <li><a class="wl" href="%E4%B9%98%E6%B3%95%E9%80%86%E5%85%83.html">乘法逆元</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%BB%84%E5%90%88%E6%95%B0%E3%80%81%E9%98%B6%E4%B9%98%E9%A2%84%E5%A4%84%E7%90%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">组合数、阶乘预处理</span></a><a class="pager-link next" href="%E9%AB%98%E6%96%AF%E6%B6%88%E5%85%83.html"><span class="pager-label">下一页 →</span><span class="pager-title">高斯消元</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>斜率优化 DP</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>当转移 <code>f[i] = min/max{ f[j] + w(i,j) }</code> 能整理成 <code>y = kx + b</code> 的直线形式时，把每个候选 j 看成平面上的点 (x_j, y_j)，用凸壳（单调队列维护）快速找到最优点，从 O(n²) 降到 O(n) 或 O(n log n)。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>玩具装箱的朴素方程 f[i] = min_{j&lt;i} { f[j] + (s[i]-s[j]+i-j-(L+1))² } 是 O(n²)：每个 i 要逐一尝试所有"上一段断点" j。瓶颈在于对所有 j 一视同仁地代入平方代价。观察代价的结构：令 t[i] = s[i] + i，代价化为 (t[i] - t[j] - c)²，展开后与 j 有关的项只有两类——f[j] + (t[j]+c)² 与混合项 -2t[i]·t[j]，其余全是只与 i 有关的常数。这正是直线方程 y = kx + b 的形状：把每个候选 j 画成平面上一点 P_j = (x_j, y_j) = (2t[j], f[j] + (t[j]+c)²)，固定 i 后求 min 等价于"用斜率 k = t[i] 的直线从下方去切这些点，找截距最小者"。最优决策必在点集的下凸壳上，而且本题斜率 t[i] 与横坐标 2t[j] 都随下标单调递增——凸壳于是可用单调队列双端维护：队头相邻斜率过小就弹出，队尾被新点支配就淘汰。原本"逐点代入平方"的暴力枚举，就变成了"沿一条滑动直尺在凸壳上找切点"的几何问题。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>以 P3195 玩具装箱为例推导（完整流程，其他题照此套路）：</p>
 <ol>
 <li><strong>写出原始方程</strong>。设 <code>s[i] = 前缀和</code>，<code>c = L + 1</code>：
@@ -184,7 +186,13 @@
 <li>若 <code>t[i]</code>（即斜率）单调递增，且 <code>x_j</code> 单调递增（本题 <code>s</code> 单调增，故成立）：队头点当 <code>slope(p1,p2) &lt;= t[i]</code> 时永不再优，弹出；新点入队时用叉积/斜率比较维护下凸壳弹出队尾——就是 <a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97%E4%BC%98%E5%8C%96%20DP.html">单调队列优化 DP</a> 的双端操作，均摊 O(1)。</li>
 <li>若斜率不单调：队列改用平衡树/二分在凸壳上找切点，复杂度 O(n log n)。</li>
 </ol>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：等价变换推导斜率比较条件 + 单调性论证。
+命题（决策优劣判据）：设两个候选 j1 &lt; j2（t[j1] &lt; t[j2]），在计算 f[i]（i &gt; j2）时 j2 不劣于 j1 当且仅当 slope(j1, j2) &lt;= t[i]，其中 slope(j1,j2) = (Y(j2)-Y(j1)) / (X(j2)-X(j1))，X(j) = 2t[j]、Y(j) = f[j] + (t[j]+c)²。
+推导：j2 不劣于 j1 ⟺ f[j2] + (t[i]-t[j2]-c)² &lt;= f[j1] + (t[i]-t[j1]-c)²。两边展开，消去只含 i 的 t[i]²、-2c·t[i]、c² 等项，整理得 Y(j2) - Y(j1) &lt;= t[i]·(X(j2) - X(j1))，即 slope(j1,j2) &lt;= t[i]（t 严格递增保证分母非零）。
+推论（队头弹出）：t[i] 随 i 递增，若队头相邻两点的斜率 &lt;= 当前 t[i]，则对后续所有更大的 t[i'] 仍成立，该队头点永不再优，弹出不损失最优解。队尾维护：若 slope(倒数第二点, 队尾) &gt;= slope(队尾, 新点)，则队尾点位于两侧点连线之上，被线性支配，永远不优。
+结论：下凸壳配合双端单调队列在 O(1) 均摊内完成每步查询，最终 f[n] 与 O(n²) 暴力逐项取 min 完全一致。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// 洛谷 P3195 [HNOI2008] 玩具装箱 TOY
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -223,17 +231,31 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：斜率与横坐标均单调时 O(n)；否则 O(n log n)（凸壳上二分）  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P3195 [HNOI2008] 玩具装箱（斜率优化入门标准题）。
+<strong>题意</strong>：n 个玩具排成一排，第 i 个长度 C[i]，需分成若干连续段，一段 [l, r] 的费用为 (r - l + Σ_{i=l..r} C[i] - L)²，求最小总费用。
+<strong>样例手算</strong>：n=5、L=4，C = 3 4 2 1 4。前缀和 s = 0,3,7,9,10,14；t[i] = s[i]+i = 0,4,9,12,14,19；c = L+1 = 5。按朴素方程逐项填 f：f[1]：j=0 → (4-0-5)²=1，f[1]=1；f[2]：j=0 → 16，j=1 → 1+(9-4-5)²=1，f[2]=1；f[3]：j=1 → 1+9=10，j=2 → 1+(12-9-5)²=5，f[3]=5；f[4]：j=2 → 1+(14-9-5)²=1——段 [3,4] 的费用 (1+3-4)²=0，f[4]=1；f[5]：j=3 → 5+4=9，j=4 → 1+(19-14-5)²=1，f[5]=1。答案 1，对应划分 {1}{2}{3,4}{5}，费用 1+0+0+0。从斜率视角看：点 (2t[j], f[j]+(t[j]+5)²) 随 j 依次入队并维护成下凸壳，i=4 时以斜率 t[4]=14 去切，队头正是 j=2。
+<strong>建模与转化</strong>：原方程分离 i/j 项后识别为 y = kx + b，候选 j 化为平面点，求 min 化为"斜率 t[i] 的直线截距最小"，即下凸壳上找切点。
+<strong>关键转移步骤</strong>：查询时 while (slope(q[head], q[head+1]) &lt;= t[i]) 弹队头；插入时 while (slope(q[tail-1], q[tail]) &gt;= slope(q[tail], i)) 弹队尾，再入队 i。
+<strong>复杂度核算</strong>：横坐标与斜率均单调，每点至多进出队一次，时间 O(n)，空间 O(n)。
+<strong>易 WA 细节</strong>：配方时混合项 -2t[i]t[j] 的符号与 c=L+1 容易错；double 比较斜率有精度风险，稳妥写法是交叉相乘用 __int128；t 相同导致分母为零时需特判或用叉积比较。</p>
+<pre><code class="language-cpp">while (head &lt; tail &amp;&amp; slope(q[head], q[head+1]) &lt;= t[i]) head++;  // 队头弹出
+int j = q[head];
+f[i] = f[j] + (t[i] - t[j] - (L+1)) * (t[i] - t[j] - (L+1));
+while (head &lt; tail &amp;&amp; slope(q[tail-1], q[tail]) &gt;= slope(q[tail], i)) tail--; // 维护下凸壳
+q[++tail] = i;
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3195 [HNOI2008] 玩具装箱（斜率优化入门标准题）</li>
 <li>洛谷 P3628 [APIO2010] 特别行动队（二次代价 + max，同样套路）</li>
 <li>变形：任务安排（分段收费 + 启动时间，把常数计入前缀和）、土地征用（排序 + 一维斜率式）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>展开配方时<strong>只与 i 有关的项移到等式左边、只与 j 有关的项作为 y</strong>，混合项（含 i·j 的 <code>-2t[i]t[j]</code>）就是斜率，别把符号搬错。</li>
 <li>弹队头/队尾的比较方向取决于求 max 还是 min、以及坐标/斜率是否单调，每次现场推导，不要死记。</li>
@@ -241,7 +263,7 @@ int main() {
 <li>大数值时 double 比较斜率可能丢精度，稳妥做法是交叉相乘用 <code>__int128</code> 判断。</li>
 <li>f 数组求 min 时初值：j 的枚举范围从 0 开始还是 1 开始要与方程推导一致。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97%E4%BC%98%E5%8C%96%20DP.html">单调队列优化 DP</a></li>
 <li><a class="wl" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97.html">单调队列</a></li>
@@ -249,15 +271,18 @@ int main() {
 <li><a class="wl" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%8D%95%E8%B0%83%E9%98%9F%E5%88%97%E4%BC%98%E5%8C%96%20DP.html"><span class="pager-label">← 上一页</span><span class="pager-title">单调队列优化 DP</span></a><a class="pager-link next" href="%E5%9B%9B%E8%BE%B9%E5%BD%A2%E4%B8%8D%E7%AD%89%E5%BC%8F%E4%BC%98%E5%8C%96.html"><span class="pager-label">下一页 →</span><span class="pager-title">四边形不等式优化</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

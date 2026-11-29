@@ -166,7 +166,9 @@
     <article class="content"><h1>线性 DP</h1>
 <div class="tagline"><span class="tag">算法/动态规划</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>状态沿着一个线性维度（下标、位置、时间步）单向推进，每个状态只由前缀方向的状态转移而来，是一切 DP 的基础形态。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>设想站在数字三角形顶端往底部走，每步有两个方向，暴力枚举全部路径就是 2^(n-1) 条，n 稍大必然超时。仔细观察瓶颈：两条不同的路径只要终点落在同一个格子 (i,j)，那么"接下来怎么走"面临的选择就完全相同——至于这条路径是怎么走到这里的，只有累计和的大小有用。于是把所有路径按终点分桶，每个桶只保留最大的累计和，2^(n-1) 条路径就被压缩成 O(n²) 个"以某格为终点"的子问题。定义 f[i][j] 为从顶走到 (i,j) 的最大路径和，最后一步必然从 (i-1,j) 或 (i-1,j-1) 落下来，因此 f[i][j] = max(f[i-1][j], f[i-1][j-1]) + a[i][j]。这就是"最后一格"分析法：状态只刻画位置与结论，而不是整条路径的形状。最大子段和是同样的思路——把"以 i 结尾"作为状态，决策只剩"接上前缀还是另起一段"一个，从而把枚举全部子段的 O(n²) 压成 O(n)。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>状态定义</strong>：<code>f[i]</code> 表示"只考虑前 i 个元素 / 走到第 i 个位置时"的最优值（或方案数、可行性）。</li>
 <li><strong>转移方程</strong>：枚举"上一步在哪"，例如</li>
@@ -174,7 +176,12 @@
 <li>最大子段和：<code>f[i] = max(f[i-1] + a[i], a[i])</code>，直觉：以 i 结尾的最优子段要么接在前一段后面，要么从 i 重新开始。</li>
 <li><strong>正确性直觉</strong>：无后效性——<code>f[i]</code> 只依赖 <code>f[1..i-1]</code>，与之后的选择无关；最优子结构——整体最优解的前缀部分也是前缀的最优解。按阶段从小到大递推即可。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>方法：对阶段 i 用数学归纳法。
+命题：f[i][j] 恰等于从顶走到 (i,j) 的最大路径和。
+证明：奠基 f[1][1] = a[1][1]，显然成立。设 f[i-1][*] 全部正确；走到 (i,j) 的任何路径，倒数第二步必为 (i-1,j) 或 (i-1,j-1)（j=1、j=i 时只有一个前驱合法），于是任意路径和 = 前缀最优和 + a[i][j]，而前缀的最大值由归纳假设已被 f[i-1][j] 与 f[i-1][j-1] 精确记录，取 max 即覆盖全部情形，故 f[i][j] 正确。同时 f[i][j] 只引用上一行的值，与第 i 行之后的走向无关，满足无后效性；且整体最优路径的任意前缀也必是到达该格的最优前缀（否则替换成更优前缀会得到更优整体解），最优子结构成立。
+结论：按 i 递增递推，最后在 f[n][1..n] 中取最大值即为全局最优解。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 const int N = 1005;
@@ -210,24 +217,43 @@ int maxSubarray(int a[], int n) {
     return ans;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(状态数 × 转移数)，数字三角形为 O(n²)  - 空间：可滚动数组压到 O(n)（按行奇偶滚动）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>例题</strong>：洛谷 P1216 数字三角形（线性递推入门）。
+<strong>题意</strong>：n 行数字三角形，第 i 行有 i 个数，从顶端出发每步走到下一行"左下"或"右下"相邻的数，走到底边结束，求路径数字之和的最大值。
+<strong>样例手算</strong>：输入 5 行（7 / 3 8 / 8 1 0 / 2 7 4 4 / 4 5 2 6 5）。逐行填 f 表：f[1][1]=7；第 2 行：f[2][1]=7+3=10，f[2][2]=7+8=15；第 3 行：f[3][1]=10+8=18，f[3][2]=max(10,15)+1=16，f[3][3]=15+0=15；第 4 行：f[4][1]=18+2=20，f[4][2]=max(18,16)+7=25，f[4][3]=max(16,15)+4=20，f[4][4]=15+4=19；第 5 行：f[5][1]=20+4=24，f[5][2]=max(20,25)+5=30，f[5][3]=max(25,20)+2=27，f[5][4]=max(20,19)+6=26，f[5][5]=19+5=24。底边取 max 得 30，对应路径 7→3→8→7→5。
+<strong>建模与转化</strong>：终点相同的路径"后续选择"完全一致，故按终点分桶，每桶只留最大累计和，2^(n-1) 条路径压缩成 n² 个状态。
+<strong>关键转移步骤</strong>：f[i][j] = max(f[i-1][j], f[i-1][j-1]) + a[i][j]，其中 j=1 时 (i-1,j-1) 不存在、j=i 时 (i-1,j) 不存在，要先判合法性再取 max。
+<strong>复杂度核算</strong>：状态 O(n²)，每状态 O(1) 转移，时间 O(n²)；空间 O(n²)，按行奇偶滚动可压到 O(n)。
+<strong>易 WA 细节</strong>：行首行尾的前驱越界漏判；n=1 时答案应为 a[1][1]；底边要枚举所有列取 max，不能只看 f[n][n] 或 f[n][1]。</p>
+<pre><code class="language-cpp">f[1][1] = a[1][1];
+for (int i = 2; i &lt;= n; i++)
+    for (int j = 1; j &lt;= i; j++) {
+        int best = -1e9;
+        if (j &lt;= i - 1) best = max(best, f[i-1][j]);
+        if (j &gt;= 2)     best = max(best, f[i-1][j-1]);
+        f[i][j] = best + a[i][j];
+    }
+int ans = -1e9;
+for (int j = 1; j &lt;= n; j++) ans = max(ans, f[n][j]);
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1216 数字三角形（线性递推入门）</li>
 <li>洛谷 P1115 最大子段和</li>
 <li>变形：爬楼梯计数、打家劫舍（不相邻选择）、最长合法括号子串等"一维递推"题</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>边界初始化：<code>f[1][1]</code>、空串/空集对应的 0 状态要单独处理，负权值时不能把初始值设为 0。</li>
 <li>求最大值时无效状态要设为 <code>-inf</code> 而不是 0，否则可能被非法转移覆盖。</li>
 <li>注意下标偏移：<code>f[i-1][j-1]</code> 在 j=1 时非法，要加判断。</li>
 <li>滚动数组时阶段循环方向要和依赖方向一致，压维度前先想清楚本层会不会用到本层的值（参见 <a class="wl" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a> 中倒序枚举的原因）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E6%9C%80%E9%95%BF%E4%B8%8A%E5%8D%87%E5%AD%90%E5%BA%8F%E5%88%97%20LIS.html">最长上升子序列 LIS</a></li>
 <li><a class="wl" href="01%20%E8%83%8C%E5%8C%85.html">01 背包</a></li>
@@ -235,15 +261,18 @@ int maxSubarray(int a[], int n) {
 <li><a class="wl" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E4%BD%8D%E8%BF%90%E7%AE%97.html"><span class="pager-label">← 上一页</span><span class="pager-title">位运算</span></a><a class="pager-link next" href="01%20%E8%83%8C%E5%8C%85.html"><span class="pager-label">下一页 →</span><span class="pager-title">01 背包</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

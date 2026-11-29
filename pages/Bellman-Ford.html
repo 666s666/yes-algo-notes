@@ -166,14 +166,24 @@
     <article class="content"><h1>Bellman-Ford</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>对全部边反复松弛至多 $n-1$ 轮即可求出单源最短路，还能顺带检测负环，是最通用的最短路算法。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>最短路里最棘手的是负权边：Dijkstra 的贪心依赖"边权非负"，一旦有负边，已敲定的点仍可能被后续路径改良，贪心直接失效。Bellman-Ford 退一步：不赌贪心，而是把每一条可能的改良机会都踏实地做一遍。核心动作只有松弛一个——若 dis[u] + w &lt; dis[v] 就更新。关键观察：无负环时任何最短路至多含 n-1 条边（超过 n-1 条边必含环，去掉环不会更长）。而每一轮把全部边各松弛一次，效果就像多米诺骨牌沿路径逐轮推进：第 1 轮结束时至少所有"经 1 条边可达"的点已正确，第 2 轮把正确性传播到"经 2 条边"的点……n-1 轮必然覆盖全部点。这个"轮数对应边数上限"的性质还有两个意外收获：其一，若题目限制路径最多经过 k 条边，只跑 k 轮即可；其二，若第 n 轮还能松弛，说明路径在无限制地绕圈变短——只有负环能造成这种现象，负环检测于是免费获得。代价是 O(nm) 的复杂度，但它最通用、最好写对，也是 SPFA 的母体。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>设 <code>dis[s] = 0</code>，其余 <code>dis[u] = INF</code>。每一轮遍历<strong>所有</strong>边 $(u,v,w)$，若 <code>dis[u] + w &lt; dis[v]</code> 则更新 <code>dis[v]</code>。</p>
 <p>正确性直觉：最短路最多含 $n-1$ 条边。第 $k$ 轮结束后，所有"恰好经过 $k$ 条边可达"的点的 <code>dis</code> 一定已正确——因为按路径顺序松弛，每轮至少把最短路再延长一条边。因此 $n-1$ 轮后所有 <code>dis</code> 必定收敛。</p>
 <p><strong>负环检测</strong>：第 $n$ 轮仍能松弛，说明存在不断被更新的环，即源点可达的负环（此时最短路无意义，权值为 $-\infty$）。</p>
 <p>特点与取舍：
 - 支持负权边、负环检测，还能处理"限制经过边数不超过 $k$"的最短路（只跑 $k$ 轮）。
 - 每轮全图扫边，复杂度高，竞赛中常被 SPFA（其队列优化版）替代；但"限定边数"问题（如 P1443 的变体、P1807、P3008）必须用它的轮数性质。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题一（轮数性质）：无负环时，第 k 轮结束后，对任意点 v，dis[v] 不大于"s 到 v 的、边数不超过 k 的路径"的最短长度。命题二（收敛）：n-1 轮后所有 dis 等于真实最短距离。命题三（负环判定）：第 n 轮仍能松弛当且仅当存在源点可达的负环。</p>
+<p>证明（归纳法 + 反证法）：
+1. 基例：k = 0 时 dis[s] = 0 正确，其余为 INF 亦与"0 条边可达"一致。
+2. 归纳步：设第 k-1 轮后命题一成立。考虑 s 到 v 的、边数 ≤ k 的最短路 P，其最后一条边为 (u,v)；P 去掉该边后是边数 ≤ k-1 的路径，由归纳假设第 k-1 轮后 dis[u] 已不超过该前缀长度。第 k 轮扫到边 (u,v) 时执行松弛，得 dis[v] ≤ dis[u] + w ≤ len(P)。故命题一对 k 成立。
+3. 收敛：无负环时，最短路至多 n-1 条边（n 条边以上的最短路必含环，去掉环长度不变、边数减少）。由命题一，n-1 轮后 dis[v] ≤ 真实最短距离；另一方面，每次更新写入的都是某条真实路径的长度，故 dis[v] 始终 ≥ 真实最短距离（不变量）。两者夹逼，n-1 轮后取等。
+4. 负环判定（反证）：若存在源点可达负环，则绕环一圈 dis 减小一圈权值，任何有限轮数都未收敛，第 n 轮必仍可松弛。反之若第 n 轮仍可松弛，由第 3 步 dis 已达真实最短，却存在更短的"真实路径"，矛盾；该矛盾只有一种来源——路径可无限变短，即存在可达负环。</p>
+<p>结论：算法在 n-1 轮后输出正确最短路，且以第 n 轮是否可松弛精确判定源点可达负环。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -219,17 +229,25 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(nm)$  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3385 【模板】负环。</p>
+<p><strong>题意</strong>：T 组数据，每组 n 点 m 边；输入约定：边权 w ≥ 0 表示无向边，w &lt; 0 表示有向边。问整张图是否存在负环，存在输出 YES，否则输出 NO。</p>
+<p><strong>样例手算（小数据演示）</strong>：设边 1 2 1（无向）、2 3 -2（有向 2→3）、3 2 -2（有向 3→2）。2→3 与 3→2 构成权和为 -4 的环，从点 1 经无向边可达，应输出 YES。跑 Bellman-Ford：初始 dis = {0, INF, INF}。第 1 轮：无向边松弛得 dis[2] = 1；2→3 得 dis[3] = -1；3→2 得 dis[2] = -3。第 2 轮：dis[3] = -3-2 = -5，dis[2] = -5-2 = -7。每轮 dis[2]、dis[3] 都在持续变小，到第 n 轮仍能松弛，判定负环存在，输出 YES。对照无负环的数据（仅边 1 2 1、2 3 5）：第 2 轮后无任何更新，提前退出并判 NO。</p>
+<p><strong>建模与转化</strong>：负环即"可在环上无限绕圈使路径和无穷小"；Bellman-Ford 的轮数性质天然给出判定器——n-1 轮应收敛，第 n 轮仍可松弛即负环。</p>
+<p><strong>关键步骤</strong>：先做 n-1 轮全边松弛，再做第 n 轮复查；松弛前必须检查 dis[u] &lt; INF。本题实践中常写队列版（SPFA 统计单点入队次数 ≥ n），两者判定原理相同。</p>
+<p><strong>复杂度核算</strong>：每组数据 O(nm)；P3385 数据规模仅 2000/3000 量级，完全可过。</p>
+<p><strong>易 WA 细节</strong>：无向负边按约定只能单方向建，误建成双向会凭空造出负环；漏判 dis[u] &lt; INF 会用 INF + w 伪造"路径"误报负环；多组数据忘清空 dis 与边表；用 SPFA 计数时入队计数与 n 的比较方向写反。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3371 【模板】单源最短路径（弱化版）（数据弱，可过）</li>
 <li>洛谷 P3385 【模板】负环（通常用 SPFA/Bellman-Ford 判负环）</li>
 <li>限定"最多经过 $k$ 条边"的最短路题（用轮数性质，只跑 $k$ 轮）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>松弛前忘记判断 <code>dis[u] &lt; INF</code>，用 <code>INF + w</code> 更新出假路径。</li>
 <li>负环检测时同样要排除"不可达点被松弛"的情况，否则误报负环。</li>
@@ -237,22 +255,25 @@ int main() {
 <li>无向图带负边时负环几乎必然存在（正反走两遍权相加为负），注意题意。</li>
 <li>复杂度 $O(nm)$，$n, m$ 大时必须换 Dijkstra 或 SPFA。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="SPFA.html">SPFA</a></li>
 <li><a class="wl" href="Dijkstra%20%E7%AE%97%E6%B3%95%EF%BC%88%E5%A0%86%E4%BC%98%E5%8C%96%EF%BC%89.html">Dijkstra 算法（堆优化）</a></li>
 <li><a class="wl" href="%E5%B7%AE%E5%88%86%E7%BA%A6%E6%9D%9F.html">差分约束</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="Dijkstra%20%E7%AE%97%E6%B3%95%EF%BC%88%E5%A0%86%E4%BC%98%E5%8C%96%EF%BC%89.html"><span class="pager-label">← 上一页</span><span class="pager-title">Dijkstra 算法（堆优化）</span></a><a class="pager-link next" href="SPFA.html"><span class="pager-label">下一页 →</span><span class="pager-title">SPFA</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

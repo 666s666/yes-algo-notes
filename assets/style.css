@@ -112,6 +112,9 @@ a:hover{text-decoration:underline}
 .content h2::before{content:"";display:inline-block;width:6px;height:19px;border-radius:3px;
                     background:var(--accent-grad);margin-right:10px;vertical-align:-2px}
 .content h2.idea::before{background:linear-gradient(135deg,#4f63f0,#06b6d4)}
+.content h2.think::before{background:linear-gradient(135deg,#0ea5e9,#8b5cf6)}
+.content h2.proof::before{background:linear-gradient(135deg,#22c55e,#14b8a6)}
+.content h2.walkthrough::before{background:linear-gradient(135deg,#ec4899,#f97316)}
 .content h2.code::before{background:linear-gradient(135deg,#0ea5e9,#22c55e)}
 .content h2.complexity::before{background:linear-gradient(135deg,#14b8a6,#84cc16)}
 .content h2.example::before{background:linear-gradient(135deg,#f59e0b,#f97316)}

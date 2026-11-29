@@ -166,7 +166,9 @@
     <article class="content"><h1>莫队算法</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>把询问按（左端点所在块，右端点）排序后用双指针暴力伸缩维护答案，配合奇偶排序优化，离线 O(n√m)（或 O(n√n)）回答所有区间询问。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>静态区间询问（如区间内各种颜色的计数统计）若无修改，线段树未必好使：很多统计量（平方和、组合数、奇偶信息）不可加、无法合并。可行的路是暴力双指针：区间左移一格、右移一格时，答案可以增量调整——加入一个元素 O(1)、删除一个元素 O(1)。但若按询问顺序逐个移动指针，最坏每次 O(n)，总 O(nm)。瓶颈在指针来回"长途跋涉"。关键观察：询问的顺序可以自由重排（离线），答案与处理顺序无关。那么就按空间局部性安排路线：把序列按位置分成大小 B 的块，左端点在同一块内的询问放在一起处理，这样左指针在块内最多移动 B 格；右端点在组内单调排好后，右指针每跨一个块至多扫过 O(n)。这像外卖员送单：不按下单顺序瞎跑，而按街区分组、街区内沿路排序，一趟扫完一个街区再换下一街，重复路线被几何地压扁。奇偶排序再让右指针蛇形折返，省掉换块时的回程。最终指针总步数在 B 与 n/B 的乘积平衡下取到约 O(n√m)，把"看似只能暴力"的问题变成可过的算法。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li>适用条件：区间 [l, r] 的答案能由 [l-1, r]、[l+1, r]、[l, r-1]、[l, r+1] 的答案<strong>增量 O(1)（或 O(log)）</strong> 得到，且查询离线。</li>
 <li>排序：按左端点所在块为第一关键字、右端点为第二关键字排序后，指针总移动量为 O((n/B)·m + B·m + n·(n/B))；取 B ≈ n/√m（通常写 √n）时总量 O(n√m) 量级。</li>
@@ -174,7 +176,13 @@
 <li>正确性直觉：答案函数 f(l, r) 本身与处理顺序无关，指针移动只是把 f 从当前区间增量化到目标区间，排序只影响移动次数。</li>
 <li>变体：<a class="wl" href="%E5%B8%A6%E4%BF%AE%E8%8E%AB%E9%98%9F.html">带修莫队</a>（加时间维）、回滚莫队（只加不删）、树上莫队（欧拉序转区间）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：分步计数（均摊/总步数上界分析）+ 答案与处理顺序无关性。
+<strong>命题一（答案正确）</strong>：处理询问 i 时双指针区间恰为 [q[i].l, q[i].r]。<strong>证明</strong>：四个 while 的执行使 (l, r) 单调逼近 (q[i].l, q[i].r)（扩到不能再扩、缩到不能再缩），每次 add/del 增量维护 cnt 与 cur，不变量"cur = f(当前 [l,r])"始终成立，结束时 cur = f(q[i].l, q[i].r)。排序只改变处理顺序，f 与顺序无关，故按 id 存答案后结果正确。
+<strong>命题二（总移动 O((n+m)√n)，块长 √n）</strong>：左指针——同块内每询问至多移 B 格，共 m·B；换块时至多跨一个块，共 (n/B)·B = n。右指针——同块内单调，每块内总移动 O(n)，共 (n/B) 个块，计 n·(n/B)。总计 m·B + n + n·(n/B) = m·√n + n + n·√n = O((n+m)√n)。
+<strong>命题三（块长平衡）</strong>：取 B 使 m·B 与 n²/B 相等得 B = n/√m，总量 O(n√m)；m 与 n 同阶时即 O(n√n)，这正是左右两端代价的平衡点。
+<strong>结论</strong>：排序合法、增量正确，总复杂度 O((n+m)√n)（或取优化块长 O(n√m)），每个询问答案按 id 回填后输出顺序无误。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P2709 小B的询问：区间内每种数字出现次数 c 的平方和 Σ c^2
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -217,17 +225,25 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n√m)（块长取 √n 时为 O((n+m)√n)），单次增量 O(1)；增量带 log 则相应乘上  - 空间：O(n + m)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P2709 小B的询问（选自本文"经典例题"）。
+<strong>题意</strong>：n (n &lt;= 5e4) 个数（值域 [1,k]），m 个询问 [l,r]，求区间内每个数字出现次数 c 的平方和 Σ c^2。
+<strong>样例手算</strong>：n=6, k=2, a = [1, 2, 1, 2, 1, 1]，询问 [1,3] 与 [2,6]。处理 [1,3]：从空区间依次 add(1)、add(2)、add(3)：add(1)：c[1]=0，cur += 1，c[1]=1；add(2)：cur += 1，c[2]=1；add(3)：a[3]=1，cur += 2<em>1+1=3，cur=5，c[1]=2。答案 Σ c^2 = 4+1 = 5，正确。处理 [2,6]（假设排序后相邻）：l 1-&gt;2：del(1)：c[1] 2-&gt;1，cur -= 2</em>1+1=3，cur=2；r 3-&gt;6：add(4)：a[4]=2，cur += 3，cur=5，c[2]=2；add(5)：a[5]=1，cur += 3，cur=8，c[1]=2；add(6)：a[6]=1，cur += 5，cur=13，c[1]=3。答案 = 9+4 = 13。核对 [2,6] = 2,1,2,1,1：1 出现 3 次、2 出现 2 次，9+4=13，正确。
+<strong>建模与转化</strong>：平方和不可拆成可合并区间信息，但单个元素进出区间时增量 2c+1 已知，恰好符合莫队的增量要求。
+<strong>关键步骤</strong>：见模板：按块+奇偶排序；add/del 里先算 2c+1 再更新 c 的次序与公式严格对应；答案按 id 存。
+<strong>复杂度核算</strong>：n=5e4，m 同阶，O((n+m)√n) ≈ 5e4<em>224 ≈ 1.1e7 次 O(1) 增量，轻松通过。
+</em><em>易 WA 细节</em>*：del 先减 cnt 再算 2c+1（减后），add 先算再自增；答案按 q[i].id 存；平方和用 long long；块长与 bel 数组在排序前算好。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P2709 小B的询问</li>
 <li>洛谷 P1494 小Z的袜子（概率 = 组合数计数，仍是莫队维护区间颜色计数）</li>
 <li>静态区间颜色/数字计数类一切可增量维护的询问</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>四个 while 的顺序可任选，但 <code>add/del</code> 内部"先改 cur 还是先改 cnt"必须与增量公式一致（加时先算 2c+1 再 ++，删时先 -- 再算 2c+1）。</li>
 <li>指针初始 <code>l = 1, r = 0</code>（空区间），若写成 <code>l = q[1].l</code> 配错 del 逻辑会错。</li>
@@ -236,22 +252,25 @@ int main() {
 <li>需要 <code>long long</code> 时（如平方和）别忘开。</li>
 <li>区间为空 / l &gt; r 的询问要小心（本题保证合法，其他题需特判）。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%B8%A6%E4%BF%AE%E8%8E%AB%E9%98%9F.html">带修莫队</a></li>
 <li><a class="wl" href="%E5%88%86%E5%9D%97%E3%80%81%E6%A0%B9%E5%8F%B7%E7%AE%97%E6%B3%95.html">分块、根号算法</a></li>
 <li><a class="wl" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%B9%B3%E8%A1%A1%E6%A0%91.html"><span class="pager-label">← 上一页</span><span class="pager-title">平衡树</span></a><a class="pager-link next" href="%E5%B8%A6%E4%BF%AE%E8%8E%AB%E9%98%9F.html"><span class="pager-label">下一页 →</span><span class="pager-title">带修莫队</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

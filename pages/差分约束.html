@@ -167,7 +167,9 @@
 <div class="tagline"><span class="tag">算法/技巧</span></div>
 <h2 id="h-1">一句话概括</h2>
 <p>把一组形如 x_i − x_j ≤ c 的不等式转化为图上的边，用最短路（或最长路）求出一组可行解；存在负环则无解。</p>
-<h2 id="h-2" class="idea">核心思想</h2>
+<h2 id="h-2" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：给出几十上百条"两个变量的差不超过某常数"的不等式，要找一组赋值，暴力枚举或解方程组都不现实，而且约束只涉及差值，结构非常特殊。关键观察：这个形式"x_i 减 x_j 不超过 c"与最短路的三角不等式"dis[i] ≤ dis[j] + w(j,i)"长得一模一样——只要把每条约束建成一条边 j 到 i、权为 c，那么任何一组合法最短路距离都自动满足所有三角不等式，也就自动满足所有约束。也就是说，"求可行解"被偷换成了"求最短路"，而我们有一大堆现成的最短路算法。再想反面：什么时候一定无解？把负环上各条约束绕一圈全部相加，左边差值互相抵消得 0，右边却是负数——矛盾，所以负环即无解，判定也顺带解决了。生活类比：安排若干事件的时刻，规则全是"B 最晚比 A 晚 c 分钟"，把事件想成城市、规则想成限速路段，司机实际到达时刻天然满足全部"不晚于"条款。约束块之间可能不连通，就加一个向所有点连零权边的超级源点统一出发。</p>
+<h2 id="h-3" class="idea">核心思想</h2>
 <ul>
 <li>不等式 <code>x_i − x_j ≤ c</code> 与最短路的三角不等式 <code>dis[i] ≤ dis[j] + w(j,i)</code> 形式一致，于是<strong>对每条约束建边 <code>j → i</code>，边权 c</strong>，跑单源最短路即可得到满足所有约束的一组解。</li>
 <li>若求 <code>x_i − x_j ≥ c</code>，可移项成 <code>x_j − x_i ≤ −c</code> 再建边；也可改跑最长路（建边方向相反、取 max）。</li>
@@ -175,7 +177,9 @@
 <li><strong>无解判定</strong>：原图（含超级源点）中存在负环 ⟺ 约束系统无解，用 SPFA 的入队次数判定即可。</li>
 <li>输出方案：每个点的 <code>dis[i]</code> 本身就是一组合法解。</li>
 </ul>
-<h2 id="h-3">模板/示意代码（C++17）</h2>
+<h2 id="h-4" class="proof">正确性证明</h2>
+<p>方法：等价变换论证。命题：约束 x_i - x_j ≤ c 与最短路三角不等式在图上完全对应；系统有解当且仅当图中（含超级源点）无负环。证明方向一（dis 即可行解）：最短路收敛后对每条边 j→i 权 c 有 dis[i] ≤ dis[j] + c（否则还能松弛，与收敛矛盾），逐边对照建边规则，取 x = dis 即满足全部约束。方向二（负环则无解）：负环上各约束形如 x_{v1} - x_{v0} ≤ c1、x_{v2} - x_{v1} ≤ c2、…，绕环相加左端差值链式抵消得 0 ≤ 环上边权之和 &lt; 0，矛盾，任何赋值均不可行。方向三（有解则无负环）：设存在可行解 x<em>，整体平移使其满足超级源点约束 x</em>[i] ≤ x<em>[0]；对任意从源点 0 到 v 的路径逐边累加不等式，得路径总权 ≥ x</em>[v] - x*[0]，即所有路径权有统一下界，不存在可达负回路，SPFA 收敛且 cnt 不超限。三条合并即得：无解 ⟺ 负环存在，有解时 dis 本身就是一组解，变换在两个方向上都保持语义等价。</p>
+<h2 id="h-5">模板/示意代码（C++17）</h2>
 <p>以 Luogu P5960【模板】差分约束系统为例：给定 n 个变量、m 条形如 <code>x_c − x_c' ≤ y</code> 的约束，输出任意一组解或输出无解（-1）。</p>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -229,13 +233,31 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选题：Luogu P5960 【模板】差分约束系统</strong>（对应上文经典例题第 1 条）</p>
+<p><strong>题意</strong>：n 个变量 x1..xn，m 条约束形如 x_c - x_c' ≤ y（y 可为负），求任意一组满足全部约束的解；无解输出 -1。</p>
+<p><strong>样例手算</strong>：正例取 n = 3，约束 x2 - x1 ≤ 3、x3 - x2 ≤ -1、x1 - x3 ≤ 4。建边：1→2 权 3，2→3 权 -1，3→1 权 4，另设超级源点 0 向 1、2、3 连权 0 边。SPFA 过程：源点出队，三条零权边把 dis[1..3] 全部松弛为 0；出队 1，边 1→2 权 3，0+3 不小于 0，无更新；出队 2，边 2→3 权 -1，dis[3] 从 0 松弛为 -1 并入队；出队 3，边 3→1 权 4，-1+4 = 3 不小于 0，无更新；再次出队 3 无更新，收敛。输出 dis = (0, 0, -1)。逐条验证：x2-x1 = 0 ≤ 3、x3-x2 = -1 ≤ -1、x1-x3 = 1 ≤ 4，全部满足。反例：把第三条换成 x1 - x3 ≤ -2，则沿 3→1→2→3 绕环，约束相加得 0 ≤ -2，系统矛盾，SPFA 中点 3 的入队次数超过 n+1，输出 -1。</p>
+<p><strong>建模与转化</strong>：每条 x_i - x_j ≤ c 直接建边 j→i 权 c；形如 ≥ 的约束先移项成 ≤ 再建边（如 x_i - x_j ≥ c 即 x_j - x_i ≤ -c）；加超级源点 0 连所有点权 0，等价于补上 x_i - x_0 ≤ 0，保证全图可达、无解判定覆盖每个连通块。</p>
+<p><strong>关键步骤</strong>：① 读入约束并统一化为 ≤ 形式建边；② 超级源点入图；③ SPFA 以入队次数超过 n+1 判负环；④ 无负环则输出 dis[1..n] 作为一组解。</p>
+<p><strong>复杂度核算</strong>：SPFA 平均远低于最坏，最坏 O(nm)；模板规模（数千点边）内轻松完成；Bellman-Ford 的 O(nm) 兜底也可接受。</p>
+<p><strong>易 WA 细节</strong>：① 建边方向反了（应是 j→i 权 c 对应 x_i - x_j ≤ c）；② 忘记超级源点，孤立约束块被漏判；③ 负环阈值要算上超级源点，判 cnt &gt; n+1；④ ≥ 约束未移项直接照抄方向；⑤ 输出行末空格与换行格式；⑥ 要求整数解时确认边权均为整数（SPFA 的 dis 天然整数）。</p>
+<pre><code class="language-cpp">if (dis[u] + w &lt; dis[v]) {          // 三角不等式松弛，即约束本身
+    dis[v] = dis[u] + w;
+    if (!inq[v]) {
+        inq[v] = true; q.push_back(v);
+        if (++cnt[v] &gt; n + 1) {     // 含超级源点共 n+1 个点
+            cout &lt;&lt; -1 &lt;&lt; &quot;\n&quot;; return 0;   // 负环 =&gt; 无解
+        }
+    }
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>Luogu P5960 【模板】差分约束系统。</li>
 <li>Luogu P1993 小 K 的农场：不等式混合 ≥、≤，需分别移项建边并注意无边权上限时的负环。</li>
 <li>类型："排队使得相邻两人距离满足若干条件""区间 [a,b] 至少选 k 个数"（与差分/前缀和结合的约束，如 POJ 1201 Intervals 一类）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>建边方向搞反：<code>x_i − x_j ≤ c</code> 应建 <code>j → i</code> 权 c（求最短路）；求最大解时跑最长路，方向与松弛方向都要反过来。</li>
 <li>忘记超级源点，导致不连通的约束块被漏掉、某些点 dis 不可达。</li>
@@ -243,7 +265,7 @@ int main() {
 <li><code>x_i − x_j ≥ c</code> 建边前要先移项，直接照抄方向会全错。</li>
 <li>要求"整数解"时边权必须都是整数，且 SPFA 求出的 dis 天然为整数。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="SPFA.html">SPFA</a></li>
 <li><a class="wl" href="Bellman-Ford.html">Bellman-Ford</a></li>
@@ -251,15 +273,18 @@ int main() {
 <li><a class="wl" href="%E5%89%8D%E7%BC%80%E5%92%8C%E4%B8%8E%E5%B7%AE%E5%88%86.html">前缀和与差分</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3.html"><span class="pager-label">← 上一页</span><span class="pager-title">滑动窗口</span></a><a class="pager-link next" href="%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88%EF%BC%88%E6%9C%80%E5%B0%8F%E6%9C%80%E5%A4%A7%E3%80%81%E6%9C%80%E5%A4%A7%E6%9C%80%E5%B0%8F%EF%BC%89.html"><span class="pager-label">下一页 →</span><span class="pager-title">二分答案（最小最大、最大最小）</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
 <li class="toc-h2"><a href="#h-1">一句话概括</a></li>
-<li class="toc-h2"><a href="#h-2">核心思想</a></li>
-<li class="toc-h2"><a href="#h-3">模板/示意代码（C++17）</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-2">思路引导</a></li>
+<li class="toc-h2"><a href="#h-3">核心思想</a></li>
+<li class="toc-h2"><a href="#h-4">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-5">模板/示意代码（C++17）</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

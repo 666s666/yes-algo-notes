@@ -166,7 +166,9 @@
     <article class="content"><h1>主席树（可持久化线段树）</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>每次修改只新建被影响的一条根到叶路径、其余结构复用旧版本的线段树，用"版本前缀"实现静态区间第 k 小等经典问题。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>区间第 k 小问题的朴素做法：每次询问把 [l,r] 拷出来排序，O(n log n) 每次，总代价爆炸。稍进一步的排序预处理或归并树也只能离线。真正的瓶颈是：要比较"区间内权值分布"，就需要知道任意前缀中每个权值出现了多少次。如果为每个前缀单独建一棵权值线段树（记录每个值的出现次数），那么区间 [l,r] 的分布就是两棵前缀版本树的"逐结点相减"，在第 k 小问题上可以顺着值域往下走：左子树计数差够 k 就往左，否则减掉差值往右——一次 O(log) 的树上二分。但 n 棵完整的树要 O(n^2) 空间，存不下。关键观察：相邻两个前缀版本只差一个元素，两棵树的绝大部分结构一模一样，只有从根到那个叶子的一条路径共 O(log n) 个结点不同。于是不复制整棵树，只新建这条路径，其余指针原样指向旧版本的结点——这就是可持久化。像整理档案：新的一页只手写"变更条目"，没变的页直接引用旧卷宗。n 个版本、每个 O(log n) 个新结点，总空间 O(n log n)，前缀相减的思想从此可行。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>可持久化</strong>：修改版本 v 得到 v+1 时，不原地改，而是复制路径上被改的 O(log n) 个结点，未修改的儿子指针直接指向旧结点。所有历史版本通过各自的根 <code>rt[v]</code> 保存。</li>
 <li><strong>静态区间第 k 小</strong>：对原序列每个前缀 [1, i] 建一棵权值线段树（值域离散化后），<code>rt[i]</code> 记录每个权值的出现次数。区间 [l, r] 的权值分布 = <code>rt[r] - rt[l-1]</code>（对应结点计数相减）。在两棵树上同步下走：左儿子计数差 <code>&gt;= k</code> 则第 k 小在左子树，否则减去差值后走右子树——正是"在线段树上二分"。</li>
@@ -174,7 +176,13 @@
 <li>空间关键：结点总数约 <code>n + m log n</code>，用动态开点，不能 build 出满树再加。</li>
 <li>扩展：带修区间第 k 小（树套树：BIT 套主席树或整体二分，见 <a class="wl" href="%E6%95%B4%E4%BD%93%E4%BA%8C%E5%88%86.html">整体二分</a>）、区间 &lt;= x 的个数、树上路径第 k 小（父版本差分）等。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：归纳 + 不变量。
+<strong>命题一（前缀版本语义）</strong>：版本 rt[i] 是一棵以离散值域为区间的权值线段树，结点 cnt 表示权值落在该结点区间内的前缀元素个数，即 cnt(v, 区间) = #{j &lt;= i : a[j] 属于该值域区间}。<strong>证明</strong>：对 i 归纳。rt[0] 为全 0 空树（cnt=0，指针 0），成立。插入 a[i] 时 update 沿值域路径新建 O(log n) 个结点，每个新结点 cnt = cnt[pre] + 1，未修改子树继承旧指针：对不含 a[i] 值域的结点，新结点计数与旧一致且子树相同，语义保持；对含 a[i] 的路径结点，计数恰加一。归纳成立。
+<strong>命题二（减法可行）</strong>：cnt(rt[r], v) - cnt(rt[l-1], v) = 区间 (l-1, r] 内落在值域区间 v 的元素个数。<strong>证明</strong>：由命题一，两项分别是前缀 r 与前缀 l-1 的计数，作差即区间计数。
+<strong>命题三（树上二分正确）</strong>：query 在每层用左子树计数差 s 判向：k &lt;= s 时第 k 小在左子树值域，否则第 k-s 小在右子树值域。<strong>证明</strong>：区间 (l-1, r] 内值域左半恰有 s 个元素，按值排序后第 k 小要么是左半的第 k 小（k &lt;= s），要么是右半的第 k-s 小（k &gt; s），与值域二分的划分一致，归纳到叶子返回离散下标。
+<strong>结论</strong>：每次插入 O(log n) 新结点，查询 O(log n)，空间 O(n log n)。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P3834 【模板】可持久化线段树 2（静态区间第 k 小）
 #include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -221,16 +229,24 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：每次插入 O(log n)，单次询问 O(log n)  - 空间：O(n log n)（约 32n 个结点，注意开够）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P3834 【模板】可持久化线段树 2（选自本文"经典例题"）。
+<strong>题意</strong>：n (n &lt;= 2e5) 个数，m 次询问：区间 [l, r] 内第 k 小。
+<strong>样例手算</strong>：n=5, a = [2, 1, 4, 1, 5]，离散后值域 [1,2,4,5] -&gt; 下标 1..4。逐前缀建树：rt[1] 在值 2（下标 2）路径计数 +1；rt[2] 在值 1（下标 1）+1；rt[3] 在值 4（下标 3）+1；rt[4] 在值 1（下标 1）再 +1；rt[5] 在值 5（下标 4）+1。询问 [1, 4] 第 3 小：用 rt[0] 与 rt[4]。根值域 [1,4]，左子值域 [1,2]：cnt 差 = 3（值 1 有两个、值 2 一个），k=3 &lt;= 3，走左。左子值域 [1,2]，其左子值域 [1,1]：cnt 差 = 2（两个 1），k=3 &gt; 2，走右并 k 减为 1。值域 [2,2]：cnt 差 = 1，k=1 &lt;= 1 走左，到叶子返回下标 2，即离散值 2。验证：区间 [2,1,4,1] 排序为 1,1,2,4，第 3 小 = 2，正确。
+<strong>建模与转化</strong>：前缀权值线段树版本差 = 区间分布；第 k 小转化为树上按左子计数二分。
+<strong>关键步骤</strong>：见模板：离散化、逐前缀 update 建版本链、query 双版本同步下走。
+<strong>复杂度核算</strong>：建树 n 次 O(n log n)，每次询问 O(log n)，总计 O((n+m) log n)；空间 (n+1)<em>log + 根路径 ≈ 32n 结点。
+</em><em>易 WA 细节</em>*：数组开 N&lt;&lt;5 防 RE；初始版本用 0 号空结点不要 build 满树；询问传 rt[l-1] 与 rt[r]，l-1 别写成 l；走右子树 k-s 别漏减；update 中 cnt[p]=cnt[pre]+1 先于分支。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3834 【模板】可持久化线段树 2（静态区间第 k 小）</li>
 <li>区间小于等于 x 的元素个数、树上路径第 k 小、历史版本查询类问题</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>空间开 <code>N &lt;&lt; 5</code>（约 32 倍）以上，开小直接 RE；结点数上限约 <code>n + (n+m)·log</code>。</li>
 <li>不要先 build 一棵满树再插入，纯浪费内存——初始版本用 0 号空结点即可（cnt 全 0，指针默认 0）。</li>
@@ -239,22 +255,25 @@ int main() {
 <li>update 中 <code>cnt[p] = cnt[pre] + 1</code> 要在任何分支前做，且 lc/rc 先继承再改。</li>
 <li>递归 query 中走右子树时 <code>k - s</code>，漏减导致答案偏大。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%BA%BF%E6%AE%B5%E6%A0%91.html">线段树</a></li>
 <li><a class="wl" href="%E6%95%B4%E4%BD%93%E4%BA%8C%E5%88%86.html">整体二分</a></li>
 <li><a class="wl" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="ST%20%E8%A1%A8%20RMQ.html"><span class="pager-label">← 上一页</span><span class="pager-title">ST 表 RMQ</span></a><a class="pager-link next" href="%E5%B9%B3%E8%A1%A1%E6%A0%91.html"><span class="pager-label">下一页 →</span><span class="pager-title">平衡树</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

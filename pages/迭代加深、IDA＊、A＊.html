@@ -166,18 +166,28 @@
     <article class="content"><h1>迭代加深、IDA<em>、A</em></h1>
 <div class="tagline"><span class="tag">算法/搜索</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>迭代加深（IDDFS）逐层限制 DFS 深度以兼得 BFS 的"最浅优先"与 DFS 的低内存；A<em> 和 IDA</em> 再引入"乐观估计"的估价函数，朝最有希望的方向搜索。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
-<h3 id="h-2">迭代加深 DFS（IDDFS）</h3>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>这一族算法来自两个矛盾的需求：DFS 省内存但会一头扎进无底深井，BFS 保证最浅先到却要把整层状态放进内存。迭代加深的想法是：与其让 DFS 一次走到底，不如给深度设上限 limit，逐轮做限深 DFS；上层节点虽被反复重访，但搜索树节点数随深度指数增长，重复开销只是几何级数的小头，总量不超过最深层一遍的约 2 倍。A<em> 则把问题反过来问：能不能朝着最有希望的方向扩展？它在优先队列里用 f(n)=g(n)+h(n) 排序，g 是已走代价，h 是对剩余代价的乐观估计——只要 h 从不高估，第一次弹出终点就是最短路，这就是"朝最有希望的方向走"的贪心直觉。IDA</em> 是两者的合体：不要优先队列和大判重表，把 f(n) 超过当前阈值的分支直接剪掉，阈值取本轮遇到的最小超限 f 值逐轮抬升。设计的核心是估价函数：必须可采纳（h ≤ 真实剩余代价）是底线，再追求信息量——h 越接近真值，被剪掉的废节点越多，但计算 h 本身的开销也要权衡。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
+<h3 id="h-3">迭代加深 DFS（IDDFS）</h3>
 <p>以深度限制 <code>limit = 0, 1, 2, ...</code> 反复做限深 DFS。虽然上层节点被重复访问，但因搜索树节点数随深度指数增长，重复开销是几何级数里的小头（总量约为首层总数的 2 倍以内）。它解决了纯 DFS "第一条路可能无限深"的问题，且空间只需 O(d)。<strong>当答案深度有明确上界、且用 BFS 存不下状态时首选</strong>。</p>
-<h3 id="h-3">A*（最佳优先搜索）</h3>
+<h3 id="h-4">A*（最佳优先搜索）</h3>
 <p>在 Dijkstra/BFS 的优先队列里，改用优先级 <code>f(n) = g(n) + h(n)</code>：<code>g(n)</code> 是已走代价，<code>h(n)</code> 是到终点的<strong>估计</strong>代价。只要 <strong>h 不高估</strong>（admissible，即 h(n) ≤ 真实剩余代价），第一次出队终点时得到的就是最短路。</p>
 <p><strong>估价函数设计要点</strong>：
 - <strong>可采纳性（不高估）是正确性的底线</strong>；再追求"信息量"——h 越接近真实值，扩展的废节点越少，但计算 h 本身的开销也要权衡。
 - 常用构造：曼哈顿距离（四方向移动）、切比雪夫距离（八方向）、欧氏距离下界；拼图类用"不在位的牌数"；步数型问题用"剩余距离 / 一步最多推进量"。
 - h 必须与移动规则匹配，例如四联通网格中"每步 1"对应曼哈顿距离；八方向移动则应使用切比雪夫距离作下界。</p>
-<h3 id="h-4">IDA*</h3>
+<h3 id="h-5">IDA*</h3>
 <p>把 A* 的优先队列换成迭代加深：以 <code>limit</code> 为阈值做 DFS，剪枝条件 <code>g(n) + h(n) &gt; limit</code> 则返回；本层找不到就令 <code>limit = 本轮遇到的最小超阈值 f 值</code>（简单版直接 +1），继续下一轮。省内存（无需优先队列与判重表），适合状态空间巨大、h 单调性好的题（如骑士精神、滑块问题）。</p>
-<h2 id="h-5" class="code">模板代码</h2>
+<h2 id="h-6" class="proof">正确性证明</h2>
+<p>方法：反证法 + 归纳法。
+命题一（A<em> 最优性）：若 h 可采纳（h(n) ≤ 真实剩余代价），终点第一次出队时的 g 即最短距离。
+证明：反证。设终点以 g</em> 出队且 g<em> 大于最优值 opt，则队列中必存在最优路径上某个未完成节点 u，其 f(u) = g(u)+h(u) ≤ u 的真实总代价 ≤ opt &lt; g</em>，按优先队列规则 u 应先于终点出队，矛盾。h 高估时该论证失效，最优性不再保证。
+命题二（迭代加深最浅性）：逐轮递增 limit 时，第一个被找到的解深度最小。
+证明：归纳于轮数——第 k−1 轮已穷尽深度 k−1 内的所有路径并无解，第 k 轮首个解的深度必为当前最小可行深度。
+命题三（IDA<em> 剪枝安全性）：被 g+h &gt; limit 剪掉的子树内不存在阈值内的解。证明：沿分支继续走 g 只增不减，h ≤ 真实剩余代价使 g+h 成为完成该分支所需总代价的下界，下界已超限则必然超限。
+结论：h 不高估时 A</em>/IDA* 返回最优解；h 高估时只剩"能找到解"的保证，无最优性。</p>
+<h2 id="h-7" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -237,19 +247,41 @@ int idastar(int sx, int sy, int tx, int ty) {
     return -1;
 }
 </code></pre>
-<h2 id="h-6" class="complexity">复杂度</h2>
+<h2 id="h-8" class="complexity">复杂度</h2>
 <ul>
 <li>时间：迭代加深约为 O(b^d)（重复开销常数约 2 以内）；A<em> / IDA</em> 取决于 h 的质量，h 越准扩展越少，最坏（h≡0）退化为 Dijkstra/BFS 的规模。</li>
 <li>空间：迭代加深与 IDA<em> 为 O(d)（递归栈）；A</em> 为 O(状态数)（优先队列 + 判重表）。</li>
 </ul>
-<h2 id="h-7" class="example">经典例题</h2>
+<h2 id="h-9" class="walkthrough">例题讲解</h2>
+<p>以洛谷 P2324 骑士精神为例。
+<strong>题意</strong>：5×5 棋盘上 12 个 1 骑士、12 个 0 骑士和 1 个空位 <em>，每步空位与一个马步位置（8 方向：|dr|+|cs| 中一横一纵 1 与 2）上的骑士交换，求变成目标局面（11111 / 01111 / 00</em>11 / 00001 / 00000）的最少步数；15 步内做不到输出 -1，T ≤ 10 组数据。
+<strong>样例手算</strong>：第一组数据棋盘为 10110 / 01<em>11 / 10111 / 01001 / 00000，空位在 (2,3)。逐格与目标比对，差异格为 (1,2)、(1,5)、(2,3)、(3,1)、(3,3)、(4,2)，共 D=6，故估价 h=6（有的实现写 D−1，更保守同样可采纳）。IDA</em> 从 limit=6 开始：所有 g+h ≤ 6 的分支搜完仍到不了目标（最优解本身要 7 步），失败；升到 limit=7。第一层扩展时，空位的马步邻格有 (1,1)、(1,5)、(3,1)、(3,5)、(4,2)、(4,4) 六个候选：移 (3,1) 或 (4,2) 的骑士到空位，骑士恰好归位而原格本就是差异格，D 降到 5；移 (1,1)/(1,5)/(3,5) 则 D 不降（g+D=7 仍不剪）；移 (4,4) 的骑士（0 骑士本来在正确位、走到目标为 1 的 (2,3) 仍旧错），D 升到 7，g+D=8 &gt; 7，立即剪掉。沿"每步恰好纠正一个差异格"的路径深入，第 7 步差异清零，输出 7。第二组数据穷尽 limit=0..15 均失败，输出 -1。
+<strong>建模与转化</strong>：状态是整个棋盘加空位坐标；每步一次交换；把"剩余步数下界"形式化为估价 h=当前与目标不同的格数——每步交换只让一个骑士换位，最多纠正一个差异格，故 h 可采纳。
+<strong>搜索的关键步骤</strong>：IDA* 主循环 for (limit = h(); limit &lt;= 15; limit++)；DFS 内先算 h 做剪枝 g+h&gt;limit 直接返回，再判 h==0 达成目标，再判深度兜底；扩展时枚举 8 个马步方向，交换空位与骑士，递归后成对 swap 还原：</p>
+<pre><code class="language-cpp">bool dfs(int g) {
+    if (g + h() &gt; limit) return false;          // 估价剪枝
+    if (h() == 0) return true;
+    if (g == limit) return false;               // 深度兜底
+    for (int d = 0; d &lt; 8; d++) {
+        int nx = sx + dx[d], ny = sy + dy[d];
+        if (nx &lt; 0 || nx &gt;= 5 || ny &lt; 0 || ny &gt;= 5) continue;
+        swap(mp[sx][sy], mp[nx][ny]); swap(sx, nx); swap(sy, ny);
+        if (dfs(g + 1)) return true;
+        swap(sx, nx); swap(sy, ny); swap(mp[sx][sy], mp[nx][ny]);   // 回溯
+    }
+    return false;
+}
+</code></pre>
+<p><strong>复杂度核算</strong>：每轮最坏 O(b^limit)（b≈8），但估价剪枝砍掉绝大多数分支，15 步内、T ≤ 10 组数据轻松通过；空间仅 O(limit) 递归栈。
+<strong>易 WA 细节</strong>：估价若把空位的影响重复计入会高估、破坏最优性（这正是部分实现写"差异格数−1"的原因）；回溯时 swap 必须成对还原，漏一个全盘皆错；多组数据要重置空位坐标与棋盘；马步 8 个方向别只写 4 个；limit 循环结束仍未找到要输出 -1。</p>
+<h2 id="h-10" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1379 八数码难题（IDA<em> / A</em>，估价用不在位数字数或曼哈顿距离和）</li>
 <li>洛谷 P2324 骑士精神（IDA*，估价为"差异格数 / 每步最多能纠正的数量"取上取整）</li>
 <li>滑块类 / 十五数码类问题（迭代加深 + 估价剪枝的通用形态）</li>
 <li>k 短路（A* 经典应用：以各点到终点的最短路距离作 h，可查证题号后再对应具体模板题）</li>
 </ul>
-<h2 id="h-8" class="warn">易错点</h2>
+<h2 id="h-11" class="warn">易错点</h2>
 <ul>
 <li>估价函数高估了真实剩余代价 → A<em> / IDA</em> 不再保证最优解，答案可能非最短。</li>
 <li>h 的方向写反（误用起点到当前的距离当 h），估价失效退化为爆搜。</li>
@@ -258,7 +290,7 @@ int idastar(int sx, int sy, int tx, int ty) {
 <li>迭代加深每一轮开始前没有清理上一轮的全局标记/路径数组。</li>
 <li>深度上界没有兜底，答案不存在时限深循环不终止。</li>
 </ul>
-<h2 id="h-9" class="related">相关笔记</h2>
+<h2 id="h-12" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="DFS%20%E6%B7%B1%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">DFS 深度优先搜索</a></li>
 <li><a class="wl" href="BFS%20%E5%B9%BF%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">BFS 广度优先搜索</a></li>
@@ -266,18 +298,21 @@ int idastar(int sx, int sy, int tx, int ty) {
 <li><a class="wl" href="Dijkstra%20%E7%AE%97%E6%B3%95%EF%BC%88%E5%A0%86%E4%BC%98%E5%8C%96%EF%BC%89.html">Dijkstra 算法（堆优化）</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="0-1%20BFS.html"><span class="pager-label">← 上一页</span><span class="pager-title">0-1 BFS</span></a><a class="pager-link next" href="%E8%AE%B0%E5%BF%86%E5%8C%96%E6%90%9C%E7%B4%A2.html"><span class="pager-label">下一页 →</span><span class="pager-title">记忆化搜索</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h3"><a href="#h-2">迭代加深 DFS（IDDFS）</a></li>
-<li class="toc-h3"><a href="#h-3">A*（最佳优先搜索）</a></li>
-<li class="toc-h3"><a href="#h-4">IDA*</a></li>
-<li class="toc-h2"><a href="#h-5">模板代码</a></li>
-<li class="toc-h2"><a href="#h-6">复杂度</a></li>
-<li class="toc-h2"><a href="#h-7">经典例题</a></li>
-<li class="toc-h2"><a href="#h-8">易错点</a></li>
-<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h3"><a href="#h-3">迭代加深 DFS（IDDFS）</a></li>
+<li class="toc-h3"><a href="#h-4">A*（最佳优先搜索）</a></li>
+<li class="toc-h3"><a href="#h-5">IDA*</a></li>
+<li class="toc-h2"><a href="#h-6">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-7">模板代码</a></li>
+<li class="toc-h2"><a href="#h-8">复杂度</a></li>
+<li class="toc-h2"><a href="#h-9">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-10">经典例题</a></li>
+<li class="toc-h2"><a href="#h-11">易错点</a></li>
+<li class="toc-h2"><a href="#h-12">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

@@ -166,7 +166,9 @@
     <article class="content"><h1>最小点覆盖、最大独立集</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>在二分图上，最小点覆盖 = 最大匹配（König 定理），最大独立集 = 总点数 − 最大匹配，二者都能由一次二分图匹配间接求出。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>怎么想到这套建模？题目里出现"选最少的哨点看住所有通道""选最多的个体使彼此互不冲突""每次操作必须牵制一对对象"时，先尝试画出冲突关系：把"会发生冲突/必须二选一/互相牵制"的两端连边。若冲突只发生在两类对象之间（任务与机器、行与列、黑格与白格），得到的就是二分图，可以搬出定理一族；若冲突发生在同类对象内部（一般图），最小点覆盖直接 NP 难，只能搜索或状压，此时要回头改建模。选定二分图后，思考顺序是：互相冲突的边要"每条至少处理一端"→ 这就是点覆盖；互不冲突的点要"尽量多选"→ 这就是独立集。两者像一块蛋糕的两半：一个点集是独立集，它的补集必然把每条边都盖住（否则该边两端都在独立集内，矛盾），所以最大独立集 = 总点数 - 最小点覆盖；而 König 定理又把最小点锁定为最大匹配数。于是整套流程收敛为一步：跑一次二分图匹配，三个量全部到手——匹配数即最小点覆盖大小，总点数减匹配数即最大独立集大小。生活类比：点覆盖像"在每个纠纷里至少请一位当事人出面调解"，独立集像"挑一批互不相识的人聚餐"，两类人群一补，恰好全覆盖。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>点覆盖</strong>：选出点集 $C$，使每条边至少有一个端点在 $C$ 中。</li>
 <li><strong>独立集</strong>：选出点集 $I$，使 $I$ 中任意两点之间无边。</li>
@@ -177,7 +179,13 @@
 <p><strong>最大独立集 = n − 最小点覆盖 = n − 最大匹配</strong>（$n$ 为全部点数）：独立集与点覆盖互补——一个点集是独立集当且仅当其补集是点覆盖。</p>
 <p><strong>最小边覆盖 = n − 最大匹配</strong>（无孤立点时）：每条匹配边覆盖两个新点，其余点各用一条边补。</p>
 <p>典型建模：棋盘上互不攻击/互不冲突的放置问题、"任务与机器""行列与格子"这类天然二分结构；把"冲突"连边，求"最多同时选"即最大独立集。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题 1（König 定理）：二分图最小点覆盖数 = 最大匹配数。
+证明分两段。下界（任意匹配与任意点覆盖比较）：匹配中各边两两无公共端点，覆盖一条匹配边必须选其两端之一，而一个点至多服务一条匹配边，故任何点覆盖的大小 &gt;= 匹配数，特别地 &gt;= 最大匹配数。
+构造达到（构造性证明）：设 M 为最大匹配，从每个未匹配的左部点出发交替搜索（左→右走非匹配边并标记右点，右点沿其匹配边标记对应左点）。令 U = 左部未标记点 ∪ 右部被标记点。先证 U 覆盖所有边：任取边 (l, r)，若 l 未标记则 l 在 U 中；若 l 被标记，搜索沿这条边必然标记了 r，r 在 U 中。再证 |U| = |M|：被标记的右部点若不匹配，即得一条增广路，与 M 最大矛盾，故标记右点全是匹配点；未标记左部点也必是匹配点（未匹配左部点是搜索起点，必被标记），于是 U 的点按各自匹配边两两配对、不与 M 外的点成对，恰得 |M| 个点。</p>
+<p>命题 2：最大独立集 = n - 最小点覆盖。
+证明（互补关系）：点集 I 是独立集当且仅当其补集 V\I 是点覆盖——"I 内无任何边"与"每条边至少一端在补集"互为逆否。因此独立集与点覆盖一一对应且大小互补，最大独立集 = n - 最小点覆盖 = n - 最大匹配。结合命题 1 即得全部公式。证毕。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// 二分图最大匹配（匈牙利），配合 König 定理给出：
 // 最小点覆盖大小 = 匹配数；最大独立集大小 = nL + nR - 匹配数
 #include &lt;bits/stdc++.h&gt;
@@ -242,17 +250,41 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：$O(nm)$（取决于匹配算法；网络流建模为 $O(\sqrt{V} E)$）  - 空间：$O(n + m)$</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选讲：洛谷 P3386 【模板】二分图最大匹配（结合 König 定理求覆盖与独立集）</strong></p>
+<p><strong>题意</strong>：给定左部 n 个点、右部 m 个点与若干可行配对边，模板本身求最大匹配数；扩展问法是"最少选几个点盖住所有边""最多选几个点使互不相邻"，都由匹配数一步导出。</p>
+<p><strong>样例手算</strong>：以左部 {1,2,3}、右部 {a,b,c}、边 1-a、2-a、2-b、3-b 为例。先跑匈牙利求匹配：dfs(1) 配 a；dfs(2) 试 a 被占，让位链 dfs(1) 找到空位 b，最终 match = {(2,a),(1,b)}；dfs(3) 试 b 被占，dfs(1) 中 a、b 都已标记，让位失败，匹配数 = 2。再做 König 构造：未匹配的左部点只有 3，从 3 出发标记——3 标记右点 b，b 经匹配边标记左点 1，1 标记右点 a，a 经匹配边标记左点 2，2 的邻居 a、b 均已标记，搜索结束。覆盖点 = 左部未标记（空集）∪ 右部被标记 {a,b}，共 2 个 = 匹配数；验证四条边 1-a、2-a、2-b、3-b 的确都被 a 或 b 盖住。最大独立集 = (3+3) - 2 = 4，取补集 V{a,b} = {1,2,3,c}，其中确实没有任何边，手算吻合。</p>
+<p><strong>建模与转化</strong>：配对关系连成二分图后，"盖住所有配对的最少点数"与"互不配对的最大点数"分别对应点覆盖与独立集，全部化为一次匹配问题，无需单独设计算法。</p>
+<p><strong>关键步骤</strong>：匈牙利求出 matchR；从每个未匹配左部点做交替标记（visL 记左部、markR 记右部）；输出左部未标记点与右部被标记点作为覆盖方案；独立集直接取全集减去覆盖集。</p>
+<p><strong>复杂度核算</strong>：匹配 O(nm)，标记扫描 O(n+m)，总复杂度不变，模板规模轻松通过。</p>
+<p><strong>易 WA 细节</strong>：覆盖方案的方向极易记反——左部取"未标记"、右部取"被标记"；独立集公式用总点数（左+右）而不是单侧点数；冲突建模要连"互斥关系"而不是"合作关系"；一般图不能套这套定理。核心构造片段：</p>
+<pre><code class="language-cpp">vector&lt;bool&gt; visL(nL + 1, false), markR(nR + 1, false);
+function&lt;void(int)&gt; reach = [&amp;](int u) {        // u：左部点
+    visL[u] = true;
+    for (int v : g[u])
+        if (!markR[v]) {                        // 非匹配边 -&gt; 标记右点
+            markR[v] = true;
+            if (matchR[v]) reach(matchR[v]);    // 匹配边 -&gt; 标记左点
+        }
+};
+for (int u = 1; u &lt;= nL; u++)
+    if (!matchL[u]) reach(u);                   // 从未匹配左部点出发
+for (int u = 1; u &lt;= nL; u++)
+    if (!visL[u]) cover.push_back(u);           // 左部未标记 -&gt; 覆盖
+for (int v = 1; v &lt;= nR; v++)
+    if (markR[v]) cover.push_back(v);           // 右部被标记 -&gt; 覆盖
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3386 【模板】二分图最大匹配（先求匹配，再套定理）</li>
 <li>洛谷 P1809 过河卒 / 各类"棋盘放置 + 冲突建模"题（本质是最大独立集）</li>
 <li>洛谷 UVA 系列中 König 定理经典题（如"placing lampposts"类）——题号不定，认准"最小点覆盖/最大独立集"字样的建模</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>把定理用出二分图范围：一般图最小点覆盖是 NP 难，不能套 König。</li>
 <li>最大独立集公式用错：是 <strong>总点数（左+右）</strong> 减最大匹配，不是只减某一侧。</li>
@@ -260,21 +292,24 @@ int main() {
 <li>求具体方案时标记方向记错：左部取<strong>未标记</strong>点，右部取<strong>被标记</strong>点。</li>
 <li>忘记每轮增广 <code>memset(vis)</code> 导致匹配数算错，连带两个答案全错。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%8C%88%E7%89%99%E5%88%A9%E7%AE%97%E6%B3%95.html">匈牙利算法</a></li>
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E5%9B%BE%E6%9C%80%E5%A4%A7%E5%8C%B9%E9%85%8D.html">二分图最大匹配</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E4%BA%8C%E5%88%86%E5%9B%BE%E6%9C%80%E5%A4%A7%E5%8C%B9%E9%85%8D.html"><span class="pager-label">← 上一页</span><span class="pager-title">二分图最大匹配</span></a><a class="pager-link next" href="Dinic%20%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">Dinic 算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

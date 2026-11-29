@@ -166,14 +166,24 @@
     <article class="content"><h1>链式前向星</h1>
 <div class="tagline"><span class="tag">算法/图论</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>用静态数组模拟链表存图——每条边记录"终点、下一条边编号"，每个点只记最后一条边的编号，是效率最高、最省内存的图存储方式。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>vector 邻接表直观，但动态扩容有开销、内存分散、常数偏大。想更快更省，先看清邻接表存的本质：每个点的一串出边。既然如此，能不能只用几个静态数组手工把同样的链串起来？每条边只需记住"终点"和"同起点的下一条边编号"，每个点只记链表头。新边头插到链首，加边仍是 O(1)；遍历从 head[u] 出发沿 nxt 一路跳，就能走完 u 的全部出边。这就是链式前向星：纯静态数组、无扩容、缓存友好，边还有全局编号——无向图加边总是成对编号，e 与 e^1 互为反向边，这让网络流里找反向边变成一次异或，因此它成了网络流的标准配套存储。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <p>三件套：<code>to[e]</code>（边的终点）、<code>w[e]</code>（边权）、<code>nxt[e]</code>（同起点下一条边的编号），再加一个头指针 <code>head[u]</code>（点 $u$ 的第一条出边编号，初始为 0 或 -1 表示无出边）。</p>
 <p>加边采用<strong>头插法</strong>：新边的 <code>nxt</code> 指向原来的 <code>head[u]</code>，再让 <code>head[u]</code> 指向新边。于是从 <code>head[u]</code> 出发沿 <code>nxt</code> 跳，即可遍历 $u$ 的所有出边，出边顺序与加入顺序相反。</p>
 <p>要点：
 - 边编号从 1 开始（0 当作"空"），配对边成对出现：无向图加一条边占 <code>2</code> 个编号（<code>e</code> 和 <code>e^1</code> 互为反向边），这一性质在网络流里找反向边极其方便。
 - 相比 <code>vector</code> 邻接表：无动态扩容开销、缓存友好、可存边的"编号"便于删除或标记。
 - 多组数据时记得把 <code>head</code> 清零、<code>cnt</code> 归位。</p>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p>命题：链式前向星与邻接表存储等价——从 head[u] 沿 nxt 链可恰好访问 u 的全部出边（含重边自环，顺序为加入的逆序），任何基于邻接表遍历的算法行为一致。</p>
+<p>证明（归纳法 + 不变量）：
+1. 初始不变量：head 全为空、cnt = 0，与空图一致。
+2. 加边归纳：设前 i 条边已正确，即每个点 u 的链恰好包含前 i 条边中所有起点为 u 的边且链上无环。加第 i+1 条边 (u,v,w)：新边 nxt 指向原 head[u]，head[u] 指向新边。检查：u 的新链 = 新边接原链，原链由归纳假设恰为 u 的旧出边全集且无环，其余点的链不变，故不变量保持；head[u] 只在头插时改变一次，不会引入环。
+3. 遍历等价：for (e = head[u]; e; e = nxt[e]) 从链头走到空，依次访问每个表项；由不变量，表项集合 = u 的出边集合，且链有穷必终止，与 vector 版本枚举的集合完全相同（仅顺序相反），故所有依赖"逐点枚举出边"的算法（SPFA、Dijkstra、BFS/DFS、网络流）输入信息一致。
+4. 成对编号：无向图连续两次 addEdge，编号相差 1，归纳可证第 2k-1 与 2k 条边互为 e^1，因此"异或 1 取反向边"与逐条扫描找到的配对边一致。</p>
+<p>结论：等价性成立，链式前向星可安全替换邻接表。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -224,17 +234,23 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：加边 $O(1)$，遍历 $u$ 的出边为出边数  - 空间：$O(n + m)$（纯静态数组，常数极小）</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p>选讲：洛谷 P3371 【模板】单源最短路径（弱化版）——看链式前向星如何配合 SPFA。</p>
+<p><strong>题意</strong>：n 点 m 边有向带权图，源点 s，求 s 到各点最短路，不可达输出 2147483647。</p>
+<p><strong>样例手算</strong>：n=4, m=6, s=1，边依次为 1→2(2)、2→3(2)、2→4(1)、1→3(5)、3→4(3)、1→4(4)。头插法建链后 head[1] 的链为 1→4(4)、1→3(5)、1→2(2)（与加入顺序相反）。SPFA 过程：出队 1，沿链松弛得 dist = {0, 2, 5, 4}；出队 4、3 均松弛不动；出队 2，得 dist[3] = 2+2 = 4、dist[4] = 2+1 = 3；再次出队 3、4 无更新。最终 dist = {0, 2, 4, 3}，与样例输出一致。可见遍历顺序不影响结果，只影响松弛先后。</p>
+<p><strong>建模与转化</strong>：最短路算法只依赖"逐点枚举出边"这一操作，链式前向星的遍历接口与 vector 邻接表集合等价，可直接替换。</p>
+<p><strong>复杂度与易 WA 细节</strong>：SPFA 平均 O(km)、最坏 O(nm)。易错点：无向图边数组要开 2m；head 忘清零或遍历终止条件与初始化约定（0 / -1）不一致导致越界。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P3371 【模板】单源最短路径（弱化版）——SPFA/Bellman-Ford 存图</li>
 <li>洛谷 P4779 【模板】单源最短路径（标准版）——Dijkstra 存图</li>
 <li>洛谷 P3376 【模板】网络最大流——网络流必须用成对反向边，链式前向星是标准配套</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><code>head</code> 数组忘记初始化为 0（或 -1），遍历会越界。</li>
 <li>无向图边数组只开了 $m$ 没开 $2m$，直接越界。</li>
@@ -242,22 +258,25 @@ int main() {
 <li>遍历终止条件写错：<code>head</code> 初始化为 0 时循环条件是 <code>e</code>，初始化为 -1 时是 <code>e != -1</code>。</li>
 <li>多组数据忘清空 <code>head</code> 和 <code>cnt</code>。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E9%82%BB%E6%8E%A5%E8%A1%A8.html">邻接表</a></li>
 <li><a class="wl" href="EK%20%E7%AE%97%E6%B3%95.html">EK 算法</a></li>
 <li><a class="wl" href="Dinic%20%E7%AE%97%E6%B3%95.html">Dinic 算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E9%82%BB%E6%8E%A5%E8%A1%A8.html"><span class="pager-label">← 上一页</span><span class="pager-title">邻接表</span></a><a class="pager-link next" href="Dijkstra%20%E7%AE%97%E6%B3%95%EF%BC%88%E5%A0%86%E4%BC%98%E5%8C%96%EF%BC%89.html"><span class="pager-label">下一页 →</span><span class="pager-title">Dijkstra 算法（堆优化）</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

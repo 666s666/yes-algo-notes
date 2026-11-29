@@ -166,7 +166,9 @@
     <article class="content"><h1>带修莫队</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>在莫队的基础上把"修改次数"作为第三维时间轴，用普通莫队指针 + 时间指针共同移动，块长取 n^(2/3)，总复杂度 O(n^(5/3))。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>普通莫队建立在"数组静态"的假设上，一旦出现单点修改就束手无策——同样的区间在两次修改后答案不同，双指针维护的 cur 失效。怎么把修改纳入增量框架？关键观察一：修改本质上是"数组整体状态"的一个版本，询问发生的时刻决定它面对哪个版本。如果把时间轴想成第三维，问题从"平面上的移动"升级为"三维空间中的移动"：状态 (l, r, t) 中每个询问对应一个点，指针移动就是在这个三维网格中走迷宫。关键观察二：单点修改的增量与区间增量同样廉价——若被改的位置在窗口内，先把这个位置的旧颜色"撤出"统计，换成新颜色再"加回"，只需两次 O(1) 的 add/del；若不在窗口内，连窗口都不用动。于是给时间指针 t 同样的待遇：排序时以 t 为第三关键字，处理中 t 前进或回退一格就执行（或撤销）一次修改。撤销的实现最巧：修改存的是 (位置, 新颜色)，执行时用 swap 交换"数组当前值"与"记录值"，同一行代码再跑一遍就自动还原——前进与回退共用一套逻辑，不容易写错。三维代价的平衡点从 √n 移到了 n^(2/3)，这正是维度增加的代价。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li>询问变成了三元组 (l, r, t)：t 表示"该询问发生在前 t 次修改之后"。答案不仅随 l、r 变，还随 t 变。</li>
 <li>排序：按 l 所在块、r 所在块、t 三关键字排序；指针移动在 l、r 之外增加时间指针 t 的前进/后退。</li>
@@ -174,7 +176,11 @@
 <li>复杂度：设块长 B，排序后三指针移动约 O(m·n/B + m·B + m·(n/B)·修改相关项)，取 B = n^(2/3) 时最优为 O(n^(5/3))（修改数为 O(n) 量级时）。</li>
 <li>仍是离线算法，按输入顺序读入所有操作后再统一回答。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：三维指针分步计数 + 不变量。
+<strong>命题一（状态与答案对应）</strong>：处理询问 i 时，(l, r, t) 恰为 (q[i].l, q[i].r, q[i].t)，且 cur = 当前数组状态下 [l, r] 的不同颜色数。<strong>证明</strong>：六个 while 分别把三坐标逼近目标；go(now) 执行第 now 条修改——若 p 在窗口内则 del(p)、swap、add(p)，撤销窗口计数被正确更新；若 p 不在窗口则数组已变而窗口计数不受影响，与"修改不涉及窗口"语义一致。swap 使重复执行同一条修改即回退，前进与回退互逆，t 的历史修改序列始终与真实操作序列前缀一致。
+<strong>命题二（复杂度 O(n^(5/3))）</strong>：设块长 B、修改数 C = O(n)、询问数 m = O(n)。左指针：同 (l块, r块) 组内每询问 O(B)；组数 O((n/B)^2)，故左移动 O(m·B)。右指针：l 块固定、r 块内单调，每 (l块, r块) 组右指针 O(n)，共 O(n·(n/B)^2) = O(n^3/B^2)……更精细的分析将 r 视作每 l 块内 O(n)，总 O(n^2/B)。时间指针：t 单调递增于第三关键字，每组 (l块, r块) 内 t 至多扫过全部修改 O(C)，共 O(C·(n/B)^2) = O(n^3/B^2)。取 B = n^(2/3)：左 O(n·n^(2/3)) = O(n^(5/3))，右 O(n^(4/3))，时间 O(n^(5/3))。<strong>结论</strong>：总复杂度 O(n^(5/3))，块长 n^(2/3) 为三者平衡点。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P1903 [国家集训队] 数颜色 / 维护队列
 // Q l r：询问 [l,r] 中不同颜色数；R p c：把位置 p 的颜色改成 c
 #include &lt;bits/stdc++.h&gt;
@@ -223,15 +229,23 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：O(n^(5/3))（块长 n^(2/3) 时最优）  - 空间：O(n + m)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P1903 [国家集训队] 数颜色 / 维护队列（选自本文"经典例题"）。
+<strong>题意</strong>：序列上两种操作：Q l r 查询 [l,r] 内不同颜色数；R p c 把位置 p 的颜色改成 c。
+<strong>样例手算</strong>：取 a = [1, 2, 3, 2, 1]。操作 Q 1 3：窗口 {1,2,3}，三种颜色，答案 3（t=0）。操作 R 2 1（把 a[2] 改成 1）：当前 t 前进到 1，p=2 在窗口 [1,3] 内：del(2)（c[2] 1-&gt;0，cur 3-&gt;2），swap 使 a[2]=1 且记录旧值 2，add(2)（c[1] 1-&gt;2，cur 2-&gt;2 不变），答案仍 3（{1,1,3}）。操作 R 3 1：p=3 在窗口内：del(3)（c[3]-&gt;0，cur 2-&gt;1），swap 使 a[3]=1 记录旧值 3，add(3)（c[1] 2-&gt;3，cur 1）。窗口 {1,1,1} 答案 1。操作 Q 1 3：此时 t=2，答案 1。操作 R 2 2（回退时间）：t 2-&gt;1，执行 go(2) 是反向：p=2 在窗口内，del(2)，swap 还原 a[2]=2（记录变回 1），add(2)（c[2] 0-&gt;1，cur 2）。此时若再问 Q 1 3 得 2（{1,2,1}）。
+<strong>建模与转化</strong>：三元组 (l, r, t)，时间维用 swap 技巧统一前进与回退。
+<strong>关键步骤</strong>：见模板：读入时按 Q/R 分别计数；排序三关键字；go 内三步不可缺。
+<strong>复杂度核算</strong>：块长 n^(2/3)，总 O(n^(5/3))，n、m 同阶 1e4~1e5 量级均可过。
+<strong>易 WA 细节</strong>：回退用 go(t--)（先取旧 t）；询问记录的 t 是读入时刻的 mc；颜色数组按值域开；del/add 中 cnt 的自增自减与 cur 更新的结合写法要严格一致。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1903 数颜色 / 维护队列（区间不同颜色数 + 单点改色）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>时间指针 while 循环里 <code>go(++t)</code> 与 <code>go(t--)</code> 的先后顺序不要写反：回退时必须先用旧 t 再自减。</li>
 <li><code>go</code> 中"窗口内先 del、swap、再 add"三步缺一不可；swap 的回退机制依赖对每条修改恰好按序执行/回退。</li>
@@ -240,22 +254,25 @@ int main() {
 <li>修改数与询问数分开计数，数组按各自数量开。</li>
 <li>颜色计数数组按颜色值域开（本题 1e6），不是按 n 开。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E8%8E%AB%E9%98%9F%E7%AE%97%E6%B3%95.html">莫队算法</a></li>
 <li><a class="wl" href="%E5%88%86%E5%9D%97%E3%80%81%E6%A0%B9%E5%8F%B7%E7%AE%97%E6%B3%95.html">分块、根号算法</a></li>
 <li><a class="wl" href="%E7%A6%BB%E7%BA%BF%E7%AE%97%E6%B3%95.html">离线算法</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E8%8E%AB%E9%98%9F%E7%AE%97%E6%B3%95.html"><span class="pager-label">← 上一页</span><span class="pager-title">莫队算法</span></a><a class="pager-link next" href="%E5%88%86%E5%9D%97%E3%80%81%E6%A0%B9%E5%8F%B7%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">分块、根号算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

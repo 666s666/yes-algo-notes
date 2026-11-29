@@ -166,7 +166,9 @@
     <article class="content"><h1>带权并查集</h1>
 <div class="tagline"><span class="tag">算法/数据结构</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>在并查集的每条边上多存一个权值（如到根的相对距离、相对关系），find 路径压缩时顺手累加，从而支持查询/维护"元素与代表元之间的相对量"。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<p>普通并查集只回答"是否同集合"，但很多题要进一步问"同集合内两元素的相对关系"：银河英雄传说问两艘战舰之间隔了几艘，食物链问 A 与 B 是捕食还是同类。朴素做法是每次询问都把整条链重新走一遍累加距离——合并多了链就长，退化为 O(n)。瓶颈在于：权值信息散落在每条边里，压缩指针时权值被"甩掉"了。关键观察：既然路径压缩本来就要沿链走一遍，为什么不顺手把权值也带上？于是给每条边挂一个权值 d[x]，表示 x 到其当前父结点的相对量；find 递归到根后回溯，先把父结点的 d 更新成"父到根"的完整值，再把它累加到 x 的 d 上，随后 x 直挂根。这样压缩一次，d 的语义就从"到父"升级为"到根"，而且只花与压缩本身同阶的代价。合并时同理：新根边上的权值按题意一次算清（如接队时新队首距离等于对方原队列长度）。从此，"相对量查询"变成两次 find 后的减法，均摊仍是反阿克曼级别。带权并查集的本质是：把关系代数（可加、可合成）嫁接到树的压缩路径上。</p>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li>每个结点额外维护 <code>d[x]</code>：x 到其<strong>当前父结点</strong>的权值。路径压缩把 x 直挂到根时，<code>d[x]</code> 更新为 x 到根的路径权值和（边权可加；若是"关系"则按关系运算合成，如模 3 循环群）。</li>
 <li>压缩时先递归到根，回溯时把 <code>d[父]</code> 累加到 <code>d[x]</code>，再整体挂根——这样每个结点的 d 语义始终是"到根的量"。</li>
@@ -174,7 +176,13 @@
 <li>正确性直觉：并查集只保证连通性正确；带权版额外保证"每个点到根的累积权值正确"，两者都由压缩/合并时的局部更新维护。同一集合内任意两点 <code>a,b</code> 的相对量 = <code>d[a] - d[b]</code>（可减性成立时）。</li>
 <li>经典模型：银河英雄传说（队列距离）、食物链的"模 3 关系"（也可用 <a class="wl" href="%E6%89%A9%E5%B1%95%E5%9F%9F%E5%B9%B6%E6%9F%A5%E9%9B%86.html">扩展域并查集</a> 做）。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<p><strong>方法</strong>：不变量 + 归纳。
+<strong>命题一（d 的不变量）</strong>：任意时刻，对每个结点 x，沿 fa 链累加 d 到根 r 的和等于 x 到 r 的真实相对量。<strong>证明</strong>：对操作序列归纳。初始每点自为根、d=0，成立。find(x) 中：递归调用已使 d[fa[x]] 成为"父到根"的量（归纳假设用于父），且途中父已直挂根 r，故执行 d[x] += d[fa[x]] 后，d[x] = (x到父) + (父到根) = x 到根的真实量，fa[x] = r 后不变量在 x 处成立；沿途其余结点同理逐层修复。
+<strong>命题二（合并权值正确）</strong>：merge 设 fa[rx] = ry 后 d[rx] = sz[ry]，即 rx 到新根 ry 的真实距离。<strong>证明</strong>：按题意模型，x 队整体接到 y 队队尾，队首 rx 距新队首（队首 ry）的距离恰等于 y 队原长度 sz[ry]，直接赋值成立；其余结点仍指向各自旧父，不变量未破坏，待下次 find 压缩时随路径一并更新。
+<strong>命题三（查询正确）</strong>：同根两点 a、b 的相对量 = d[a] - d[b]。<strong>证明</strong>：先 find 保证 d 均为"到根"值，再由 d 的不变量，二者之差即两点间真实相对量（可减运算下）。
+<strong>结论</strong>：压缩与合并的局部更新完整维护了权值语义，复杂度与普通并查集同阶 O(alpha(n))。</p>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">// P1196 [NOI2002] 银河英雄传说
 // 操作 M：把 x 所在队列整体接到 y 所在队列后面
 // 询问 C：若 x,y 同一队列，输出它们之间隔的战舰数，否则输出 -1
@@ -213,16 +221,24 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：单次操作均摊 <code>O(alpha(n))</code>，近似 O(1)  - 空间：O(n)</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>题目</strong>：洛谷 P1196 [NOI2002] 银河英雄传说（选自本文"经典例题"）。
+<strong>题意</strong>：30000 列战舰，初始各成一行。M x y：把 x 所在列整体接到 y 所在列后面；C x y：若同列输出之间隔的战舰数，否则输出 -1。
+<strong>样例手算</strong>：初始每列 sz=1、d=0。执行 M 1 2：find(1)=1、find(2)=2，fa[1]=2，d[1]=sz[2]=1，sz[2]=2，队列为 2 在前 1 在后。执行 M 3 4：fa[3]=4，d[3]=1，sz[4]=2。执行 C 1 4：find(1) 压缩，d[1] += d[2]=0 仍为 1，根 2；find(4) 根 4；根不同输出 -1。执行 M 2 4：find(2)=2、find(4)=4，fa[2]=4，d[2]=sz[4]=2，sz[4]=4，队列为 4 3 2 1（1 在队尾）。执行 C 1 4：find(1)：d[1] += d[2]=2，得 d[1]=3，根 4；find(4)=4，d[4]=0。abs(3-0)-1 = 2，输出 2（1 与 4 之间隔着 2 和 3 两艘）。执行 C 2 3：find(2)：d[2] += d[4]=0，仍 2；find(3)：d[3]=1。abs(2-1)-1=0，输出 0。
+<strong>建模与转化</strong>：把每列建模为并查集树，d 记到队首距离，"接队尾"即 merge 并设根边权为对方原长度。
+<strong>关键步骤</strong>：见模板递归 find：先求根、回溯累加、再挂根；merge 只改根与根边。
+<strong>复杂度核算</strong>：T 次操作均摊 O(alpha(n))，总计近似线性。
+<strong>易 WA 细节</strong>：d[x] += d[fa[x]] 必须在递归之后；C 询问前先 find 刷新 d；答案用 abs(d[x]-d[y])-1（相邻两艘隔 0 艘）；n 可到 30000 全部初始化。</p>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>洛谷 P1196 银河英雄传说</li>
 <li>洛谷 P2024 食物链（模 3 关系版，也可用扩展域并查集）</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><code>d[x] += d[fa[x]]</code> 必须在<strong>递归求根之后</strong>做，此时 <code>d[fa[x]]</code> 已是父到根的距离；顺序写反全错。</li>
 <li>合并时新边权值要按题意仔细推导，不能想当然。</li>
@@ -230,21 +246,24 @@ int main() {
 <li>链式/递归写法注意 <code>sz</code> 只在根上语义有效，中间结点的 sz 无意义。</li>
 <li>边权不可减（如取 max、异或之外的运算）时"相对量 = 差"不再成立，需要按运算规则合成。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E5%B9%B6%E6%9F%A5%E9%9B%86.html">并查集</a></li>
 <li><a class="wl" href="%E6%89%A9%E5%B1%95%E5%9F%9F%E5%B9%B6%E6%9F%A5%E9%9B%86.html">扩展域并查集</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E5%B9%B6%E6%9F%A5%E9%9B%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">并查集</span></a><a class="pager-link next" href="%E6%89%A9%E5%B1%95%E5%9F%9F%E5%B9%B6%E6%9F%A5%E9%9B%86.html"><span class="pager-label">下一页 →</span><span class="pager-title">扩展域并查集</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

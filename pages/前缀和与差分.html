@@ -166,7 +166,13 @@
     <article class="content"><h1>前缀和与差分</h1>
 <div class="tagline"><span class="tag">算法/基础技能</span></div>
 <div class="callout"><div class="callout-title">💡 一句话概括</div><p>前缀和把"区间求和"降到 O(1)，差分把"区间加"降到 O(1)——两者互为逆运算，是所有区间统计类问题的基础。</p></div>
-<h2 id="h-1" class="idea">核心思想</h2>
+<h2 id="h-1" class="think">思路引导</h2>
+<ul>
+<li><strong>瓶颈在"重复求和"</strong>：区间和每次查询扫一遍 [l, r]，q 次查询就是 O(nq)。关键观察：不同查询的区间大量重叠——"从 1 加到 100"和"从 1 加到 200"的前一段完全相同。既然"从 1 加到 i"会被反复用到，就一次性算好存进 s[i]，查询变成两个前缀相减。这是典型的<strong>预处理换查询</strong>：多花 O(n) 内存，把单次查询从 O(n) 压到 O(1)。</li>
+<li><strong>差分把方向反过来</strong>：前缀和适合"改一次、查多次"；需求变成"改多次、最后才查"（m 个区间整体加 v）时逐点加是 O(nm)。观察：区间 [l, r] 加 v 对前缀和的影响只在 l 处开始、在 r+1 处结束——像公交计费，上车记"开始"、下车记"停止"，中途不用每站重算乘客数。于是在 d[l] 与 d[r+1] 两处记账，最后做一遍前缀和统一结算。</li>
+<li><strong>二维靠容斥推广</strong>：矩形无法像一维那样只动两个点，用"大矩形减两块小矩形、重叠部分再加回"的容斥思想，把一维递推自然推到二维。</li>
+</ul>
+<h2 id="h-2" class="idea">核心思想</h2>
 <ul>
 <li><strong>一维前缀和</strong>：<code>s[i] = a[1] + ... + a[i]</code>，则区间 [l, r] 的和 = <code>s[r] - s[l-1]</code>。通常令 <code>s[0] = 0</code>，避免 l=1 的边界特判。</li>
 <li><strong>二维前缀和</strong>：<code>s[i][j]</code> 表示以 (1,1) 为左上角、(i,j) 为右下角的矩形和。容斥递推 <code>s[i][j] = s[i-1][j] + s[i][j-1] - s[i-1][j-1] + a[i][j]</code>；查询矩形和同样容斥。</li>
@@ -174,7 +180,15 @@
 <li><strong>二维差分</strong>：区间加 v 在四个角操作 <code>d[x1][y1] += v; d[x2+1][y1] -= v; d[x1][y2+1] -= v; d[x2+1][y2+1] += v</code>，最后做二维前缀和还原。</li>
 <li><strong>直觉</strong>：前缀和是"预处理换查询"（离线思想），差分是"累积效应延迟结算"——多次修改攒起来，最后一次还原。</li>
 </ul>
-<h2 id="h-2" class="code">模板代码</h2>
+<h2 id="h-3" class="proof">正确性证明</h2>
+<ul>
+<li><strong>命题 1（前缀和恒等式）</strong>：s[i] = s[i-1] + a[i] 且 s[0] = 0 时，对任意 1 ≤ l ≤ r，有 s[r] - s[l-1] = a[l] + a[l+1] + ... + a[r]。</li>
+<li><strong>证明</strong>（展开相消）：s[r] = a[1] + ... + a[l-1] + a[l] + ... + a[r]，s[l-1] = a[1] + ... + a[l-1]，两式相减，公共的前 l-1 项恰好相消，只剩 [l, r] 段。s[0] = 0 保证 l = 1 时 s[l-1] = 0 依然成立，无须特判。</li>
+<li><strong>命题 2（差分等价性）</strong>：对 d 执行 add1D(l, r, v) 后做一遍前缀和，得到的数组恰为原数组在 [l, r] 上整体加 v、其余位置不变。</li>
+<li><strong>证明</strong>（分段讨论）：记 P[i] = d[1] + ... + d[i]。d[l] += v 使 i ≥ l 时 P[i] 增加 v；d[r+1] -= v 使 i ≥ r+1 时再减去 v。于是增量在 i &lt; l 时为 0，在 l ≤ i ≤ r 时为 v，在 i &gt; r 时为 v - v = 0，正是"区间加 v"。多次操作的增量为各次之和（线性性），与操作顺序无关。</li>
+<li><strong>结论</strong>：前缀和与差分互为逆运算（"差分再做前缀和"还原原数组），两者的正确性都归结为上面的求和恒等式，不需要任何额外假设。</li>
+</ul>
+<h2 id="h-4" class="code">模板代码</h2>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
 
@@ -224,19 +238,32 @@ void diff2D(int n, int m) {               // 还原：对 d2 做二维前缀和
             d2[i][j] += d2[i - 1][j] + d2[i][j - 1] - d2[i - 1][j - 1];
 }
 </code></pre>
-<h2 id="h-3" class="complexity">复杂度</h2>
+<h2 id="h-5" class="complexity">复杂度</h2>
 <ul>
 <li>时间：预处理 O(n) / O(nm)；单次查询或单次修改 O(1)；最后还原 O(n) / O(nm)。</li>
 <li>空间：O(n) / O(nm)，注意二维数组大小与 <code>long long</code> 占用。</li>
 </ul>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选做：地毯（洛谷 P3397）—— 二维差分模板题</strong></p>
+<ul>
+<li><strong>题意</strong>：n×n 的格子初始全 0，铺 m 张地毯，每张盖住矩形 (x1, y1)-(x2, y2)，求最终每个格子被多少张地毯覆盖。</li>
+<li><strong>样例手算</strong>（n = 3，地毯 A 盖 (1,1)-(2,2)，地毯 B 盖 (2,2)-(3,3)）：</li>
+<li>在差分阵记账。A：d[1][1] += 1，d[3][1] -= 1，d[1][3] -= 1，d[3][3] += 1；B：d[2][2] += 1，d[4][2] -= 1，d[2][4] -= 1，d[4][4] += 1。</li>
+<li>做二维前缀和还原：第一行得 (1, 1, 0)；第二行得 (1, 2, 1)；第三行得 (0, 1, 1)。</li>
+<li>逐格验算：A 盖住 (1,1)(1,2)(2,1)(2,2)，B 盖住 (2,2)(2,3)(3,2)(3,3)，仅 (2,2) 被盖两次——与还原结果一致。</li>
+<li><strong>建模与转化</strong>："每个点被多少矩形覆盖"是典型的"多次区间加、最后统一查询"，正中差分的适用场景；矩形加在四角记账，本质是把一维的"两端抵消"沿行、列两个方向各做一次。</li>
+<li><strong>套用本笔记算法的关键步骤</strong>：① 差分阵比网格多开一圈（下标会用到 n+1）；② 每张地毯做四角操作（+ − − +）；③ 全部铺完后做一遍二维前缀和，逐格输出还原值。</li>
+<li><strong>复杂度核算</strong>：m 次记账各 O(1)，还原 O(n²)，总计 O(n² + m)；若逐点加则是 O(n²m)，本小数据看不出差距，n、m 到 10^3 量级时就是过与不过的差别。</li>
+<li><strong>易 WA 细节</strong>：四角符号顺序 (+ − − +) 任一写错都会多盖或少盖一块，建议画 3×3 小图核对；还原时忘记做二维前缀和、直接输出差分阵是最常见的挂法；数组多开一圈防越界。</li>
+</ul>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>前缀和 I / 区间和查询（如洛谷 P8218 或任意"区间和"模板题）。</li>
 <li>二维前缀和模板题：最大子矩阵/地毯类（洛谷 P1719 最大加权矩形）。</li>
 <li>差分模板：海底高铁（洛谷 P3406）—— 区间加减 + 统计每条边经过次数。</li>
 <li>二维差分模板题：地毯（洛谷 P3397）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li><code>s[r] - s[l-1]</code>：l 从 1 开始才成立；用 0 开始的下标要小心 <code>l-1 = -1</code> 越界。</li>
 <li>差分在 <code>r+1</code> 处减，数组要<strong>多开一位</strong>，否则越界（尤其 r = n 时）。</li>
@@ -245,7 +272,7 @@ void diff2D(int n, int m) {               // 还原：对 d2 做二维前缀和
 <li>前缀和数组忘开 <code>long long</code>：累加和很容易超过 <code>int</code>。</li>
 <li>二维数组开太大（如 5000×5000 的 <code>long long</code> 约 200MB）导致 MLE，先估算内存。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="%E7%A6%BB%E6%95%A3%E5%8C%96.html">离散化</a></li>
 <li><a class="wl" href="%E5%8F%8C%E6%8C%87%E9%92%88%E7%AE%97%E6%B3%95.html">双指针算法</a></li>
@@ -253,15 +280,18 @@ void diff2D(int n, int m) {               // 还原：对 d2 做二维前缀和
 <li><a class="wl" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html">二分查找与二分答案</a></li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE%E4%B8%8E%E4%BA%8C%E5%88%86%E7%AD%94%E6%A1%88.html"><span class="pager-label">← 上一页</span><span class="pager-title">二分查找与二分答案</span></a><a class="pager-link next" href="%E5%8F%8C%E6%8C%87%E9%92%88%E7%AE%97%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">双指针算法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
-<li class="toc-h2"><a href="#h-1">核心思想</a></li>
-<li class="toc-h2"><a href="#h-2">模板代码</a></li>
-<li class="toc-h2"><a href="#h-3">复杂度</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-1">思路引导</a></li>
+<li class="toc-h2"><a href="#h-2">核心思想</a></li>
+<li class="toc-h2"><a href="#h-3">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-4">模板代码</a></li>
+<li class="toc-h2"><a href="#h-5">复杂度</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>

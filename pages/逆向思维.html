@@ -167,7 +167,9 @@
 <div class="tagline"><span class="tag">算法/技巧</span></div>
 <h2 id="h-1">一句话概括</h2>
 <p>当从起点正向推导困难时，把问题从终点、最终状态或操作的"反面"重新表述，往往能得到更简单或可解的模型。</p>
-<h2 id="h-2" class="idea">核心思想</h2>
+<h2 id="h-2" class="think">思路引导</h2>
+<p>这个方法是怎么被想到的？先看瓶颈：像"哪些点能到达汇点 t"这类问题，如果从每个点出发各做一次正向搜索，n 次 BFS 的代价难以接受；而"谁的眼睛能看到 t"这个问法本身就把视角放错了。关键观察：可达关系在"边全部反向"后是对称的——原图里 u 走到 t 的每条路径，把边反过来读就是 t 走到 u 的路径。于是把图反着建，问题从"n 个源点各自找汇点"塌缩成"单源 BFS 从 t 出发标记一切"，一次搜索解决。同样的直觉推广到操作类问题：翻转、交换、加减这类操作都有唯一的逆，从终态倒着撤销操作，往往比从初态正着凑更接近贪心——因为终态信息完整、目标明确，就像拆礼物总比包礼物容易：从成品出发每一步都有唯一该解开的结。正难则反，正是"把最有信息量的一端当作起点"的思维方式；计数里"总数减去不满足"也是同一思想的孪生版本。</p>
+<h2 id="h-3" class="idea">核心思想</h2>
 <ul>
 <li><strong>正难则反</strong>：直接构造答案难，改为从答案/最终状态倒推回起点。</li>
 <li><strong>反向建图</strong>：图上"从 u 出发能到达哪些点"这类多源问题，把边反向后就变成单源可达性问题（一次 BFS/DFS 搞定），典型如"哪些点能到达汇点"。</li>
@@ -175,7 +177,9 @@
 <li><strong>容斥/补集转化</strong>：求"满足条件"难时，改为总数减去"不满足条件"（正难则反的计数版本）。</li>
 <li><strong>倒序 DP</strong>：某些 DP 从后往前定义（如"还剩 i 步时的最优值"）比正序定义更自然，例如从结果状态出发定义状态。</li>
 </ul>
-<h2 id="h-3">模板/示意代码（C++17）</h2>
+<h2 id="h-4" class="proof">正确性证明</h2>
+<p>方法：双射性（等价变换）论证。命题：设反图 G' 由原图 G 每条有向边 u→v 反向为 v→u 得到，则 G 中 u 可达 t 当且仅当 G' 中 t 可达 u。证明：G 中路径 u = x0 → x1 → … → xk = t，逐边反向得 G' 中路径 t = xk → x(k-1) → … → x0 = u，映射可逆，路径集合构成双射。结论：反图上从 t 一次 BFS 标记的 vis 集，恰好等于原图中能到达 t 的全部点，多源可达问题等价于单源问题，O(n+m) 完成。对倒推操作类问题：若每个操作存在唯一逆操作且操作序列与终态一一对应，则"从初态正推到终态"与"从终态逆推到初态"是同一状态空间上的等价遍历（双射），最优步数与可达性完全一致，倒推得到的方案逆序执行即原问题的方案。</p>
+<h2 id="h-5">模板/示意代码（C++17）</h2>
 <p>反向建图：求所有能到达点 t 的点集。</p>
 <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
 using namespace std;
@@ -208,35 +212,54 @@ int main() {
     return 0;
 }
 </code></pre>
-<h2 id="h-4" class="example">经典例题</h2>
+<h2 id="h-6" class="walkthrough">例题讲解</h2>
+<p><strong>选题：Luogu P2296 [NOIP2014 提高组] 寻找道路</strong>（对应上文经典例题第 1 条）</p>
+<p><strong>题意</strong>：有向图 n 个点 m 条边（边权 1），给定起点 s 与终点 t，求 s 到 t 的最短路径，且路径上每个点的所有直接后继都必须能到达 t（t 自身豁免）；不存在输出 -1。</p>
+<p><strong>样例手算</strong>：取 n=5，t=4，边：1→2、1→3、2→4、3→4、3→5。先反图 BFS：反图边为 4→2、4→3、3→1、2→1、5→3。从 4 出发：标记 4，再标记 2、3，再标记 1；点 5 无反向出路可入标记集，5 不可达 t。再筛合法点：点 3 的后继是 4 和 5，而 5 不可达 t，故 3 不合法，路径不能经过它；点 1 的后继 2、3 中 3 不合法，但本题条件只要求后继"能到达 t"——3 能经 3→4 到达 t，故 1 合法；点 2 的后继 4 合法。合法点集 {1, 2, 4}。原图上限制在合法点集内从 1 BFS：dist[2]=1、dist[4]=2，答案 2，对应路径 1→2→4（不能走 1→3→4，因为路径上 3 的后继 5 不达条件）。</p>
+<p><strong>建模与转化</strong>：第一层转化用逆向思维——"哪些点能到 t"是天然的多源可达问题，反图上从 t 做一次 BFS 即得标记集；第二层转化是"带限制最短路"——把条件翻译成点集过滤，合法点 = 能到达 t 且其所有后继都能到达 t（t 除外），然后只在合法点集上做普通 BFS。</p>
+<p><strong>关键步骤</strong>：① 建反图，从 t BFS 标记可达集；② 逐点检查：被标记且所有出边后继均被标记（t 豁免）者入合法集；③ 在原图合法点集上从 s BFS 求最短距离；④ dist[t] 输出，不可达输出 -1。</p>
+<p><strong>复杂度核算</strong>：反图 BFS、合法性检查、原图 BFS 各 O(n+m)，总计 O(n+m)。</p>
+<p><strong>易 WA 细节</strong>：① t 自身不做后继检查，误判会漏掉经过 t 前的最后一步；② "后继能到达 t"与"点合法"是两层判断，只做第一层会允许路径经过非法点；③ 无合法路径时必须输出 -1；④ 重边、自环不影响正确性但遍历时要跳过已访问点防死循环。</p>
+<pre><code class="language-cpp">for (int u = 1; u &lt;= n; u++) {          // 合法点筛选
+    if (!vis[u] &amp;&amp; u != t) continue;
+    bool ok = true;
+    for (int v : g[u])                  // 原图出边
+        if (!vis[v] &amp;&amp; v != t) { ok = false; break; }
+    if (ok) valid[u] = true;
+}
+</code></pre>
+<h2 id="h-7" class="example">经典例题</h2>
 <ul>
 <li>Luogu P2296 [NOIP2014 提高组] 寻找道路：先在反图上 BFS 标记能到达终点的点，再在原图上做带限制的最短路。</li>
 <li>Luogu P2668 斗地主以外的一类"倒推构造"题（类型：给定最终状态求最少操作数，操作可逆）。</li>
 <li>类型：反图 BFS/DFS 判断可达性、倒序 DP（如博弈、双人游戏从终局状态推起）。</li>
 </ul>
-<h2 id="h-5" class="warn">易错点</h2>
+<h2 id="h-8" class="warn">易错点</h2>
 <ul>
 <li>反向建图时只建了部分边反向，或无向图误当有向图处理。</li>
 <li>倒推时操作的<strong>顺序</strong>往往与正序相反，贪心策略颠倒后要先想清楚正确性。</li>
 <li>正难则反的计数：注意"不满足"的定义要和外层问题严格互补，边界（空集）不能漏。</li>
 <li>倒序 DP 的状态含义要重新定义，直接照搬正序转移容易算重。</li>
 </ul>
-<h2 id="h-6" class="related">相关笔记</h2>
+<h2 id="h-9" class="related">相关笔记</h2>
 <ul>
 <li><a class="wl" href="BFS%20%E5%B9%BF%E5%BA%A6%E4%BC%98%E5%85%88%E6%90%9C%E7%B4%A2.html">BFS 广度优先搜索</a></li>
 <li><a class="wl" href="%E6%8B%93%E6%89%91%E6%8E%92%E5%BA%8F.html">拓扑排序</a></li>
 <li>容斥原理</li>
 </ul></article>
     <nav class="pager"><a class="pager-link prev" href="%E7%A6%BB%E7%BA%BF%E5%A4%84%E7%90%86.html"><span class="pager-label">← 上一页</span><span class="pager-title">离线处理</span></a><a class="pager-link next" href="%E8%B4%A1%E7%8C%AE%E6%B3%95.html"><span class="pager-label">下一页 →</span><span class="pager-title">贡献法</span></a></nav>
-    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-09-28</footer>
+    <footer class="page-footer">由 Obsidian 笔记自动构建 · 2026-11-29</footer>
   </main>
   <aside class="toc"><div class="toc-title">本页目录</div><ul>
 <li class="toc-h2"><a href="#h-1">一句话概括</a></li>
-<li class="toc-h2"><a href="#h-2">核心思想</a></li>
-<li class="toc-h2"><a href="#h-3">模板/示意代码（C++17）</a></li>
-<li class="toc-h2"><a href="#h-4">经典例题</a></li>
-<li class="toc-h2"><a href="#h-5">易错点</a></li>
-<li class="toc-h2"><a href="#h-6">相关笔记</a></li>
+<li class="toc-h2"><a href="#h-2">思路引导</a></li>
+<li class="toc-h2"><a href="#h-3">核心思想</a></li>
+<li class="toc-h2"><a href="#h-4">正确性证明</a></li>
+<li class="toc-h2"><a href="#h-5">模板/示意代码（C++17）</a></li>
+<li class="toc-h2"><a href="#h-6">例题讲解</a></li>
+<li class="toc-h2"><a href="#h-7">经典例题</a></li>
+<li class="toc-h2"><a href="#h-8">易错点</a></li>
+<li class="toc-h2"><a href="#h-9">相关笔记</a></li>
 </ul></aside>
 </div>
 <button class="to-top" id="to-top" aria-label="回到顶部">↑</button>
